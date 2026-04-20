@@ -926,197 +926,6 @@ td.center { text-align: center; }
 .manage-doc-item.checked { background: var(--accent-light); border-color: #c0ddc8; }
 .manage-doc-item input { accent-color: var(--accent); }
 
-/* ===================== AUTH SCREEN ===================== */
-.auth-screen {
-  min-height: 100vh;
-  background: var(--ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  position: relative;
-  overflow: hidden;
-}
-.auth-screen::before {
-  content: '';
-  position: absolute;
-  top: -100px; right: -100px;
-  width: 400px; height: 400px;
-  background: radial-gradient(circle, rgba(26,71,42,.4) 0%, transparent 70%);
-  pointer-events: none;
-}
-.auth-screen::after {
-  content: '';
-  position: absolute;
-  bottom: -80px; left: -80px;
-  width: 300px; height: 300px;
-  background: radial-gradient(circle, rgba(201,162,39,.15) 0%, transparent 70%);
-  pointer-events: none;
-}
-.auth-card {
-  background: var(--surface);
-  border-radius: var(--radius-xl);
-  padding: 40px 36px;
-  width: 100%;
-  max-width: 420px;
-  box-shadow: 0 32px 80px rgba(0,0,0,.4);
-  position: relative;
-  z-index: 1;
-}
-.auth-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 28px;
-}
-.auth-logo-icon {
-  width: 36px; height: 36px;
-  background: var(--accent);
-  border-radius: 9px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 18px;
-}
-.auth-logo-text {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--ink);
-  letter-spacing: -.3px;
-}
-.auth-heading { font-family: var(--font-display); font-size: 24px; font-weight: 800; margin-bottom: 6px; }
-.auth-sub { font-size: 13px; color: var(--ink3); margin-bottom: 28px; }
-.auth-field { margin-bottom: 14px; }
-.auth-field label {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .5px;
-  color: var(--ink2);
-  margin-bottom: 6px;
-}
-.auth-field input {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-family: var(--font-body);
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--surface);
-  transition: border-color .2s, box-shadow .2s;
-  box-sizing: border-box;
-}
-.auth-field input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(26,71,42,.1);
-}
-.auth-btn {
-  width: 100%;
-  padding: 12px;
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  margin-top: 8px;
-  transition: background .2s, transform .1s;
-  letter-spacing: .2px;
-}
-.auth-btn:hover { background: var(--accent-mid); }
-.auth-btn:active { transform: scale(.98); }
-.auth-btn:disabled { opacity: .6; cursor: not-allowed; }
-.auth-error {
-  background: var(--red-light);
-  border: 1px solid var(--red-border);
-  color: var(--red);
-  border-radius: var(--radius-sm);
-  padding: 10px 14px;
-  font-size: 13px;
-  margin-bottom: 14px;
-}
-.auth-toggle {
-  text-align: center;
-  margin-top: 20px;
-  font-size: 13px;
-  color: var(--ink3);
-}
-.auth-toggle a {
-  color: var(--accent);
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-}
-.auth-toggle a:hover { text-decoration: underline; }
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0;
-  font-size: 12px;
-  color: var(--ink3);
-}
-.auth-divider::before, .auth-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
-/* ===================== HAMBURGER ===================== */
-.hamburger {
-  display: none;
-  width: 40px; height: 40px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-sm);
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-.sidebar-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,.5);
-  z-index: 49;
-}
-.sidebar-overlay.active { display: block; }
-
-/* ===================== USER MENU ===================== */
-.user-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 6px;
-  background: rgba(255,255,255,.06);
-  border: 1px solid rgba(255,255,255,.1);
-  border-radius: 20px;
-  cursor: pointer;
-  transition: background .15s;
-  margin: 0 16px 16px;
-}
-.user-btn:hover { background: rgba(255,255,255,.1); }
-.user-avatar {
-  width: 28px; height: 28px;
-  background: var(--accent);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  flex-shrink: 0;
-}
-.user-name { font-size: 12px; color: rgba(255,255,255,.8); font-weight: 500; flex: 1; }
-.logout-btn { font-size: 11px; color: rgba(255,255,255,.35); cursor: pointer; background: none; border: none; font-family: var(--font-body); }
-.logout-btn:hover { color: rgba(255,255,255,.7); }
-
 /* ===================== RESPONSIVE ===================== */
 @media (max-width: 1100px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1125,56 +934,16 @@ td.center { text-align: center; }
   .doc-checklist { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {
-  :root { --sidebar-w: 260px; }
-  .hamburger { display: flex; }
-  .sidebar {
-    transform: translateX(-100%);
-    transition: transform .3s var(--ease);
-    z-index: 50;
-  }
-  .sidebar.open { transform: translateX(0); }
-  .main { margin-left: 0 !important; }
-  .content { padding: 16px; }
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .kpi { padding: 14px 16px; }
-  .kpi-value { font-size: 28px; }
-  .topbar { padding: 0 16px; }
-  .topbar-title { font-size: 17px; }
-  .doc-table-wrap { overflow-x: auto; }
-  table { min-width: 600px; }
-  .bids-grid { gap: 12px; }
-  .filter-bar { flex-wrap: wrap; gap: 8px; }
-  .filter-bar .filter-select { flex: 1; min-width: 140px; }
-  .bid-meta-row { flex-wrap: wrap; }
-  .bid-meta-item { margin-bottom: 8px; }
-  .auth-card { padding: 28px 20px; }
-}
-@media (max-width: 480px) {
-  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .kpi-value { font-size: 24px; }
-  .kpi-label { font-size: 10px; }
-  .kpi-sub { display: none; }
-  .dash-row { gap: 12px; }
-  .panel-header { padding: 14px 16px; }
-  .alert-item, .list-row, .bid-mini { padding: 12px 16px; }
-  .content { padding: 12px; }
-  .modal { border-radius: var(--radius-lg); }
-  .modal-body { padding: 16px 18px; }
-  .modal-header { padding: 18px 18px 14px; }
-  .modal-footer { padding: 14px 18px; }
-  .sub-card-body { padding: 14px 16px; }
-  .sub-card-header { padding: 14px 16px; }
-  .doc-checklist { grid-template-columns: 1fr; }
+  :root { --sidebar-w: 200px; }
+  .content { padding: 20px; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
 }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- Sidebar overlay for mobile -->
-  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
-
   <!-- ==================== SIDEBAR ==================== -->
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar">
     <div class="logo-area">
       <div class="logo-mark">
         <div class="logo-icon">📋</div>
@@ -1213,11 +982,6 @@ td.center { text-align: center; }
       </button>
     </nav>
     <div class="sidebar-footer">
-      <div class="user-btn" id="user-display">
-        <div class="user-avatar" id="user-avatar">?</div>
-        <span class="user-name" id="user-name-display">Guest</span>
-        <button class="logout-btn" onclick="logout()">Sign out</button>
-      </div>
       <div class="compliance-mini">
         <span class="compliance-label">Compliance</span>
         <div class="mini-bar"><div class="mini-fill" id="mini-fill" style="width:0%"></div></div>
@@ -1229,7 +993,6 @@ td.center { text-align: center; }
   <!-- ==================== MAIN ==================== -->
   <main class="main">
     <header class="topbar">
-      <button class="hamburger" onclick="toggleSidebar()">☰</button>
       <h1 class="topbar-title" id="page-title">Dashboard</h1>
       <div class="topbar-actions" id="topbar-actions"></div>
     </header>
@@ -1241,178 +1004,114 @@ td.center { text-align: center; }
 <div id="modal-root"></div>
 
 <script>
-// ===================== AUTH =====================
-const API = 'https://compliancetrackerapp.onrender.com';
-let currentUser = null;
+// ===================== API + AUTH =====================
+const API = '';
+const getToken = () => localStorage.getItem('ciq_token');
+const setToken = t => localStorage.setItem('ciq_token', t);
+const clearToken = () => { localStorage.removeItem('ciq_token'); localStorage.removeItem('ciq_user'); localStorage.removeItem('ciq_company'); };
+const getStoredUser = () => { try { return JSON.parse(localStorage.getItem('ciq_user')); } catch { return null; } };
 
-function getToken() { return localStorage.getItem('ciq_token'); }
-function setToken(t) { localStorage.setItem('ciq_token', t); }
-function clearToken() { localStorage.removeItem('ciq_token'); localStorage.removeItem('ciq_user'); }
-
-function logout() {
-  clearToken();
-  currentUser = null;
-  showAuthScreen('login');
+async function apiFetch(path, opts={}) {
+  const res = await fetch(API+path, { ...opts, headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken(),...(opts.headers||{})} });
+  const data = await res.json();
+  if (!res.ok) throw data;
+  return data;
 }
-
-function showAuthScreen(mode = 'login') {
-  document.querySelector('.app').style.display = 'none';
-  let authEl = document.getElementById('auth-screen');
-  if (!authEl) {
-    authEl = document.createElement('div');
-    authEl.id = 'auth-screen';
-    document.body.appendChild(authEl);
-  }
-  authEl.style.display = 'flex';
-  authEl.innerHTML = renderAuthScreen(mode);
-}
-
-function hideAuthScreen() {
-  const authEl = document.getElementById('auth-screen');
-  if (authEl) authEl.style.display = 'none';
-  document.querySelector('.app').style.display = 'flex';
-}
-
-function renderAuthScreen(mode) {
-  return `<div class="auth-screen">
-    <div class="auth-card">
-      <div class="auth-logo">
-        <div class="auth-logo-icon">📋</div>
-        <span class="auth-logo-text">ComplianceIQ</span>
-      </div>
-      <div class="auth-heading">${mode === 'login' ? 'Welcome back' : 'Create account'}</div>
-      <div class="auth-sub">${mode === 'login' ? 'Sign in to your compliance dashboard' : 'Start tracking your SME compliance today'}</div>
-      <div id="auth-error" style="display:none" class="auth-error"></div>
-      ${mode === 'signup' ? `<div class="auth-field"><label>Full Name</label><input id="auth-name" type="text" placeholder="e.g. Amaka Okonkwo" autocomplete="name"></div>` : ''}
-      <div class="auth-field"><label>Email Address</label><input id="auth-email" type="email" placeholder="you@company.com" autocomplete="email"></div>
-      <div class="auth-field"><label>Password</label><input id="auth-password" type="password" placeholder="${mode === 'login' ? 'Your password' : 'Min. 6 characters'}" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></div>
-      <button class="auth-btn" id="auth-submit-btn" onclick="submitAuth('${mode}')">${mode === 'login' ? 'Sign In' : 'Create Account'}</button>
-      <div class="auth-toggle">
-        ${mode === 'login'
-          ? `Don't have an account? <a onclick="showAuthScreen('signup')">Sign up free</a>`
-          : `Already have an account? <a onclick="showAuthScreen('login')">Sign in</a>`}
-      </div>
-    </div>
-  </div>`;
-}
-
-async function submitAuth(mode) {
-  const email = document.getElementById('auth-email').value.trim();
-  const password = document.getElementById('auth-password').value;
-  const nameEl = document.getElementById('auth-name');
-  const name = nameEl ? nameEl.value.trim() : '';
-  const errEl = document.getElementById('auth-error');
-  const btn = document.getElementById('auth-submit-btn');
-
-  if (!email || !password) { showAuthError('Please fill in all fields'); return; }
-  if (mode === 'signup' && !name) { showAuthError('Please enter your name'); return; }
-  if (mode === 'signup' && password.length < 6) { showAuthError('Password must be at least 6 characters'); return; }
-
-  btn.disabled = true;
-  btn.textContent = 'Please wait…';
-  errEl.style.display = 'none';
-
-  try {
-    const body = mode === 'login' ? { email, password } : { email, password, name };
-    const res = await fetch(`${API}/auth/${mode}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    setToken(data.token);
-    localStorage.setItem('ciq_user', JSON.stringify(data.user));
-    currentUser = data.user;
-    onAuthSuccess();
-  } catch(e) {
-    btn.disabled = false;
-    btn.textContent = mode === 'login' ? 'Sign In' : 'Create Account';
-    showAuthError(e.message || 'Something went wrong. Try again.');
-  }
-}
-
-function showAuthError(msg) {
-  const el = document.getElementById('auth-error');
-  if (el) { el.textContent = msg; el.style.display = 'block'; }
-}
-
-function onAuthSuccess() {
-  hideAuthScreen();
-  updateUserDisplay();
-  showPage('dashboard');
-}
-
-function updateUserDisplay() {
-  if (!currentUser) return;
-  const initials = (currentUser.name || currentUser.email || '?').charAt(0).toUpperCase();
-  const nameEl = document.getElementById('user-name-display');
-  const avatarEl = document.getElementById('user-avatar');
-  if (nameEl) nameEl.textContent = currentUser.name || currentUser.email;
-  if (avatarEl) avatarEl.textContent = initials;
-}
-
-// ===================== MOBILE NAV =====================
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebar-overlay').classList.toggle('active');
-}
-function closeSidebar() {
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('sidebar-overlay').classList.remove('active');
-}
-
-// Close sidebar when nav item clicked on mobile
-document.querySelectorAll('.nav-item').forEach(el => {
-  el.addEventListener('click', () => {
-    if (window.innerWidth <= 860) closeSidebar();
-  });
-});
 
 // ===================== DATA =====================
 const S = {
-  company: {
-    name: "Greenfield Solutions Ltd",
-    rc: "RC-1234567",
-    industry: "Construction & Engineering",
-    type: "Limited Liability Company",
-    contact: "Chukwuemeka Obi",
-    address: "12 Adeola Odeku Street, Victoria Island, Lagos",
-    taxId: "TIN-98765432",
-    pensionId: "PEN-00123456",
-    itfId: "ITF-00456789",
-    nsitfId: "NSITF-00789012",
-    notes: "Registered 2019. Specializes in road construction, building renovation, and civil works."
-  },
-  documents: [
-    {id:1,  name:"Certificate of Incorporation",       cat:"CAC Registration",    req:true,  status:"available",    expiry:"",           issue:"2019-03-15", owner:"Admin",   notes:"Original copy secured in fireproof cabinet."},
-    {id:2,  name:"CAC Status Report",                  cat:"CAC Registration",    req:true,  status:"available",    expiry:"2025-12-31", issue:"2023-01-10", owner:"Admin",   notes:"Replaces old Form 2 & 7. Updated with current shareholders."},
-    {id:3,  name:"Memorandum of Association",          cat:"CAC Registration",    req:true,  status:"available",    expiry:"",           issue:"2019-03-15", owner:"Admin",   notes:""},
-    {id:4,  name:"Articles of Association",            cat:"CAC Registration",    req:true,  status:"available",    expiry:"",           issue:"2019-03-15", owner:"Admin",   notes:""},
-    {id:5,  name:"Form 1.1 (Company Address)",         cat:"CAC Registration",    req:true,  status:"available",    expiry:"",           issue:"2019-03-15", owner:"Admin",   notes:""},
-    {id:6,  name:"Annual Returns (NK1)",               cat:"CAC Registration",    req:true,  status:"expiring",     expiry:"2025-06-30", issue:"2024-07-01", owner:"Finance", notes:"Due for filing soon. Contact NK1 agent."},
-    {id:7,  name:"Tax Clearance Certificate (TCC)",    cat:"FIRS / Tax",          req:true,  status:"available",    expiry:"2025-12-31", issue:"2025-01-05", owner:"Finance", notes:""},
-    {id:8,  name:"VAT Registration Certificate",       cat:"FIRS / Tax",          req:true,  status:"available",    expiry:"",           issue:"2020-06-01", owner:"Finance", notes:""},
-    {id:9,  name:"ITF Compliance Certificate",         cat:"FIRS / Tax",          req:true,  status:"expired",      expiry:"2024-12-31", issue:"2024-01-01", owner:"Finance", notes:"Needs urgent renewal. Contact ITF office Lagos."},
-    {id:10, name:"NSITF Certificate",                  cat:"Insurance & Pension", req:true,  status:"available",    expiry:"2025-12-31", issue:"2025-01-10", owner:"HR",      notes:"Flat fee ₦155,000 paid."},
-    {id:11, name:"Pension Compliance Certificate",     cat:"Insurance & Pension", req:true,  status:"available",    expiry:"2025-12-31", issue:"2025-02-01", owner:"HR",      notes:""},
-    {id:12, name:"NPC Clearance",                      cat:"Insurance & Pension", req:false, status:"missing",      expiry:"",           issue:"",           owner:"",        notes:""},
-    {id:13, name:"BPP Registration / IRR",             cat:"Procurement",         req:true,  status:"in-progress",  expiry:"2025-09-30", issue:"",           owner:"BD",      notes:"Application submitted. Awaiting IRR issuance."},
-    {id:14, name:"Audited Financial Statements (3yr)", cat:"Financial",           req:true,  status:"available",    expiry:"",           issue:"2024-10-01", owner:"Finance", notes:"FY2021, FY2022, FY2023 audited by A&E Partners."},
-    {id:15, name:"Statement of Affairs",               cat:"Financial",           req:false, status:"missing",      expiry:"",           issue:"",           owner:"Finance", notes:""},
-    {id:16, name:"Bank Reference Letter",              cat:"Financial",           req:false, status:"missing",      expiry:"",           issue:"",           owner:"Finance", notes:""},
-    {id:17, name:"Company Profile Document",           cat:"BD Materials",        req:true,  status:"available",    expiry:"",           issue:"",           owner:"BD",      notes:"Updated Q1 2025. 12-page profile."},
-    {id:18, name:"Business Plan",                      cat:"BD Materials",        req:false, status:"available",    expiry:"",           issue:"",           owner:"BD",      notes:""},
-    {id:19, name:"Past Job Evidence / Award Letters",  cat:"BD Materials",        req:true,  status:"available",    expiry:"",           issue:"",           owner:"BD",      notes:"5 completed projects documented."},
-    {id:20, name:"Certificates of Completion",        cat:"BD Materials",        req:true,  status:"available",    expiry:"",           issue:"",           owner:"BD",      notes:""},
-  ],
-  bids: [
-    {id:1, title:"Lagos State Road Rehabilitation",          client:"Lagos State Public Works",       deadline:"2025-05-20", status:"drafting",   sector:"government", value:"₦450,000,000", assignee:"Emeka Obi",   notes:"Phase 2 — Lekki-Epe Expressway. Pre-qualification required.", reqDocs:[1,2,3,4,6,7,9,10,11,13,14,17,19,20], subDocs:[]},
-    {id:2, title:"NLNG Housing Development",                 client:"Nigeria LNG Limited",            deadline:"2025-06-15", status:"ready",      sector:"private",    value:"₦120,000,000", assignee:"Amaka Nwosu", notes:"Staff quarters on Bonny Island. Technical + commercial envelopes.",  reqDocs:[1,3,7,10,14,17,19,20], subDocs:[1,3,7,10,14,17,19,20]},
-    {id:3, title:"Federal Ministry Office Renovation",       client:"Federal Ministry of Works",      deadline:"2025-04-28", status:"submitted",  sector:"government", value:"₦80,000,000",  assignee:"Emeka Obi",   notes:"Submitted 25 April 2025 via BPP portal.",                          reqDocs:[1,2,3,7,10,11,13,17,19,20], subDocs:[1,2,3,7,10,11,13,17,19,20]},
-    {id:4, title:"Dangote Cement Warehouse Extension",       client:"Dangote Group",                  deadline:"2025-07-10", status:"drafting",   sector:"private",    value:"₦200,000,000", assignee:"Kemi Adeyemi", notes:"Design-build contract. Structural drawings required at submission.", reqDocs:[1,3,7,14,17,18,19,20], subDocs:[]},
-  ]
+  company: {name:'',rc:'',industry:'',type:'',contact:'',address:'',taxId:'',pensionId:'',itfId:'',nsitfId:'',notes:''},
+  documents: [],
+  bids: [],
+  _companyId: null,
 };
+
+const DOC_LIBRARY = {
+  all: [
+    {name:"Certificate of Incorporation",cat:"CAC Registration",req:true},
+    {name:"CAC Status Report",cat:"CAC Registration",req:true},
+    {name:"Memorandum of Association",cat:"CAC Registration",req:true},
+    {name:"Articles of Association",cat:"CAC Registration",req:true},
+    {name:"Form 1.1 (Company Address)",cat:"CAC Registration",req:true},
+    {name:"Annual Returns (NK1)",cat:"CAC Registration",req:true},
+    {name:"Tax Clearance Certificate (TCC)",cat:"FIRS / Tax",req:true},
+    {name:"VAT Registration Certificate",cat:"FIRS / Tax",req:true},
+    {name:"ITF Compliance Certificate",cat:"FIRS / Tax",req:false},
+    {name:"NSITF Certificate",cat:"Insurance & Pension",req:true},
+    {name:"Pension Compliance Certificate",cat:"Insurance & Pension",req:true},
+    {name:"NPC Clearance",cat:"Insurance & Pension",req:false},
+    {name:"Audited Financial Statements (3yr)",cat:"Financial",req:true},
+    {name:"Statement of Affairs",cat:"Financial",req:false},
+    {name:"Bank Reference Letter",cat:"Financial",req:false},
+    {name:"Company Profile Document",cat:"BD Materials",req:true},
+    {name:"Business Plan",cat:"BD Materials",req:false},
+  ],
+  construction: [{name:"BPP Registration / IRR",cat:"Procurement",req:true},{name:"Past Job Evidence / Award Letters",cat:"BD Materials",req:true},{name:"Certificates of Completion",cat:"BD Materials",req:true}],
+  manufacturing: [{name:"Factory License",cat:"Regulatory",req:true},{name:"SON Certification",cat:"Regulatory",req:false}],
+  healthcare: [{name:"MDCN / MLSCN Registration",cat:"Regulatory",req:true},{name:"NAFDAC Premises License",cat:"Regulatory",req:true},{name:"Hospital Operating License",cat:"Regulatory",req:true}],
+  education: [{name:"Ministry of Education Approval",cat:"Regulatory",req:true}],
+  technology: [{name:"NITDA Registration",cat:"Regulatory",req:false}],
+  trading: [{name:"Import/Export License",cat:"Regulatory",req:false},{name:"Chamber of Commerce Certificate",cat:"BD Materials",req:false}],
+};
+
+function getDocsForIndustry(industry) {
+  const base = [...DOC_LIBRARY.all];
+  const key = (industry||'').toLowerCase().replace(/[^a-z]/g,'');
+  for (const k of Object.keys(DOC_LIBRARY)) {
+    if (k!=='all' && key.includes(k)) base.push(...DOC_LIBRARY[k]);
+  }
+  return base.map((d,i)=>({id:Date.now()+i, name:d.name, cat:d.cat, req:d.req, status:'missing', expiry:'', issue:'', owner:'', notes:''}));
+}
+
+async function loadCompanyData(companyId) {
+  const company = await apiFetch('/companies/'+companyId);
+  S._companyId = company._id;
+  S.company = {
+    name:company.name||'', rc:company.rcNumber||'', industry:company.industry||'',
+    type:company.businessType||'', contact:company.contact||'', address:company.address||'',
+    taxId:company.taxId||'', pensionId:company.pensionId||'', itfId:company.itfId||'',
+    nsitfId:company.nsitfId||'', notes:company.notes||'',
+  };
+  S.documents = (company.documents||[]).map(d=>({
+    id:d._id, name:d.name, cat:d.category||'General', req:d.required!==false,
+    status:d.status||'missing', expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',
+    issue:d.issueDate?d.issueDate.split('T')[0]:'', owner:d.owner||'', notes:d.notes||'',
+  }));
+  const bids = await apiFetch('/companies/'+companyId+'/opportunities');
+  S.bids = bids.map(b=>({
+    id:b._id, title:b.title, client:b.client,
+    deadline:b.deadline?b.deadline.split('T')[0]:'',
+    status:b.status, sector:b.type||'government',
+    value:b.value||'', assignee:b.assignee||'', notes:b.notes||'',
+    reqDocs:b.requiredDocs||[], subDocs:b.submittedDocs||[],
+  }));
+}
+
+async function saveDocToAPI(docId, updates) {
+  if (!S._companyId) return;
+  const mapped={};
+  if (updates.status!==undefined) mapped.status=updates.status;
+  if (updates.expiry!==undefined) mapped.expiryDate=updates.expiry;
+  if (updates.issue!==undefined) mapped.issueDate=updates.issue;
+  if (updates.owner!==undefined) mapped.owner=updates.owner;
+  if (updates.notes!==undefined) mapped.notes=updates.notes;
+  if (updates.req!==undefined) mapped.required=updates.req;
+  await apiFetch('/companies/'+S._companyId+'/documents/'+docId,{method:'PATCH',body:JSON.stringify(mapped)});
+}
+
+async function saveBidToAPI(bid) {
+  if (!S._companyId) return null;
+  const mapped={title:bid.title,client:bid.client,deadline:bid.deadline,type:bid.sector,value:bid.value,assignee:bid.assignee,notes:bid.notes,status:bid.status||'drafting',requiredDocs:bid.reqDocs||[],submittedDocs:bid.subDocs||[]};
+  if (bid.id && typeof bid.id==='string' && bid.id.length===24) {
+    return await apiFetch('/opportunities/'+bid.id,{method:'PATCH',body:JSON.stringify(mapped)});
+  }
+  return await apiFetch('/companies/'+S._companyId+'/opportunities',{method:'POST',body:JSON.stringify(mapped)});
+}
+
+async function saveCompanyProfile(updates) {
+  if (!S._companyId) return;
+  await apiFetch('/companies/'+S._companyId,{method:'PATCH',body:JSON.stringify({name:updates.name,rcNumber:updates.rc,industry:updates.industry,businessType:updates.type,contact:updates.contact,address:updates.address,taxId:updates.taxId,pensionId:updates.pensionId,itfId:updates.itfId,nsitfId:updates.nsitfId,notes:updates.notes})});
+}
 
 // ===================== UTILS =====================
 function daysUntil(d) {
@@ -2074,18 +1773,270 @@ function saveSubmission(id) {
   closeModal(); showPage(currentPage);
 }
 
-// ===================== INIT =====================
-(function init() {
-  const token = getToken();
-  const savedUser = localStorage.getItem('ciq_user');
-  if (token && savedUser) {
-    currentUser = JSON.parse(savedUser);
-    updateUserDisplay();
-    showPage('dashboard');
-  } else {
-    showAuthScreen('login');
+// ===================== AUTH SCREEN =====================
+function showAuthScreen(mode='login') {
+  document.body.innerHTML = `
+  <div style="min-height:100vh;background:#0e0e0c;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif">
+    <div style="width:100%;max-width:420px;padding:48px 40px;background:#1a1a18;border:1px solid #2a2a28;border-radius:16px">
+      <div style="text-align:center;margin-bottom:32px">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px">
+          <div style="width:36px;height:36px;background:#1a472a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px">📋</div>
+          <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#fff">ComplianceIQ</span>
+        </div>
+        <p style="color:rgba(255,255,255,.4);font-size:13px">${mode==='login'?'Sign in to your workspace':'Create your workspace'}</p>
+      </div>
+      <div style="display:flex;gap:0;margin-bottom:24px;background:rgba(255,255,255,.05);border-radius:8px;padding:3px">
+        <button onclick="showAuthScreen('login')" style="flex:1;padding:8px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:.2s;background:${mode==='login'?'#fff':'transparent'};color:${mode==='login'?'#0e0e0c':'rgba(255,255,255,.5)'}">Sign In</button>
+        <button onclick="showAuthScreen('signup')" style="flex:1;padding:8px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:.2s;background:${mode==='signup'?'#fff':'transparent'};color:${mode==='signup'?'#0e0e0c':'rgba(255,255,255,.5)'}">Sign Up</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        ${mode==='signup'?`<input id="auth-name" placeholder="Full Name" style="padding:11px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none" />`:''}
+        <input id="auth-email" type="email" placeholder="Email address" style="padding:11px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none" />
+        <input id="auth-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doAuth('${mode}')" style="padding:11px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none" />
+        <div id="auth-error" style="color:#e74c3c;font-size:13px;display:none"></div>
+        <button onclick="doAuth('${mode}')" style="padding:12px;background:#1a472a;color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:4px">
+          ${mode==='login'?'Sign In →':'Create Account →'}
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function doAuth(mode) {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-pass').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.style.display='none';
+  if (!email||!pass) { errEl.textContent='Please fill all fields'; errEl.style.display='block'; return; }
+  try {
+    let data;
+    if (mode==='login') {
+      data = await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})}).then(r=>r.json());
+    } else {
+      const name = document.getElementById('auth-name').value.trim();
+      data = await fetch('/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,name})}).then(r=>r.json());
+    }
+    if (data.error) throw new Error(data.error);
+    setToken(data.token);
+    localStorage.setItem('ciq_user', JSON.stringify(data.user));
+    await initApp();
+  } catch(e) {
+    const errEl = document.getElementById('auth-error');
+    if (errEl) { errEl.textContent=e.message||'Authentication failed'; errEl.style.display='block'; }
   }
-})();
+}
+
+// ===================== ONBOARDING =====================
+function showOnboarding() {
+  document.getElementById('modal-root').innerHTML = `
+  <div class="modal-overlay" style="background:rgba(0,0,0,.7)">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-header">
+        <span class="modal-title">Welcome to ComplianceIQ 👋</span>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Set up your company profile. We'll pre-load the compliance documents relevant to your industry — you can add or remove any of them.</p>
+        <div class="form-row"><label>Company Name *</label><input id="ob-name" placeholder="e.g. Greenfield Solutions Ltd"></div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>RC Number *</label><input id="ob-rc" placeholder="RC-1234567"></div>
+          <div class="form-row"><label>Business Type</label>
+            <select id="ob-type">
+              <option>Limited Liability Company</option>
+              <option>Sole Proprietorship</option>
+              <option>Partnership</option>
+              <option>Public Company</option>
+              <option>NGO / Non-profit</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row"><label>Industry *</label>
+          <select id="ob-industry" onchange="updateDocPreview()">
+            <option value="Construction & Engineering">Construction & Engineering</option>
+            <option value="Technology & Software">Technology & Software</option>
+            <option value="Trading & Distribution">Trading & Distribution</option>
+            <option value="Manufacturing">Manufacturing</option>
+            <option value="Healthcare & Pharmaceuticals">Healthcare & Pharmaceuticals</option>
+            <option value="Education & Training">Education & Training</option>
+            <option value="Agriculture & Food">Agriculture & Food</option>
+            <option value="Consulting & Professional Services">Consulting & Professional Services</option>
+            <option value="Oil & Gas">Oil & Gas</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Contact Person</label><input id="ob-contact" placeholder="e.g. Chukwuemeka Obi"></div>
+          <div class="form-row"><label>Tax ID (TIN)</label><input id="ob-taxid" placeholder="TIN-98765432"></div>
+        </div>
+        <div class="form-section-label" style="margin-top:16px">Documents to Track</div>
+        <p style="font-size:12px;color:var(--ink3);margin-bottom:10px">Based on your industry — uncheck any you don't need, or you can add more later.</p>
+        <div id="ob-doc-preview" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm)"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-accent" onclick="completeOnboarding()" style="width:100%">Create My Workspace →</button>
+      </div>
+    </div>
+  </div>`;
+  updateDocPreview();
+}
+
+function updateDocPreview() {
+  const industry = document.getElementById('ob-industry')?.value || '';
+  const docs = getDocsForIndustry(industry);
+  const el = document.getElementById('ob-doc-preview');
+  if (!el) return;
+  el.innerHTML = docs.map((d,i)=>`
+    <label class="doc-list-item" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer">
+      <input type="checkbox" data-name="${d.name}" data-cat="${d.cat}" data-req="${d.req}" checked style="accent-color:var(--accent)">
+      <span style="flex:1;font-size:13px;font-weight:500">${d.name}</span>
+      <span style="font-size:11px;color:var(--ink3)">${d.cat}</span>
+      ${d.req?'<span style="font-size:10px;color:var(--red);font-weight:600">REQ</span>':''}
+    </label>`).join('');
+}
+
+async function completeOnboarding() {
+  const name = document.getElementById('ob-name').value.trim();
+  const rc = document.getElementById('ob-rc').value.trim();
+  if (!name||!rc) { alert('Please enter Company Name and RC Number'); return; }
+  const industry = document.getElementById('ob-industry').value;
+  const type = document.getElementById('ob-type').value;
+  const contact = document.getElementById('ob-contact').value;
+  const taxId = document.getElementById('ob-taxid').value;
+
+  // Collect selected docs
+  const selectedDocs = [...document.querySelectorAll('#ob-doc-preview input[type=checkbox]:checked')].map(cb=>({
+    name:cb.dataset.name, category:cb.dataset.cat, required:cb.dataset.req==='true', status:'missing'
+  }));
+
+  try {
+    const company = await apiFetch('/companies',{method:'POST',body:JSON.stringify({
+      name, rcNumber:rc, industry, businessType:type, contact, taxId,
+      documents: selectedDocs,
+    })});
+    localStorage.setItem('ciq_company', company._id);
+    closeModal();
+    await loadCompanyData(company._id);
+    showPage('dashboard');
+  } catch(e) {
+    alert('Error creating company: '+(e.error||e.message||'Unknown error'));
+  }
+}
+
+// ===================== LOGOUT =====================
+function logout() {
+  clearToken();
+  localStorage.removeItem('ciq_company');
+  showAuthScreen('login');
+}
+
+// ===================== INIT =====================
+async function initApp() {
+  // Rebuild the app HTML (in case we replaced body for auth screen)
+  if (!document.querySelector('.app')) {
+    location.reload();
+    return;
+  }
+
+  // Add logout button to sidebar footer
+  const footer = document.querySelector('.sidebar-footer');
+  if (footer && !document.getElementById('logout-btn')) {
+    const btn = document.createElement('button');
+    btn.id = 'logout-btn';
+    btn.textContent = '← Sign Out';
+    btn.style.cssText = 'margin-top:10px;width:100%;padding:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:6px;color:rgba(255,255,255,.4);font-size:12px;cursor:pointer;font-family:var(--font-body)';
+    btn.onclick = logout;
+    footer.appendChild(btn);
+  }
+
+  try {
+    // Try to load existing company
+    let companyId = localStorage.getItem('ciq_company');
+    if (!companyId) {
+      // Check if user has companies
+      const companies = await apiFetch('/companies');
+      if (companies.length > 0) {
+        companyId = companies[0]._id;
+        localStorage.setItem('ciq_company', companyId);
+      } else {
+        showPage('dashboard');
+        showOnboarding();
+        return;
+      }
+    }
+    await loadCompanyData(companyId);
+    showPage('dashboard');
+  } catch(e) {
+    if (e.error==='No token'||e.error==='Invalid token') {
+      clearToken();
+      showAuthScreen('login');
+    } else {
+      showPage('dashboard');
+      showOnboarding();
+    }
+  }
+}
+
+// ===================== PATCH SAVE FUNCTIONS =====================
+// Patch saveProfile to also save to API
+const _origSaveProfile = typeof saveProfile !== 'undefined' ? saveProfile : null;
+function saveProfile() {
+  ['name','rc','industry','type','contact','address','taxId','pensionId','itfId','nsitfId'].forEach(k=>{
+    S.company[k] = document.getElementById('ep-'+k).value;
+  });
+  S.company.notes = document.getElementById('ep-notes').value;
+  saveCompanyProfile(S.company).catch(console.error);
+  closeModal(); showPage('profile');
+}
+
+// Patch saveDoc to also save to API
+function saveDoc(id) {
+  const d = S.documents.find(x=>x.id===id);
+  d.status = document.getElementById('dd-status').value;
+  d.req = document.getElementById('dd-req').value==='1';
+  d.issue = document.getElementById('dd-issue').value;
+  d.expiry = document.getElementById('dd-expiry').value;
+  d.owner = document.getElementById('dd-owner').value;
+  d.notes = document.getElementById('dd-notes').value;
+  saveDocToAPI(id, d).catch(console.error);
+  closeModal(); showPage('documents');
+}
+
+// Patch addBid to save to API
+function addBid() {
+  const title = document.getElementById('nb-title').value.trim();
+  if (!title) { alert('Please enter a title'); return; }
+  const reqDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
+  const newBid = {
+    id: Date.now(), title,
+    client: document.getElementById('nb-client').value,
+    deadline: document.getElementById('nb-deadline').value,
+    status: 'drafting',
+    sector: document.getElementById('nb-sector').value,
+    value: document.getElementById('nb-value').value,
+    assignee: document.getElementById('nb-assignee').value,
+    notes: document.getElementById('nb-notes').value,
+    reqDocs, subDocs:[]
+  };
+  S.bids.push(newBid);
+  saveBidToAPI(newBid).then(saved=>{ if(saved) newBid.id=saved._id; }).catch(console.error);
+  closeModal(); showPage('bids');
+}
+
+// Patch saveSubmission to save to API
+function saveSubmission(id) {
+  const b = S.bids.find(x=>x.id===id);
+  b.subDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
+  if (b.subDocs.length===b.reqDocs.length && b.status==='drafting') b.status='ready';
+  saveBidToAPI(b).catch(console.error);
+  closeModal(); showPage(currentPage);
+}
+
+// ===================== BOOT =====================
+if (getToken()) {
+  // Already logged in — init app directly
+  initApp();
+} else {
+  showAuthScreen('login');
+}
 </script>
 </body>
 </html>

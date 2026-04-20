@@ -57,7 +57,13 @@ const CompanySchema = new mongoose.Schema({
   industry: String,
   taxId: String,
   businessType: String,
-  age: Number, // years since incorporation
+  age: Number,
+  contact: String,
+  address: String,
+  pensionId: String,
+  itfId: String,
+  nsitfId: String,
+  notes: String,
   documents: [DocumentSchema],
   createdAt: { type: Date, default: Date.now },
 });
@@ -158,6 +164,22 @@ app.get('/companies/:id', authenticate, async (req, res) => {
   }
 });
 
+// ============= PATCH COMPANY =====================
+app.patch('/companies/:id', authenticate, async (req, res) => {
+  try {
+    const company = await Company.findById(req.params.id);
+    if (!company || company.userId.toString() !== req.userId) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+    const allowed = ['name','rcNumber','industry','businessType','contact','address','taxId','pensionId','itfId','nsitfId','notes'];
+    allowed.forEach(k => { if (req.body[k] !== undefined) company[k] = req.body[k]; });
+    await company.save();
+    res.json(company);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // ============= DOCUMENT ENDPOINTS =============
 
 app.patch('/companies/:companyId/documents/:docId', authenticate, async (req, res) => {
@@ -252,4 +274,4 @@ app.get('*', (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, '0.0.0.0', () => console.log(`Server is live on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
