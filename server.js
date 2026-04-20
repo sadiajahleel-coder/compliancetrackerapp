@@ -199,55 +199,6 @@ app.patch('/companies/:companyId/documents/:docId', authenticate, async (req, re
   }
 });
 
-// ============= FILE UPLOAD TO DOCUMENT =============
-app.post('/companies/:companyId/documents/:docId/files', authenticate, async (req, res) => {
-  try {
-    const company = await Company.findById(req.params.companyId);
-    if (!company || company.userId.toString() !== req.userId) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-    const doc = company.documents.id(req.params.docId);
-    if (!doc) return res.status(404).json({ error: 'Document not found' });
-    const { name, data, size } = req.body; // base64 data from frontend
-    doc.files.push({ id: new Date().getTime().toString(), name, uploadedAt: new Date(), size, url: data });
-    doc.status = 'available';
-    await company.save();
-    res.json(doc);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// ============= ADD DOCUMENT ENDPOINT =============
-app.post('/companies/:companyId/documents', authenticate, async (req, res) => {
-  try {
-    const company = await Company.findById(req.params.companyId);
-    if (!company || company.userId.toString() !== req.userId) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-    company.documents.push(req.body);
-    await company.save();
-    res.json(company);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// ============= DELETE DOCUMENT ENDPOINT =============
-app.delete('/companies/:companyId/documents/:docId', authenticate, async (req, res) => {
-  try {
-    const company = await Company.findById(req.params.companyId);
-    if (!company || company.userId.toString() !== req.userId) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-    company.documents.id(req.params.docId).deleteOne();
-    await company.save();
-    res.json({ deleted: true });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
 // ============= OPPORTUNITY ENDPOINTS =============
 
 app.post('/companies/:companyId/opportunities', authenticate, async (req, res) => {
@@ -292,22 +243,6 @@ app.patch('/opportunities/:id', authenticate, async (req, res) => {
     Object.assign(opportunity, req.body);
     await opportunity.save();
     res.json(opportunity);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// ============= DELETE OPPORTUNITY =============
-app.delete('/opportunities/:id', authenticate, async (req, res) => {
-  try {
-    const opportunity = await Opportunity.findById(req.params.id);
-    if (!opportunity) return res.status(404).json({ error: 'Not found' });
-    const company = await Company.findById(opportunity.companyId);
-    if (!company || company.userId.toString() !== req.userId) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-    await opportunity.deleteOne();
-    res.json({ deleted: true });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

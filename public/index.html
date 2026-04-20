@@ -1481,21 +1481,11 @@ function renderBids() {
           <div class="bid-footer-actions">
             <button class="btn btn-sm" onclick="openViewBid(${b.id})">View</button>
             <button class="btn btn-sm btn-primary" onclick="openManageDocs(${b.id})">Manage</button>
-            <button class="btn btn-sm" onclick="deleteBid('${b.id}')" style="color:var(--red);border-color:var(--red-border)">Delete</button>
           </div>
         </div>
       </div>`;
     }).join('')}
   </div>`;
-}
-
-async function deleteBid(id) {
-  if (!confirm('Delete this bid?')) return;
-  S.bids = S.bids.filter(b=>b.id!==id);
-  try {
-    await apiFetch('/opportunities/'+id, {method:'DELETE'});
-  } catch(e) { console.error('Delete bid error', e); }
-  showPage('bids');
 }
 
 // ===================== SUBMISSIONS =====================
@@ -1617,18 +1607,22 @@ function openEditDoc(id) {
         <div class="form-row"><label>Responsible Person / Team</label><input id="dd-owner" value="${d.owner}"></div>
         <div class="form-row"><label>Notes</label><textarea id="dd-notes">${d.notes}</textarea></div>
       </div>
-      <div class="form-row" style="margin-top:8px">
-        <label>Upload File (PDF, DOCX, JPG)</label>
-        <input type="file" id="dd-file" accept=".pdf,.docx,.jpg,.jpeg,.png" style="padding:6px;border:1px solid var(--border);border-radius:6px;width:100%;font-family:var(--font-body);font-size:13px">
-        ${d.files&&d.files.length?`<div style="margin-top:8px;font-size:12px;color:var(--ink3)">${d.files.length} file(s) already uploaded</div>`:''}
-      </div>
       <div class="modal-footer">
         <button class="btn" onclick="closeModal()">Cancel</button>
         <button class="btn btn-accent" onclick="saveDoc(${id})">Save Changes</button>
       </div>
-    </div></div>\`);
+    </div></div>`);
 }
-// saveDoc defined below with API integration
+function saveDoc(id) {
+  const d = S.documents.find(x=>x.id===id);
+  d.status = document.getElementById('dd-status').value;
+  d.req = document.getElementById('dd-req').value==='1';
+  d.issue = document.getElementById('dd-issue').value;
+  d.expiry = document.getElementById('dd-expiry').value;
+  d.owner = document.getElementById('dd-owner').value;
+  d.notes = document.getElementById('dd-notes').value;
+  closeModal(); showPage('documents');
+}
 
 function openAddDoc() {
   const cats = [...new Set(S.documents.map(d=>d.cat))];
@@ -1657,31 +1651,19 @@ function openAddDoc() {
       </div>
     </div></div>`);
 }
-async function addDoc() {
+function addDoc() {
   const name = document.getElementById('nd-name').value.trim();
   if (!name) { alert('Please enter a document name'); return; }
-  const newDoc = {
-    name,
-    category: document.getElementById('nd-cat').value,
+  S.documents.push({
+    id: Date.now(), name,
+    cat: document.getElementById('nd-cat').value,
     status: document.getElementById('nd-status').value,
-    required: document.getElementById('nd-req').value==='1',
-    issueDate: document.getElementById('nd-issue').value || undefined,
-    expiryDate: document.getElementById('nd-expiry').value || undefined,
+    req: document.getElementById('nd-req').value==='1',
+    issue: document.getElementById('nd-issue').value,
+    expiry: document.getElementById('nd-expiry').value,
     owner: document.getElementById('nd-owner').value,
     notes: document.getElementById('nd-notes').value,
-  };
-  try {
-    const company = await apiFetch('/companies/'+S._companyId+'/documents', {method:'POST', body:JSON.stringify(newDoc)});
-    // Reload documents from saved company
-    S.documents = (company.documents||[]).map(d=>({
-      id:d._id, name:d.name, cat:d.category||'General', req:d.required!==false,
-      status:d.status||'missing', expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',
-      issue:d.issueDate?d.issueDate.split('T')[0]:'', owner:d.owner||'', notes:d.notes||'',
-    }));
-  } catch(e) {
-    // Fallback: add locally
-    S.documents.push({id:Date.now(), name, cat:newDoc.category, req:newDoc.required, status:newDoc.status, issue:newDoc.issueDate||'', expiry:newDoc.expiryDate||'', owner:newDoc.owner, notes:newDoc.notes});
-  }
+  });
   closeModal(); showPage('documents');
 }
 
@@ -1719,8 +1701,8 @@ function openAddBid() {
 function addBid() {
   const title = document.getElementById('nb-title').value.trim();
   if (!title) { alert('Please enter a title'); return; }
-  const reqDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
-  const newBid = {
+  const reqDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>parseInt(i.value));
+  S.bids.push({
     id: Date.now(), title,
     client: document.getElementById('nb-client').value,
     deadline: document.getElementById('nb-deadline').value,
@@ -1730,9 +1712,7 @@ function addBid() {
     assignee: document.getElementById('nb-assignee').value,
     notes: document.getElementById('nb-notes').value,
     reqDocs, subDocs: []
-  };
-  S.bids.push(newBid);
-  saveBidToAPI(newBid).then(saved=>{ if(saved&&saved._id) newBid.id=saved._id; }).catch(console.error);
+  });
   closeModal(); showPage('bids');
 }
 
@@ -1788,9 +1768,8 @@ function openManageDocs(id) {
 }
 function saveSubmission(id) {
   const b = S.bids.find(x=>x.id===id);
-  b.subDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
+  b.subDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>parseInt(i.value));
   if (b.subDocs.length===b.reqDocs.length && b.status==='drafting') b.status='ready';
-  saveBidToAPI(b).catch(console.error);
   closeModal(); showPage(currentPage);
 }
 
@@ -2004,15 +1983,12 @@ function saveProfile() {
     S.company[k] = document.getElementById('ep-'+k).value;
   });
   S.company.notes = document.getElementById('ep-notes').value;
-  saveCompanyProfile(S.company).then(()=>{
-    document.getElementById('sidebar-company-name').textContent = S.company.name;
-    document.getElementById('sidebar-rc').textContent = S.company.rc;
-  }).catch(console.error);
+  saveCompanyProfile(S.company).catch(console.error);
   closeModal(); showPage('profile');
 }
 
 // Patch saveDoc to also save to API
-async function saveDoc(id) {
+function saveDoc(id) {
   const d = S.documents.find(x=>x.id===id);
   d.status = document.getElementById('dd-status').value;
   d.req = document.getElementById('dd-req').value==='1';
@@ -2020,24 +1996,7 @@ async function saveDoc(id) {
   d.expiry = document.getElementById('dd-expiry').value;
   d.owner = document.getElementById('dd-owner').value;
   d.notes = document.getElementById('dd-notes').value;
-  // Handle file upload
-  const fileInput = document.getElementById('dd-file');
-  if (fileInput && fileInput.files.length > 0) {
-    const file = fileInput.files[0];
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        await apiFetch('/companies/'+S._companyId+'/documents/'+id+'/files', {
-          method:'POST',
-          body: JSON.stringify({name:file.name, data:e.target.result, size:Math.round(file.size/1024)})
-        });
-        d.status = 'available';
-        document.getElementById('dd-status').value = 'available';
-      } catch(err) { console.error('File upload error', err); }
-    };
-    reader.readAsDataURL(file);
-  }
-  await saveDocToAPI(id, d).catch(console.error);
+  saveDocToAPI(id, d).catch(console.error);
   closeModal(); showPage('documents');
 }
 

@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ComplianceIQ — SME Document Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+/* ===================== RESET + ROOT ===================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #0e0e0c;
+  --ink2: #3a3935;
+  --ink3: #7a7870;
+  --ink4: #b0ae a6;
+  --paper: #f5f3ee;
+  --surface: #ffffff;
+  --surface2: #f0ede6;
+  --border: #e2dfd6;
+  --border2: #ccc9bf;
+
+  --accent: #1a472a;
+  --accent-light: #e8f2eb;
+  --accent-mid: #2d6a41;
+
+  --gold: #c9a227;
+  --gold-light: #fdf5dc;
+  --gold-border: #e8d080;
+
+  --red: #c0392b;
+  --red-light: #fdecea;
+  --red-border: #f5b8b2;
+
+  --blue: #1a4a8a;
+  --blue-light: #e8eef8;
+  --blue-border: #b8ccee;
+
+  --amber: #9a5a00;
+  --amber-light: #fdf3e0;
+  --amber-border: #f0d090;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+
+  --sidebar-w: 260px;
+  --topbar-h: 64px;
+
+  --ease: cubic-bezier(.4,0,.2,1);
+  --ease-spring: cubic-bezier(.34,1.56,.64,1);
+}
+
+html { font-size: 15px; }
+body {
+  font-family: var(--font-body);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===================== SCROLLBAR ===================== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ===================== LAYOUT ===================== */
+.app { display: flex; min-height: 100vh; }
+
+/* ===================== SIDEBAR ===================== */
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--ink);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 50;
+  overflow: hidden;
+}
+
+.sidebar::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(26,71,42,.5) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.logo-area {
+  padding: 28px 24px 24px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.logo-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -.3px;
+}
+.logo-sub {
+  font-size: 11px;
+  color: rgba(255,255,255,.35);
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  padding-left: 42px;
+}
+
+.company-pill {
+  margin: 16px 16px 0;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.company-pill:hover { background: rgba(255,255,255,.1); }
+.company-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255,255,255,.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.company-rc {
+  font-size: 11px;
+  color: rgba(255,255,255,.35);
+  margin-top: 1px;
+}
+
+.nav { padding: 12px 0; flex: 1; overflow-y: auto; }
+
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.25);
+  padding: 12px 24px 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 20px;
+  margin: 1px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: rgba(255,255,255,.5);
+  font-size: 13.5px;
+  font-weight: 400;
+  transition: background .15s, color .15s;
+  border: none;
+  background: none;
+  width: calc(100% - 20px);
+  text-align: left;
+  position: relative;
+}
+.nav-item:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.85); }
+.nav-item.active {
+  background: rgba(255,255,255,.1);
+  color: #fff;
+  font-weight: 500;
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -10px; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 20px;
+  background: var(--accent-mid);
+  border-radius: 0 2px 2px 0;
+}
+.nav-icon {
+  width: 18px; height: 18px;
+  opacity: .7;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+.nav-badge.amber { background: var(--gold); }
+
+.sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255,255,255,.07);
+}
+.compliance-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.compliance-label { font-size: 11px; color: rgba(255,255,255,.35); }
+.compliance-pct { font-size: 13px; font-weight: 600; color: #fff; margin-left: auto; }
+.mini-bar { flex: 1; height: 3px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+.mini-fill { height: 100%; background: var(--accent-mid); border-radius: 2px; transition: width .5s var(--ease); }
+
+/* ===================== MAIN ===================== */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ===================== TOPBAR ===================== */
+.topbar {
+  height: var(--topbar-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  gap: 16px;
+}
+.topbar-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+  flex: 1;
+}
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ===================== BUTTONS ===================== */
+.btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--ink2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface2); border-color: var(--border2); }
+.btn:active { transform: scale(.98); }
+.btn-primary {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.btn-primary:hover { background: var(--ink2); border-color: var(--ink2); }
+.btn-accent {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.btn-accent:hover { background: var(--accent-mid); }
+.btn-sm { padding: 5px 11px; font-size: 12px; }
+.btn-icon {
+  width: 32px; height: 32px;
+  padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+
+/* ===================== CONTENT ===================== */
+.content { padding: 32px; flex: 1; animation: fadeIn .25s var(--ease); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ===================== DASHBOARD ===================== */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s var(--ease), box-shadow .2s;
+  cursor: default;
+}
+.kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.07); }
+.kpi-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 10px;
+}
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.kpi-sub { font-size: 12px; color: var(--ink3); }
+.kpi.green .kpi-accent { background: var(--accent-mid); }
+.kpi.green .kpi-value { color: var(--accent); }
+.kpi.red .kpi-accent { background: var(--red); }
+.kpi.red .kpi-value { color: var(--red); }
+.kpi.amber .kpi-accent { background: var(--gold); }
+.kpi.amber .kpi-value { color: var(--amber); }
+.kpi.blue .kpi-accent { background: var(--blue); }
+.kpi.blue .kpi-value { color: var(--blue); }
+
+.dash-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.dash-row.wide { grid-template-columns: 2fr 1fr; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.panel-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.1px;
+}
+.panel-body { padding: 0; }
+
+/* Compliance ring */
+.compliance-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 24px 22px;
+}
+.ring-container { position: relative; width: 100px; height: 100px; flex-shrink: 0; }
+.ring-container svg { transform: rotate(-90deg); }
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ring-pct { font-family: var(--font-display); font-size: 22px; font-weight: 800; }
+.ring-label { font-size: 10px; color: var(--ink3); margin-top: 1px; }
+.ring-stats { display: grid; gap: 10px; flex: 1; }
+.ring-stat { display: flex; align-items: center; gap: 10px; }
+.ring-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.ring-stat-label { font-size: 12px; color: var(--ink3); flex: 1; }
+.ring-stat-val { font-size: 13px; font-weight: 600; }
+
+/* Alert strip */
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  transition: background .15s;
+  cursor: default;
+}
+.alert-item:last-child { border-bottom: none; }
+.alert-item:hover { background: var(--paper); }
+.alert-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.alert-dot.red { background: var(--red); }
+.alert-dot.amber { background: var(--gold); }
+.alert-dot.blue { background: var(--blue); }
+.alert-text { flex: 1; color: var(--ink2); line-height: 1.5; }
+.alert-text strong { color: var(--ink); font-weight: 500; }
+
+/* Doc rows in panels */
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 22px;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.list-row:last-child { border-bottom: none; }
+.list-row:hover { background: var(--paper); }
+.list-row-name { font-size: 13px; font-weight: 500; flex: 1; }
+.list-row-sub { font-size: 11px; color: var(--ink3); margin-top: 1px; }
+
+/* Bid mini cards in dashboard */
+.bid-mini {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.bid-mini:last-child { border-bottom: none; }
+.bid-mini-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.bid-mini-title { font-size: 13px; font-weight: 500; line-height: 1.4; }
+.bid-mini-client { font-size: 11px; color: var(--ink3); }
+.bid-progress { display: flex; align-items: center; gap: 10px; }
+.progress-track { flex: 1; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width .4s var(--ease); }
+.progress-label { font-size: 11px; color: var(--ink3); min-width: 30px; text-align: right; }
+
+/* ===================== BADGES ===================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+.badge.available { background: var(--accent-light); color: var(--accent); }
+.badge.available::before { background: var(--accent); }
+.badge.missing { background: var(--red-light); color: var(--red); }
+.badge.missing::before { background: var(--red); }
+.badge.expired { background: var(--red-light); color: var(--red); }
+.badge.expired::before { background: var(--red); }
+.badge.in-progress { background: var(--blue-light); color: var(--blue); }
+.badge.in-progress::before { background: var(--blue); }
+.badge.submitted { background: var(--surface2); color: var(--ink3); }
+.badge.submitted::before { background: var(--ink3); }
+.badge.expiring { background: var(--amber-light); color: var(--amber); }
+.badge.expiring::before { background: var(--gold); }
+.badge.drafting { background: var(--surface2); color: var(--ink3); }
+.badge.drafting::before { background: var(--ink3); }
+.badge.ready { background: var(--blue-light); color: var(--blue); }
+.badge.ready::before { background: var(--blue); }
+.badge.won { background: var(--accent-light); color: var(--accent); }
+.badge.won::before { background: var(--accent); }
+.badge.lost { background: var(--red-light); color: var(--red); }
+.badge.lost::before { background: var(--red); }
+
+/* ===================== DOCUMENTS PAGE ===================== */
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.search-wrap { position: relative; flex: 1; min-width: 200px; }
+.search-wrap input {
+  width: 100%;
+  padding: 9px 12px 9px 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink);
+  transition: border-color .2s;
+}
+.search-wrap input:focus { outline: none; border-color: var(--border2); }
+.search-icon {
+  position: absolute;
+  left: 11px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  pointer-events: none;
+  opacity: .4;
+}
+.filter-select {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.filter-count { font-size: 12px; color: var(--ink3); white-space: nowrap; }
+
+.doc-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  background: var(--paper);
+  padding: 11px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink3);
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background .12s; }
+tbody tr:hover td { background: var(--paper); }
+.doc-name-cell { font-weight: 500; }
+.doc-note { font-size: 11px; color: var(--ink3); margin-top: 2px; font-weight: 400; }
+.cat-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--surface2);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--ink3);
+}
+.required-dot { font-size: 16px; }
+td.center { text-align: center; }
+.expiry-date { font-size: 12px; }
+.expiry-urgent { color: var(--red); font-weight: 600; }
+.expiry-soon { color: var(--amber); font-weight: 600; }
+.owner-name { font-size: 12px; color: var(--ink3); }
+
+/* ===================== BIDS PAGE ===================== */
+.bids-grid { display: grid; gap: 16px; }
+.bid-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: box-shadow .2s, transform .2s;
+}
+.bid-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.06); transform: translateY(-1px); }
+.bid-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 22px 16px;
+  gap: 16px;
+}
+.bid-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.bid-client { font-size: 12px; color: var(--ink3); }
+.bid-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 22px 14px;
+  flex-wrap: wrap;
+}
+.bid-meta-item {
+  padding: 0 18px 0 0;
+  margin-right: 18px;
+  border-right: 1px solid var(--border);
+}
+.bid-meta-item:last-child { border-right: none; }
+.bid-meta-label { font-size: 10px; color: var(--ink3); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+.bid-meta-val { font-size: 13px; font-weight: 500; margin-top: 1px; }
+.bid-meta-val.urgent { color: var(--red); }
+.bid-meta-val.soon { color: var(--amber); }
+.bid-footer {
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  padding: 12px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bid-doc-progress { flex: 1; }
+.bid-doc-label { font-size: 11px; color: var(--ink3); margin-bottom: 5px; }
+.bid-footer-actions { display: flex; gap: 6px; }
+.sector-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink3);
+  background: var(--surface2);
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+/* ===================== SUBMISSIONS PAGE ===================== */
+.tab-bar { display: flex; gap: 2px; margin-bottom: 24px; background: var(--surface2); border-radius: var(--radius-sm); padding: 3px; width: fit-content; }
+.tab-btn {
+  padding: 7px 16px;
+  border: none;
+  background: none;
+  border-radius: 5px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.tab-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.tab-btn:hover:not(.active) { color: var(--ink2); }
+
+.sub-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.sub-card-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sub-card-body { padding: 18px 22px; }
+.doc-checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.doc-check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  transition: background .12s;
+}
+.doc-check-item.checked {
+  background: var(--accent-light);
+  border-color: #c0ddc8;
+}
+.check-icon { font-size: 13px; flex-shrink: 0; }
+.check-name { flex: 1; font-weight: 500; }
+.check-name.done { color: var(--accent); }
+.sub-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink3);
+}
+
+/* ===================== ALERTS PAGE ===================== */
+.alert-section { margin-bottom: 28px; }
+.alert-section-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.alert-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  transition: box-shadow .2s;
+}
+.alert-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.alert-card.red { border-left: 3px solid var(--red); }
+.alert-card.amber { border-left: 3px solid var(--gold); }
+.alert-card.blue { border-left: 3px solid var(--blue); }
+.alert-card-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.alert-card-body { flex: 1; }
+.alert-card-msg { font-size: 13px; color: var(--ink2); line-height: 1.5; }
+.alert-card-msg strong { color: var(--ink); font-weight: 600; }
+.alert-card-time { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+
+/* ===================== PROFILE PAGE ===================== */
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 900px; }
+.profile-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.profile-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.profile-header-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; }
+.profile-body { padding: 20px 22px; }
+.profile-field { margin-bottom: 16px; }
+.profile-field:last-child { margin-bottom: 0; }
+.field-label { font-size: 11px; font-weight: 600; color: var(--ink3); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
+.field-value { font-size: 14px; font-weight: 500; }
+.field-value.mono { font-family: monospace; font-size: 13px; background: var(--surface2); padding: 2px 6px; border-radius: 4px; display: inline-block; }
+.company-hero {
+  padding: 28px 22px;
+  background: var(--ink);
+  position: relative;
+  overflow: hidden;
+  grid-column: 1 / -1;
+}
+.company-hero::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(26,71,42,.5) 0%, transparent 70%);
+}
+.hero-name { font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -.5px; }
+.hero-rc { font-size: 13px; color: rgba(255,255,255,.45); margin-top: 4px; }
+.hero-industry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: rgba(255,255,255,.7);
+}
+
+/* ===================== EMPTY STATE ===================== */
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+}
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: .5; }
+.empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.empty-sub { font-size: 13px; color: var(--ink3); margin-bottom: 20px; }
+
+/* ===================== MODAL ===================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(14,14,12,.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+  animation: overlayIn .2s var(--ease);
+}
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 580px;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 24px 64px rgba(0,0,0,.2);
+  animation: modalIn .25s var(--ease-spring);
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(.95) translateY(12px); } to { opacity: 1; transform: none; } }
+.modal-header {
+  padding: 24px 28px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.modal-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.modal-close {
+  width: 28px; height: 28px;
+  border: none;
+  background: var(--surface2);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s;
+}
+.modal-close:hover { background: var(--border); }
+.modal-body { padding: 22px 28px; }
+.modal-footer {
+  padding: 18px 28px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+}
+
+/* ===================== FORMS ===================== */
+.form-row { margin-bottom: 16px; }
+.form-row label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+.form-row input,
+.form-row select,
+.form-row textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  transition: border-color .2s, box-shadow .2s;
+}
+.form-row input:focus,
+.form-row select:focus,
+.form-row textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(26,71,42,.1);
+}
+.form-row textarea { resize: vertical; min-height: 80px; }
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: var(--ink3);
+  margin: 20px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.doc-list-select {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--surface);
+}
+.doc-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background .12s;
+  font-size: 13px;
+}
+.doc-list-item:last-child { border-bottom: none; }
+.doc-list-item:hover { background: var(--paper); }
+.doc-list-item input[type=checkbox] { accent-color: var(--accent); }
+.doc-list-cat { font-size: 11px; color: var(--ink3); margin-left: auto; }
+
+/* ===================== SUBMISSION MANAGE ===================== */
+.manage-doc-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 7px;
+  cursor: pointer;
+  transition: background .12s, border-color .15s;
+}
+.manage-doc-item:hover { background: var(--paper); }
+.manage-doc-item.checked { background: var(--accent-light); border-color: #c0ddc8; }
+.manage-doc-item input { accent-color: var(--accent); }
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 1100px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-row, .dash-row.wide { grid-template-columns: 1fr; }
+  .profile-grid { grid-template-columns: 1fr; }
+  .doc-checklist { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  :root { --sidebar-w: 200px; }
+  .content { padding: 20px; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ==================== SIDEBAR ==================== -->
+  <aside class="sidebar">
+    <div class="logo-area">
+      <div class="logo-mark">
+        <div class="logo-icon">📋</div>
+        <span class="logo-text">ComplianceIQ</span>
+      </div>
+      <div class="logo-sub">SME Document Tracker</div>
+    </div>
+    <div class="company-pill" onclick="showPage('profile')">
+      <div class="company-name" id="sidebar-company-name">Greenfield Solutions Ltd</div>
+      <div class="company-rc" id="sidebar-rc">RC-1234567</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section-label">Overview</div>
+      <button class="nav-item active" onclick="showPage('dashboard')">
+        <span class="nav-icon">◈</span> Dashboard
+      </button>
+      <div class="nav-section-label">Compliance</div>
+      <button class="nav-item" onclick="showPage('documents')">
+        <span class="nav-icon">🗂</span> Documents
+        <span class="nav-badge" id="missing-badge" style="display:none">0</span>
+      </button>
+      <button class="nav-item" onclick="showPage('alerts')">
+        <span class="nav-icon">🔔</span> Alerts
+        <span class="nav-badge amber" id="alerts-badge" style="display:none">0</span>
+      </button>
+      <div class="nav-section-label">Business Dev</div>
+      <button class="nav-item" onclick="showPage('bids')">
+        <span class="nav-icon">🎯</span> Bid Tracker
+      </button>
+      <button class="nav-item" onclick="showPage('submissions')">
+        <span class="nav-icon">📤</span> Submissions
+      </button>
+      <div class="nav-section-label">Settings</div>
+      <button class="nav-item" onclick="showPage('profile')">
+        <span class="nav-icon">🏢</span> Company Profile
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="compliance-mini">
+        <span class="compliance-label">Compliance</span>
+        <div class="mini-bar"><div class="mini-fill" id="mini-fill" style="width:0%"></div></div>
+        <span class="compliance-pct" id="mini-pct">—</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="main">
+    <header class="topbar">
+      <h1 class="topbar-title" id="page-title">Dashboard</h1>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </header>
+    <div class="content" id="page-content"></div>
+  </main>
+</div>
+
+<!-- Modal container -->
+<div id="modal-root"></div>
+
+<script>
+// ===================== API + AUTH =====================
+const API = '';
+const getToken = () => localStorage.getItem('ciq_token');
+const setToken = t => localStorage.setItem('ciq_token', t);
+const clearToken = () => { localStorage.removeItem('ciq_token'); localStorage.removeItem('ciq_user'); localStorage.removeItem('ciq_company'); };
+const getStoredUser = () => { try { return JSON.parse(localStorage.getItem('ciq_user')); } catch { return null; } };
+
+async function apiFetch(path, opts={}) {
+  const res = await fetch(API+path, { ...opts, headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken(),...(opts.headers||{})} });
+  const data = await res.json();
+  if (!res.ok) throw data;
+  return data;
+}
+
+// ===================== DATA =====================
+const S = {
+  company: {name:'',rc:'',industry:'',type:'',contact:'',address:'',taxId:'',pensionId:'',itfId:'',nsitfId:'',notes:''},
+  documents: [],
+  bids: [],
+  _companyId: null,
+};
+
+const DOC_LIBRARY = {
+  all: [
+    {name:"Certificate of Incorporation",cat:"CAC Registration",req:true},
+    {name:"CAC Status Report",cat:"CAC Registration",req:true},
+    {name:"Memorandum of Association",cat:"CAC Registration",req:true},
+    {name:"Articles of Association",cat:"CAC Registration",req:true},
+    {name:"Form 1.1 (Company Address)",cat:"CAC Registration",req:true},
+    {name:"Annual Returns (NK1)",cat:"CAC Registration",req:true},
+    {name:"Tax Clearance Certificate (TCC)",cat:"FIRS / Tax",req:true},
+    {name:"VAT Registration Certificate",cat:"FIRS / Tax",req:true},
+    {name:"ITF Compliance Certificate",cat:"FIRS / Tax",req:false},
+    {name:"NSITF Certificate",cat:"Insurance & Pension",req:true},
+    {name:"Pension Compliance Certificate",cat:"Insurance & Pension",req:true},
+    {name:"NPC Clearance",cat:"Insurance & Pension",req:false},
+    {name:"Audited Financial Statements (3yr)",cat:"Financial",req:true},
+    {name:"Statement of Affairs",cat:"Financial",req:false},
+    {name:"Bank Reference Letter",cat:"Financial",req:false},
+    {name:"Company Profile Document",cat:"BD Materials",req:true},
+    {name:"Business Plan",cat:"BD Materials",req:false},
+  ],
+  construction: [{name:"BPP Registration / IRR",cat:"Procurement",req:true},{name:"Past Job Evidence / Award Letters",cat:"BD Materials",req:true},{name:"Certificates of Completion",cat:"BD Materials",req:true}],
+  manufacturing: [{name:"Factory License",cat:"Regulatory",req:true},{name:"SON Certification",cat:"Regulatory",req:false}],
+  healthcare: [{name:"MDCN / MLSCN Registration",cat:"Regulatory",req:true},{name:"NAFDAC Premises License",cat:"Regulatory",req:true},{name:"Hospital Operating License",cat:"Regulatory",req:true}],
+  education: [{name:"Ministry of Education Approval",cat:"Regulatory",req:true}],
+  technology: [{name:"NITDA Registration",cat:"Regulatory",req:false}],
+  trading: [{name:"Import/Export License",cat:"Regulatory",req:false},{name:"Chamber of Commerce Certificate",cat:"BD Materials",req:false}],
+};
+
+function getDocsForIndustry(industry) {
+  const base = [...DOC_LIBRARY.all];
+  const key = (industry||'').toLowerCase().replace(/[^a-z]/g,'');
+  for (const k of Object.keys(DOC_LIBRARY)) {
+    if (k!=='all' && key.includes(k)) base.push(...DOC_LIBRARY[k]);
+  }
+  return base.map((d,i)=>({id:Date.now()+i, name:d.name, cat:d.cat, req:d.req, status:'missing', expiry:'', issue:'', owner:'', notes:''}));
+}
+
+async function loadCompanyData(companyId) {
+  const company = await apiFetch('/companies/'+companyId);
+  S._companyId = company._id;
+  S.company = {
+    name:company.name||'', rc:company.rcNumber||'', industry:company.industry||'',
+    type:company.businessType||'', contact:company.contact||'', address:company.address||'',
+    taxId:company.taxId||'', pensionId:company.pensionId||'', itfId:company.itfId||'',
+    nsitfId:company.nsitfId||'', notes:company.notes||'',
+  };
+  S.documents = (company.documents||[]).map(d=>({
+    id:d._id, name:d.name, cat:d.category||'General', req:d.required!==false,
+    status:d.status||'missing', expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',
+    issue:d.issueDate?d.issueDate.split('T')[0]:'', owner:d.owner||'', notes:d.notes||'',
+  }));
+  const bids = await apiFetch('/companies/'+companyId+'/opportunities');
+  S.bids = bids.map(b=>({
+    id:b._id, title:b.title, client:b.client,
+    deadline:b.deadline?b.deadline.split('T')[0]:'',
+    status:b.status, sector:b.type||'government',
+    value:b.value||'', assignee:b.assignee||'', notes:b.notes||'',
+    reqDocs:b.requiredDocs||[], subDocs:b.submittedDocs||[],
+  }));
+}
+
+async function saveDocToAPI(docId, updates) {
+  if (!S._companyId) return;
+  const mapped={};
+  if (updates.status!==undefined) mapped.status=updates.status;
+  if (updates.expiry!==undefined) mapped.expiryDate=updates.expiry;
+  if (updates.issue!==undefined) mapped.issueDate=updates.issue;
+  if (updates.owner!==undefined) mapped.owner=updates.owner;
+  if (updates.notes!==undefined) mapped.notes=updates.notes;
+  if (updates.req!==undefined) mapped.required=updates.req;
+  await apiFetch('/companies/'+S._companyId+'/documents/'+docId,{method:'PATCH',body:JSON.stringify(mapped)});
+}
+
+async function saveBidToAPI(bid) {
+  if (!S._companyId) return null;
+  const mapped={title:bid.title,client:bid.client,deadline:bid.deadline,type:bid.sector,value:bid.value,assignee:bid.assignee,notes:bid.notes,status:bid.status||'drafting',requiredDocs:bid.reqDocs||[],submittedDocs:bid.subDocs||[]};
+  if (bid.id && typeof bid.id==='string' && bid.id.length===24) {
+    return await apiFetch('/opportunities/'+bid.id,{method:'PATCH',body:JSON.stringify(mapped)});
+  }
+  return await apiFetch('/companies/'+S._companyId+'/opportunities',{method:'POST',body:JSON.stringify(mapped)});
+}
+
+async function saveCompanyProfile(updates) {
+  if (!S._companyId) return;
+  await apiFetch('/companies/'+S._companyId,{method:'PATCH',body:JSON.stringify({name:updates.name,rcNumber:updates.rc,industry:updates.industry,businessType:updates.type,contact:updates.contact,address:updates.address,taxId:updates.taxId,pensionId:updates.pensionId,itfId:updates.itfId,nsitfId:updates.nsitfId,notes:updates.notes})});
+}
+
+// ===================== UTILS =====================
+function daysUntil(d) {
+  if (!d) return null;
+  return Math.ceil((new Date(d) - new Date()) / 86400000);
+}
+function fmt(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+}
+function badge(status) {
+  const labels = {
+    available:'Available', missing:'Missing', expired:'Expired',
+    'in-progress':'In Progress', submitted:'Submitted', expiring:'Expiring',
+    drafting:'Drafting', ready:'Ready', won:'Won', lost:'Lost'
+  };
+  return `<span class="badge ${status}">${labels[status]||status}</span>`;
+}
+function expiryClass(d) {
+  const days = daysUntil(d);
+  if (days===null) return '';
+  if (days<=0) return 'expiry-urgent';
+  if (days<=30) return 'expiry-urgent';
+  if (days<=60) return 'expiry-soon';
+  return '';
+}
+function getAlerts() {
+  const a = [];
+  S.documents.forEach(d => {
+    if (d.status==='expired') a.push({type:'red', msg:`<strong>${d.name}</strong> has expired and needs urgent renewal.`, icon:'🔴'});
+    else if (d.status==='missing' && d.req) a.push({type:'amber', msg:`<strong>${d.name}</strong> is missing — required for most tenders.`, icon:'⚠️'});
+    else if (d.expiry) {
+      const days = daysUntil(d.expiry);
+      if (days!==null && days>0 && days<=60) a.push({type:'amber', msg:`<strong>${d.name}</strong> expires in ${days} day${days===1?'':'s'} (${fmt(d.expiry)}).`, icon:'⏰'});
+    }
+  });
+  S.bids.forEach(b => {
+    if (b.status==='drafting'||b.status==='ready') {
+      const days = daysUntil(b.deadline);
+      if (days!==null && days<=7 && days>0) a.push({type:'red', msg:`Bid deadline for <strong>${b.title}</strong> is in ${days} day${days===1?'':'s'}!`, icon:'🚨'});
+      const missing = b.reqDocs.filter(id=>!b.subDocs.includes(id)).length;
+      if (missing>0) a.push({type:'blue', msg:`Bid <strong>${b.title}</strong> is missing ${missing} document${missing===1?'':'s'} before submission.`, icon:'📎'});
+    }
+  });
+  return a;
+}
+function updateSidebar() {
+  const req = S.documents.filter(d=>d.req);
+  const avail = req.filter(d=>d.status==='available').length;
+  const pct = Math.round(avail/req.length*100);
+  document.getElementById('mini-fill').style.width = pct+'%';
+  document.getElementById('mini-pct').textContent = pct+'%';
+  document.getElementById('sidebar-company-name').textContent = S.company.name;
+  document.getElementById('sidebar-rc').textContent = S.company.rc;
+  const missing = S.documents.filter(d=>d.req&&d.status==='missing').length;
+  const alerts = getAlerts().length;
+  const mb = document.getElementById('missing-badge');
+  const ab = document.getElementById('alerts-badge');
+  mb.textContent = missing; mb.style.display = missing?'':'none';
+  ab.textContent = alerts;  ab.style.display = alerts?'':'none';
+}
+
+// ===================== NAV =====================
+let currentPage = 'dashboard';
+function showPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => {
+    if (el.getAttribute('onclick')===`showPage('${page}')`) el.classList.add('active');
+  });
+  const titles = {dashboard:'Dashboard', profile:'Company Profile', documents:'Documents', bids:'Bid Tracker', submissions:'Submissions', alerts:'Alerts'};
+  document.getElementById('page-title').textContent = titles[page]||page;
+  const actions = document.getElementById('topbar-actions');
+  actions.innerHTML = '';
+  if (page==='documents') actions.innerHTML = `<button class="btn btn-primary" onclick="openAddDoc()">+ Add Document</button>`;
+  if (page==='bids') actions.innerHTML = `<button class="btn btn-primary" onclick="openAddBid()">+ New Bid</button>`;
+  if (page==='profile') actions.innerHTML = `<button class="btn" onclick="openEditProfile()">Edit Profile</button>`;
+  const el = document.getElementById('page-content');
+  el.innerHTML = '';
+  el.style.animation = 'none';
+  requestAnimationFrame(() => {
+    el.style.animation = '';
+    renderPage(page, el);
+    updateSidebar();
+  });
+}
+function renderPage(page, el) {
+  const map = {dashboard:renderDashboard, profile:renderProfile, documents:renderDocuments, bids:renderBids, submissions:renderSubmissions, alerts:renderAlerts};
+  if (map[page]) el.innerHTML = map[page]();
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard() {
+  const docs = S.documents;
+  const req = docs.filter(d=>d.req);
+  const avail = req.filter(d=>d.status==='available').length;
+  const missing = req.filter(d=>d.status==='missing').length;
+  const expired = docs.filter(d=>d.status==='expired').length;
+  const expiring = docs.filter(d=>d.expiry && daysUntil(d.expiry)>0 && daysUntil(d.expiry)<=60).length;
+  const pct = Math.round(avail/req.length*100);
+  const openBids = S.bids.filter(b=>b.status!=='won'&&b.status!=='lost').length;
+  const alerts = getAlerts();
+  const critDocs = docs.filter(d=>(d.status==='missing'||d.status==='expired')&&d.req).slice(0,6);
+
+  // ring SVG
+  const r=42; const circ=2*Math.PI*r;
+  const fill=circ*(1-pct/100);
+  const color = pct>=80?'#2d6a41':pct>=50?'#c9a227':'#c0392b';
+
+  return `
+  <div class="kpi-grid">
+    <div class="kpi green">
+      <div class="kpi-accent"></div>
+      <div class="kpi-label">Compliant Documents</div>
+      <div class="kpi-value">${avail}<span style="font-size:20px;font-weight:400;color:var(--ink3)">/${req.length}</span></div>
+      <div class="kpi-sub">${pct}% compliance rate</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-accent"></div>
+      <div class="kpi-label">Missing / Expired</div>
+      <div class="kpi-value">${missing+expired}</div>
+      <div class="kpi-sub">${missing} missing, ${expired} expired</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-accent"></div>
+      <div class="kpi-label">Expiring Soon</div>
+      <div class="kpi-value">${expiring}</div>
+      <div class="kpi-sub">Within next 60 days</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-accent"></div>
+      <div class="kpi-label">Active Bids</div>
+      <div class="kpi-value">${openBids}</div>
+      <div class="kpi-sub">${S.bids.filter(b=>b.status==='submitted').length} submitted</div>
+    </div>
+  </div>
+
+  <div class="dash-row wide">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Documents Needing Attention</span>
+        <button class="btn btn-sm" onclick="showPage('documents')">View all →</button>
+      </div>
+      <div class="panel-body">
+        ${critDocs.length
+          ? critDocs.map(d=>`<div class="list-row">
+              <div style="flex:1">
+                <div class="list-row-name">${d.name}</div>
+                <div class="list-row-sub">${d.cat}</div>
+              </div>
+              ${badge(d.status)}
+              ${d.expiry?`<span style="font-size:11px;color:var(--red)">${fmt(d.expiry)}</span>`:''}
+            </div>`).join('')
+          : '<div style="padding:32px;text-align:center;color:var(--ink3);font-size:13px">✓ All required documents are in order</div>'
+        }
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Compliance Score</span>
+      </div>
+      <div class="compliance-ring-wrap">
+        <div class="ring-container">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="8"/>
+            <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="8"
+              stroke-dasharray="${circ}" stroke-dashoffset="${fill}" stroke-linecap="round"/>
+          </svg>
+          <div class="ring-center">
+            <span class="ring-pct" style="color:${color}">${pct}%</span>
+            <span class="ring-label">Score</span>
+          </div>
+        </div>
+        <div class="ring-stats">
+          ${[
+            ['var(--accent)','Available',avail,'docs'],
+            ['var(--red)','Missing/Expired',missing+expired,'required'],
+            ['var(--gold)','Expiring',expiring,'soon'],
+            ['var(--blue)','In Progress',docs.filter(d=>d.status==='in-progress').length,'docs'],
+          ].map(([c,l,v,s])=>`<div class="ring-stat">
+            <div class="ring-dot" style="background:${c}"></div>
+            <span class="ring-stat-label">${l}</span>
+            <span class="ring-stat-val">${v}<span style="color:var(--ink3);font-weight:400;font-size:11px"> ${s}</span></span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-row">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Active Bids</span>
+        <button class="btn btn-sm" onclick="showPage('bids')">View all →</button>
+      </div>
+      <div class="panel-body">
+        ${S.bids.filter(b=>b.status!=='won'&&b.status!=='lost').map(b=>{
+          const days = daysUntil(b.deadline);
+          const pct2 = b.reqDocs.length ? Math.round(b.subDocs.length/b.reqDocs.length*100) : 100;
+          return `<div class="bid-mini">
+            <div class="bid-mini-top">
+              <div>
+                <div class="bid-mini-title">${b.title}</div>
+                <div class="bid-mini-client">${b.client}</div>
+              </div>
+              ${badge(b.status)}
+            </div>
+            <div class="bid-progress">
+              <div class="progress-track"><div class="progress-fill" style="width:${pct2}%;background:${pct2===100?'var(--accent-mid)':'var(--blue)'}"></div></div>
+              <span class="progress-label">${pct2}%</span>
+              <span style="font-size:11px;${days!==null&&days<=7?'color:var(--red);font-weight:600':days!==null&&days<=14?'color:var(--amber);font-weight:600':'color:var(--ink3)'}">${days!==null&&days>0?days+'d left':'Due'}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Recent Alerts</span>
+        <button class="btn btn-sm" onclick="showPage('alerts')">View all →</button>
+      </div>
+      <div class="panel-body">
+        ${alerts.slice(0,5).map(a=>`<div class="alert-item">
+          <div class="alert-dot ${a.type}"></div>
+          <div class="alert-text">${a.msg}</div>
+        </div>`).join('') || '<div style="padding:32px;text-align:center;color:var(--ink3);font-size:13px">✓ No alerts right now</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===================== PROFILE =====================
+function renderProfile() {
+  const c = S.company;
+  return `
+  <div class="profile-grid">
+    <div class="company-hero">
+      <div class="hero-name">${c.name}</div>
+      <div class="hero-rc">${c.rc}</div>
+      <div class="hero-industry">🏗 ${c.industry} · ${c.type}</div>
+    </div>
+    <div class="profile-card">
+      <div class="profile-header"><span class="profile-header-title">Company Details</span></div>
+      <div class="profile-body">
+        ${[['Contact Person',c.contact],['Address',c.address],['Industry',c.industry],['Business Type',c.type]].map(([l,v])=>`<div class="profile-field"><div class="field-label">${l}</div><div class="field-value">${v||'—'}</div></div>`).join('')}
+        ${c.notes?`<div class="profile-field"><div class="field-label">Notes</div><div class="field-value" style="font-weight:400;font-size:13px;color:var(--ink2)">${c.notes}</div></div>`:''}
+      </div>
+    </div>
+    <div class="profile-card">
+      <div class="profile-header"><span class="profile-header-title">Registration Numbers</span></div>
+      <div class="profile-body">
+        ${[['Tax ID (TIN)',c.taxId],['Pension Reg No.',c.pensionId],['ITF Reg No.',c.itfId],['NSITF Reg No.',c.nsitfId]].map(([l,v])=>`<div class="profile-field"><div class="field-label">${l}</div><div class="field-value mono">${v||'—'}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="profile-card">
+      <div class="profile-header"><span class="profile-header-title">Document Bank Summary</span></div>
+      <div class="profile-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        ${['available','missing','expired','in-progress','expiring','submitted'].map(s=>{
+          const n = S.documents.filter(d=>d.status===s).length;
+          return `<div style="background:var(--paper);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;gap:10px">
+            <span style="font-family:var(--font-display);font-size:22px;font-weight:800">${n}</span>
+            ${badge(s)}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===================== DOCUMENTS =====================
+let docF = { search:'', status:'', cat:'' };
+function renderDocuments() {
+  const cats = [...new Set(S.documents.map(d=>d.cat))];
+  let docs = S.documents;
+  if (docF.search) docs = docs.filter(d=>d.name.toLowerCase().includes(docF.search.toLowerCase())||d.cat.toLowerCase().includes(docF.search.toLowerCase()));
+  if (docF.status) docs = docs.filter(d=>d.status===docF.status);
+  if (docF.cat) docs = docs.filter(d=>d.cat===docF.cat);
+
+  return `
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input placeholder="Search documents…" value="${docF.search}" oninput="docF.search=this.value;renderPage('documents',document.getElementById('page-content'))">
+    </div>
+    <select class="filter-select" onchange="docF.status=this.value;renderPage('documents',document.getElementById('page-content'))">
+      <option value="">All statuses</option>
+      ${['available','missing','expired','in-progress','expiring','submitted'].map(s=>`<option value="${s}" ${docF.status===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}
+    </select>
+    <select class="filter-select" onchange="docF.cat=this.value;renderPage('documents',document.getElementById('page-content'))">
+      <option value="">All categories</option>
+      ${cats.map(c=>`<option value="${c}" ${docF.cat===c?'selected':''}>${c}</option>`).join('')}
+    </select>
+    <span class="filter-count">${docs.length} document${docs.length!==1?'s':''}</span>
+  </div>
+  <div class="doc-table-wrap">
+    <table>
+      <thead><tr>
+        <th>Document Name</th>
+        <th>Category</th>
+        <th style="text-align:center">Req.</th>
+        <th>Status</th>
+        <th>Expiry Date</th>
+        <th>Owner</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        ${docs.map(d=>`<tr>
+          <td>
+            <div class="doc-name-cell">${d.name}</div>
+            ${d.notes?`<div class="doc-note">${d.notes}</div>`:''}
+          </td>
+          <td><span class="cat-pill">${d.cat}</span></td>
+          <td class="center"><span class="required-dot" style="color:${d.req?'var(--red)':'var(--border2)'}">${d.req?'●':'○'}</span></td>
+          <td>${badge(d.status)}</td>
+          <td><span class="expiry-date ${expiryClass(d.expiry)}">${fmt(d.expiry)}</span></td>
+          <td><span class="owner-name">${d.owner||'—'}</span></td>
+          <td><button class="btn btn-sm" onclick="openEditDoc(${d.id})">Edit</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ===================== BIDS =====================
+function renderBids() {
+  if (!S.bids.length) return `<div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-title">No bids yet</div><div class="empty-sub">Track your first bid opportunity below.</div><button class="btn btn-primary" onclick="openAddBid()">+ New Bid</button></div>`;
+  return `<div class="bids-grid">
+    ${S.bids.map(b=>{
+      const days = daysUntil(b.deadline);
+      const pct = b.reqDocs.length ? Math.round(b.subDocs.length/b.reqDocs.length*100) : 100;
+      const missing = b.reqDocs.filter(id=>!b.subDocs.includes(id)).length;
+      const daysClass = days!==null&&days<=7&&b.status!=='submitted'?'urgent':days!==null&&days<=14&&b.status!=='submitted'?'soon':'';
+      return `<div class="bid-card">
+        <div class="bid-card-top">
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+              <span class="sector-tag">${b.sector==='government'?'🏛 Govt':'🏢 Private'}</span>
+              <span style="font-size:12px;color:var(--ink3)">${b.value}</span>
+            </div>
+            <div class="bid-title">${b.title}</div>
+            <div class="bid-client">${b.client}</div>
+          </div>
+          ${badge(b.status)}
+        </div>
+        <div class="bid-meta-row">
+          <div class="bid-meta-item">
+            <div class="bid-meta-label">Deadline</div>
+            <div class="bid-meta-val ${daysClass}">${fmt(b.deadline)}${days!==null&&days>0&&b.status!=='submitted'?` <span style="font-size:11px">(${days}d)</span>`:''}</div>
+          </div>
+          <div class="bid-meta-item">
+            <div class="bid-meta-label">Assigned To</div>
+            <div class="bid-meta-val">${b.assignee}</div>
+          </div>
+          <div class="bid-meta-item">
+            <div class="bid-meta-label">Missing Docs</div>
+            <div class="bid-meta-val" style="color:${missing>0?'var(--amber)':'var(--accent)'}">${missing}</div>
+          </div>
+        </div>
+        ${b.notes?`<div style="padding:0 22px 14px;font-size:12px;color:var(--ink3)">${b.notes}</div>`:''}
+        <div class="bid-footer">
+          <div class="bid-doc-progress">
+            <div class="bid-doc-label">${b.subDocs.length}/${b.reqDocs.length} documents ready</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--accent-mid)':'var(--blue)'}"></div></div>
+          </div>
+          <div class="bid-footer-actions">
+            <button class="btn btn-sm" onclick="openViewBid(${b.id})">View</button>
+            <button class="btn btn-sm btn-primary" onclick="openManageDocs(${b.id})">Manage</button>
+            <button class="btn btn-sm" onclick="deleteBid('${b.id}')" style="color:var(--red);border-color:var(--red-border)">Delete</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+async function deleteBid(id) {
+  if (!confirm('Delete this bid?')) return;
+  S.bids = S.bids.filter(b=>b.id!==id);
+  try {
+    await apiFetch('/opportunities/'+id, {method:'DELETE'});
+  } catch(e) { console.error('Delete bid error', e); }
+  showPage('bids');
+}
+
+// ===================== SUBMISSIONS =====================
+let subFilter = 'all';
+function renderSubmissions() {
+  return `
+  <div class="tab-bar">
+    ${['all','drafting','ready','submitted','won','lost'].map(s=>`<button class="tab-btn ${subFilter===s?'active':''}" onclick="subFilter='${s}';renderPage('submissions',document.getElementById('page-content'))">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`).join('')}
+  </div>
+  <div>
+    ${(subFilter==='all'?S.bids:S.bids.filter(b=>b.status===subFilter)).map(b=>{
+      const reqDocs = b.reqDocs.map(id=>S.documents.find(d=>d.id===id)).filter(Boolean);
+      const pct = reqDocs.length ? Math.round(b.subDocs.length/reqDocs.length*100) : 100;
+      return `<div class="sub-card">
+        <div class="sub-card-header">
+          <div>
+            <div style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:3px">${b.title}</div>
+            <div style="font-size:12px;color:var(--ink3)">${b.client} · ${b.sector==='government'?'🏛 Government':'🏢 Private'} · Deadline: <strong style="color:var(--ink2)">${fmt(b.deadline)}</strong></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+            ${badge(b.status)}
+            <span style="font-size:12px;color:var(--ink3)">${pct}% complete</span>
+          </div>
+        </div>
+        <div class="sub-card-body">
+          <div style="margin-bottom:12px">
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--accent-mid)':'var(--blue)'}"></div></div>
+          </div>
+          <div class="doc-checklist">
+            ${reqDocs.map(d=>{
+              const sub = b.subDocs.includes(d.id);
+              return `<div class="doc-check-item ${sub?'checked':''}">
+                <span class="check-icon">${sub?'✓':'○'}</span>
+                <span class="check-name ${sub?'done':''}">${d.name}</span>
+                ${badge(d.status)}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="sub-footer">
+          <span>${b.subDocs.length} of ${reqDocs.length} documents submitted</span>
+          <button class="btn btn-sm btn-primary" onclick="openManageDocs(${b.id})">Update Submission</button>
+        </div>
+      </div>`;
+    }).join('') || `<div class="empty-state"><div class="empty-icon">📤</div><div class="empty-title">No bids here</div><div class="empty-sub">No bids in this status yet.</div></div>`}
+  </div>`;
+}
+
+// ===================== ALERTS =====================
+function renderAlerts() {
+  const alerts = getAlerts();
+  if (!alerts.length) return `<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">All clear!</div><div class="empty-sub">No alerts at the moment. Your compliance is looking good.</div></div>`;
+  const groups = {red:{label:'Critical',items:[]}, amber:{label:'Warnings',items:[]}, blue:{label:'Information',items:[]}};
+  alerts.forEach(a=>groups[a.type].items.push(a));
+  return Object.entries(groups).filter(([,g])=>g.items.length).map(([k,g])=>`
+    <div class="alert-section">
+      <div class="alert-section-title">
+        ${{red:'🔴',amber:'🟡',blue:'🔵'}[k]} ${g.label} (${g.items.length})
+      </div>
+      ${g.items.map(a=>`<div class="alert-card ${k}">
+        <span class="alert-card-icon">${a.icon}</span>
+        <div class="alert-card-body">
+          <div class="alert-card-msg">${a.msg}</div>
+        </div>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+// ===================== MODALS =====================
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+function openModal(html) { document.getElementById('modal-root').innerHTML = html; }
+
+function openEditProfile() {
+  const c = S.company;
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">Edit Company Profile</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="form-section-label">Company Info</div>
+        ${[['name','Company Name'],['rc','RC Number'],['industry','Industry'],['type','Business Type'],['contact','Contact Person'],['address','Registered Address']].map(([k,l])=>`<div class="form-row"><label>${l}</label><input id="ep-${k}" value="${c[k]||''}"></div>`).join('')}
+        <div class="form-section-label">Registration Numbers</div>
+        ${[['taxId','Tax ID (TIN)'],['pensionId','Pension Reg No.'],['itfId','ITF Reg No.'],['nsitfId','NSITF Reg No.']].map(([k,l])=>`<div class="form-row"><label>${l}</label><input id="ep-${k}" value="${c[k]||''}"></div>`).join('')}
+        <div class="form-row" style="margin-top:8px"><label>Notes</label><textarea id="ep-notes">${c.notes||''}</textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-accent" onclick="saveProfile()">Save Changes</button>
+      </div>
+    </div></div>`);
+}
+function saveProfile() {
+  ['name','rc','industry','type','contact','address','taxId','pensionId','itfId','nsitfId'].forEach(k=>{
+    S.company[k] = document.getElementById('ep-'+k).value;
+  });
+  S.company.notes = document.getElementById('ep-notes').value;
+  closeModal(); showPage('profile');
+}
+
+function openEditDoc(id) {
+  const d = S.documents.find(x=>x.id===id);
+  if (!d) return;
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">${d.name}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-row"><label>Status</label><select id="dd-status">
+            ${['available','missing','expired','in-progress','expiring','submitted'].map(s=>`<option value="${s}" ${d.status===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}
+          </select></div>
+          <div class="form-row"><label>Required?</label><select id="dd-req">
+            <option value="1" ${d.req?'selected':''}>Yes — Required</option>
+            <option value="0" ${!d.req?'selected':''}>No — Optional</option>
+          </select></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Issue Date</label><input type="date" id="dd-issue" value="${d.issue}"></div>
+          <div class="form-row"><label>Expiry Date</label><input type="date" id="dd-expiry" value="${d.expiry}"></div>
+        </div>
+        <div class="form-row"><label>Responsible Person / Team</label><input id="dd-owner" value="${d.owner}"></div>
+        <div class="form-row"><label>Notes</label><textarea id="dd-notes">${d.notes}</textarea></div>
+      </div>
+      <div class="form-row" style="margin-top:8px">
+        <label>Upload File (PDF, DOCX, JPG)</label>
+        <input type="file" id="dd-file" accept=".pdf,.docx,.jpg,.jpeg,.png" style="padding:6px;border:1px solid var(--border);border-radius:6px;width:100%;font-family:var(--font-body);font-size:13px">
+        ${d.files&&d.files.length?`<div style="margin-top:8px;font-size:12px;color:var(--ink3)">${d.files.length} file(s) already uploaded</div>`:''}
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-accent" onclick="saveDoc(${id})">Save Changes</button>
+      </div>
+    </div></div>\`);
+}
+// saveDoc defined below with API integration
+
+function openAddDoc() {
+  const cats = [...new Set(S.documents.map(d=>d.cat))];
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">Add New Document</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="form-row"><label>Document Name</label><input id="nd-name" placeholder="e.g. NAFDAC Registration Certificate"></div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Category</label><select id="nd-cat">${cats.map(c=>`<option>${c}</option>`).join('')}<option>Other</option></select></div>
+          <div class="form-row"><label>Status</label><select id="nd-status">${['missing','available','in-progress'].map(s=>`<option>${s}</option>`).join('')}</select></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Issue Date</label><input type="date" id="nd-issue"></div>
+          <div class="form-row"><label>Expiry Date</label><input type="date" id="nd-expiry"></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Required?</label><select id="nd-req"><option value="1">Yes</option><option value="0">No</option></select></div>
+          <div class="form-row"><label>Responsible Person</label><input id="nd-owner" placeholder="e.g. Finance, HR"></div>
+        </div>
+        <div class="form-row"><label>Notes</label><textarea id="nd-notes" placeholder="Any context…"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-accent" onclick="addDoc()">Add Document</button>
+      </div>
+    </div></div>`);
+}
+async function addDoc() {
+  const name = document.getElementById('nd-name').value.trim();
+  if (!name) { alert('Please enter a document name'); return; }
+  const newDoc = {
+    name,
+    category: document.getElementById('nd-cat').value,
+    status: document.getElementById('nd-status').value,
+    required: document.getElementById('nd-req').value==='1',
+    issueDate: document.getElementById('nd-issue').value || undefined,
+    expiryDate: document.getElementById('nd-expiry').value || undefined,
+    owner: document.getElementById('nd-owner').value,
+    notes: document.getElementById('nd-notes').value,
+  };
+  try {
+    const company = await apiFetch('/companies/'+S._companyId+'/documents', {method:'POST', body:JSON.stringify(newDoc)});
+    // Reload documents from saved company
+    S.documents = (company.documents||[]).map(d=>({
+      id:d._id, name:d.name, cat:d.category||'General', req:d.required!==false,
+      status:d.status||'missing', expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',
+      issue:d.issueDate?d.issueDate.split('T')[0]:'', owner:d.owner||'', notes:d.notes||'',
+    }));
+  } catch(e) {
+    // Fallback: add locally
+    S.documents.push({id:Date.now(), name, cat:newDoc.category, req:newDoc.required, status:newDoc.status, issue:newDoc.issueDate||'', expiry:newDoc.expiryDate||'', owner:newDoc.owner, notes:newDoc.notes});
+  }
+  closeModal(); showPage('documents');
+}
+
+function openAddBid() {
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:620px">
+      <div class="modal-header"><span class="modal-title">New Bid Opportunity</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="form-row"><label>Opportunity Title</label><input id="nb-title" placeholder="e.g. Federal Road Construction — Phase 3"></div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Client / Agency</label><input id="nb-client"></div>
+          <div class="form-row"><label>Contract Value</label><input id="nb-value" placeholder="₦0"></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Submission Deadline</label><input type="date" id="nb-deadline"></div>
+          <div class="form-row"><label>Sector</label><select id="nb-sector"><option value="government">🏛 Government</option><option value="private">🏢 Private</option></select></div>
+        </div>
+        <div class="form-row"><label>Assigned Staff</label><input id="nb-assignee" value="${S.company.contact}"></div>
+        <div class="form-row"><label>Notes / Guidelines</label><textarea id="nb-notes" placeholder="Submission requirements, portals, special conditions…"></textarea></div>
+        <div class="form-section-label">Required Documents</div>
+        <div class="doc-list-select">
+          ${S.documents.map(d=>`<label class="doc-list-item">
+            <input type="checkbox" value="${d.id}" ${d.req?'checked':''}>
+            <span style="flex:1">${d.name}</span>
+            <span class="doc-list-cat">${d.cat}</span>
+          </label>`).join('')}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-accent" onclick="addBid()">Create Bid</button>
+      </div>
+    </div></div>`);
+}
+function addBid() {
+  const title = document.getElementById('nb-title').value.trim();
+  if (!title) { alert('Please enter a title'); return; }
+  const reqDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
+  const newBid = {
+    id: Date.now(), title,
+    client: document.getElementById('nb-client').value,
+    deadline: document.getElementById('nb-deadline').value,
+    status: 'drafting',
+    sector: document.getElementById('nb-sector').value,
+    value: document.getElementById('nb-value').value,
+    assignee: document.getElementById('nb-assignee').value,
+    notes: document.getElementById('nb-notes').value,
+    reqDocs, subDocs: []
+  };
+  S.bids.push(newBid);
+  saveBidToAPI(newBid).then(saved=>{ if(saved&&saved._id) newBid.id=saved._id; }).catch(console.error);
+  closeModal(); showPage('bids');
+}
+
+function openViewBid(id) {
+  const b = S.bids.find(x=>x.id===id);
+  if (!b) return;
+  const reqDocs = b.reqDocs.map(id=>S.documents.find(d=>d.id===id)).filter(Boolean);
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:640px">
+      <div class="modal-header"><span class="modal-title">${b.title}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="form-grid-2" style="gap:16px;margin-bottom:18px">
+          ${[['Client',b.client],['Sector',b.sector],['Value',b.value],['Deadline',fmt(b.deadline)],['Assigned',b.assignee],['Status',badge(b.status)]].map(([l,v])=>`<div><div class="field-label">${l}</div><div class="field-value">${v}</div></div>`).join('')}
+        </div>
+        ${b.notes?`<div style="background:var(--paper);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:var(--ink2);margin-bottom:16px">${b.notes}</div>`:''}
+        <div class="form-section-label">Required Documents (${reqDocs.length})</div>
+        <div style="display:grid;gap:6px">
+          ${reqDocs.map(d=>{const sub=b.subDocs.includes(d.id);return `<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:${sub?'var(--accent-light)':'var(--paper)'};border-radius:var(--radius-sm);border:1px solid ${sub?'#c0ddc8':'var(--border)'}">
+            <span style="font-size:13px">${sub?'✓':'○'}</span>
+            <span style="flex:1;font-size:13px;font-weight:500;color:${sub?'var(--accent)':''}">${d.name}</span>
+            ${badge(d.status)}
+          </div>`;}).join('')}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Close</button>
+        <button class="btn btn-accent" onclick="closeModal();openManageDocs(${b.id})">Manage Documents</button>
+      </div>
+    </div></div>`);
+}
+
+function openManageDocs(id) {
+  const b = S.bids.find(x=>x.id===id);
+  if (!b) return;
+  const reqDocs = b.reqDocs.map(id=>S.documents.find(d=>d.id===id)).filter(Boolean);
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-header"><span class="modal-title">Submission Documents</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div style="font-size:13px;color:var(--ink3);margin-bottom:16px"><strong style="color:var(--ink)">${b.title}</strong> — Tick each document you have attached or submitted for this bid.</div>
+        ${reqDocs.map(d=>`<label class="manage-doc-item ${b.subDocs.includes(d.id)?'checked':''}">
+          <input type="checkbox" value="${d.id}" ${b.subDocs.includes(d.id)?'checked':''} style="accent-color:var(--accent)">
+          <span style="flex:1;font-size:13px;font-weight:500">${d.name}</span>
+          <span style="font-size:11px;color:var(--ink3)">${d.cat}</span>
+          ${badge(d.status)}
+        </label>`).join('')}
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-accent" onclick="saveSubmission(${id})">Save</button>
+      </div>
+    </div></div>`);
+}
+function saveSubmission(id) {
+  const b = S.bids.find(x=>x.id===id);
+  b.subDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
+  if (b.subDocs.length===b.reqDocs.length && b.status==='drafting') b.status='ready';
+  saveBidToAPI(b).catch(console.error);
+  closeModal(); showPage(currentPage);
+}
+
+// ===================== AUTH SCREEN =====================
+function showAuthScreen(mode='login') {
+  document.body.innerHTML = `
+  <div style="min-height:100vh;background:#0e0e0c;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif">
+    <div style="width:100%;max-width:420px;padding:48px 40px;background:#1a1a18;border:1px solid #2a2a28;border-radius:16px">
+      <div style="text-align:center;margin-bottom:32px">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px">
+          <div style="width:36px;height:36px;background:#1a472a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px">📋</div>
+          <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#fff">ComplianceIQ</span>
+        </div>
+        <p style="color:rgba(255,255,255,.4);font-size:13px">${mode==='login'?'Sign in to your workspace':'Create your workspace'}</p>
+      </div>
+      <div style="display:flex;gap:0;margin-bottom:24px;background:rgba(255,255,255,.05);border-radius:8px;padding:3px">
+        <button onclick="showAuthScreen('login')" style="flex:1;padding:8px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:.2s;background:${mode==='login'?'#fff':'transparent'};color:${mode==='login'?'#0e0e0c':'rgba(255,255,255,.5)'}">Sign In</button>
+        <button onclick="showAuthScreen('signup')" style="flex:1;padding:8px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:.2s;background:${mode==='signup'?'#fff':'transparent'};color:${mode==='signup'?'#0e0e0c':'rgba(255,255,255,.5)'}">Sign Up</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        ${mode==='signup'?`<input id="auth-name" placeholder="Full Name" style="padding:11px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none" />`:''}
+        <input id="auth-email" type="email" placeholder="Email address" style="padding:11px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none" />
+        <input id="auth-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doAuth('${mode}')" style="padding:11px 14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none" />
+        <div id="auth-error" style="color:#e74c3c;font-size:13px;display:none"></div>
+        <button onclick="doAuth('${mode}')" style="padding:12px;background:#1a472a;color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:4px">
+          ${mode==='login'?'Sign In →':'Create Account →'}
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function doAuth(mode) {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-pass').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.style.display='none';
+  if (!email||!pass) { errEl.textContent='Please fill all fields'; errEl.style.display='block'; return; }
+  try {
+    let data;
+    if (mode==='login') {
+      data = await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})}).then(r=>r.json());
+    } else {
+      const name = document.getElementById('auth-name').value.trim();
+      data = await fetch('/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,name})}).then(r=>r.json());
+    }
+    if (data.error) throw new Error(data.error);
+    setToken(data.token);
+    localStorage.setItem('ciq_user', JSON.stringify(data.user));
+    await initApp();
+  } catch(e) {
+    const errEl = document.getElementById('auth-error');
+    if (errEl) { errEl.textContent=e.message||'Authentication failed'; errEl.style.display='block'; }
+  }
+}
+
+// ===================== ONBOARDING =====================
+function showOnboarding() {
+  document.getElementById('modal-root').innerHTML = `
+  <div class="modal-overlay" style="background:rgba(0,0,0,.7)">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-header">
+        <span class="modal-title">Welcome to ComplianceIQ 👋</span>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Set up your company profile. We'll pre-load the compliance documents relevant to your industry — you can add or remove any of them.</p>
+        <div class="form-row"><label>Company Name *</label><input id="ob-name" placeholder="e.g. Greenfield Solutions Ltd"></div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>RC Number *</label><input id="ob-rc" placeholder="RC-1234567"></div>
+          <div class="form-row"><label>Business Type</label>
+            <select id="ob-type">
+              <option>Limited Liability Company</option>
+              <option>Sole Proprietorship</option>
+              <option>Partnership</option>
+              <option>Public Company</option>
+              <option>NGO / Non-profit</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row"><label>Industry *</label>
+          <select id="ob-industry" onchange="updateDocPreview()">
+            <option value="Construction & Engineering">Construction & Engineering</option>
+            <option value="Technology & Software">Technology & Software</option>
+            <option value="Trading & Distribution">Trading & Distribution</option>
+            <option value="Manufacturing">Manufacturing</option>
+            <option value="Healthcare & Pharmaceuticals">Healthcare & Pharmaceuticals</option>
+            <option value="Education & Training">Education & Training</option>
+            <option value="Agriculture & Food">Agriculture & Food</option>
+            <option value="Consulting & Professional Services">Consulting & Professional Services</option>
+            <option value="Oil & Gas">Oil & Gas</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Contact Person</label><input id="ob-contact" placeholder="e.g. Chukwuemeka Obi"></div>
+          <div class="form-row"><label>Tax ID (TIN)</label><input id="ob-taxid" placeholder="TIN-98765432"></div>
+        </div>
+        <div class="form-section-label" style="margin-top:16px">Documents to Track</div>
+        <p style="font-size:12px;color:var(--ink3);margin-bottom:10px">Based on your industry — uncheck any you don't need, or you can add more later.</p>
+        <div id="ob-doc-preview" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm)"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-accent" onclick="completeOnboarding()" style="width:100%">Create My Workspace →</button>
+      </div>
+    </div>
+  </div>`;
+  updateDocPreview();
+}
+
+function updateDocPreview() {
+  const industry = document.getElementById('ob-industry')?.value || '';
+  const docs = getDocsForIndustry(industry);
+  const el = document.getElementById('ob-doc-preview');
+  if (!el) return;
+  el.innerHTML = docs.map((d,i)=>`
+    <label class="doc-list-item" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer">
+      <input type="checkbox" data-name="${d.name}" data-cat="${d.cat}" data-req="${d.req}" checked style="accent-color:var(--accent)">
+      <span style="flex:1;font-size:13px;font-weight:500">${d.name}</span>
+      <span style="font-size:11px;color:var(--ink3)">${d.cat}</span>
+      ${d.req?'<span style="font-size:10px;color:var(--red);font-weight:600">REQ</span>':''}
+    </label>`).join('');
+}
+
+async function completeOnboarding() {
+  const name = document.getElementById('ob-name').value.trim();
+  const rc = document.getElementById('ob-rc').value.trim();
+  if (!name||!rc) { alert('Please enter Company Name and RC Number'); return; }
+  const industry = document.getElementById('ob-industry').value;
+  const type = document.getElementById('ob-type').value;
+  const contact = document.getElementById('ob-contact').value;
+  const taxId = document.getElementById('ob-taxid').value;
+
+  // Collect selected docs
+  const selectedDocs = [...document.querySelectorAll('#ob-doc-preview input[type=checkbox]:checked')].map(cb=>({
+    name:cb.dataset.name, category:cb.dataset.cat, required:cb.dataset.req==='true', status:'missing'
+  }));
+
+  try {
+    const company = await apiFetch('/companies',{method:'POST',body:JSON.stringify({
+      name, rcNumber:rc, industry, businessType:type, contact, taxId,
+      documents: selectedDocs,
+    })});
+    localStorage.setItem('ciq_company', company._id);
+    closeModal();
+    await loadCompanyData(company._id);
+    showPage('dashboard');
+  } catch(e) {
+    alert('Error creating company: '+(e.error||e.message||'Unknown error'));
+  }
+}
+
+// ===================== LOGOUT =====================
+function logout() {
+  clearToken();
+  localStorage.removeItem('ciq_company');
+  showAuthScreen('login');
+}
+
+// ===================== INIT =====================
+async function initApp() {
+  // Rebuild the app HTML (in case we replaced body for auth screen)
+  if (!document.querySelector('.app')) {
+    location.reload();
+    return;
+  }
+
+  // Add logout button to sidebar footer
+  const footer = document.querySelector('.sidebar-footer');
+  if (footer && !document.getElementById('logout-btn')) {
+    const btn = document.createElement('button');
+    btn.id = 'logout-btn';
+    btn.textContent = '← Sign Out';
+    btn.style.cssText = 'margin-top:10px;width:100%;padding:7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:6px;color:rgba(255,255,255,.4);font-size:12px;cursor:pointer;font-family:var(--font-body)';
+    btn.onclick = logout;
+    footer.appendChild(btn);
+  }
+
+  try {
+    // Try to load existing company
+    let companyId = localStorage.getItem('ciq_company');
+    if (!companyId) {
+      // Check if user has companies
+      const companies = await apiFetch('/companies');
+      if (companies.length > 0) {
+        companyId = companies[0]._id;
+        localStorage.setItem('ciq_company', companyId);
+      } else {
+        showPage('dashboard');
+        showOnboarding();
+        return;
+      }
+    }
+    await loadCompanyData(companyId);
+    showPage('dashboard');
+  } catch(e) {
+    if (e.error==='No token'||e.error==='Invalid token') {
+      clearToken();
+      showAuthScreen('login');
+    } else {
+      showPage('dashboard');
+      showOnboarding();
+    }
+  }
+}
+
+// ===================== PATCH SAVE FUNCTIONS =====================
+// Patch saveProfile to also save to API
+const _origSaveProfile = typeof saveProfile !== 'undefined' ? saveProfile : null;
+function saveProfile() {
+  ['name','rc','industry','type','contact','address','taxId','pensionId','itfId','nsitfId'].forEach(k=>{
+    S.company[k] = document.getElementById('ep-'+k).value;
+  });
+  S.company.notes = document.getElementById('ep-notes').value;
+  saveCompanyProfile(S.company).then(()=>{
+    document.getElementById('sidebar-company-name').textContent = S.company.name;
+    document.getElementById('sidebar-rc').textContent = S.company.rc;
+  }).catch(console.error);
+  closeModal(); showPage('profile');
+}
+
+// Patch saveDoc to also save to API
+async function saveDoc(id) {
+  const d = S.documents.find(x=>x.id===id);
+  d.status = document.getElementById('dd-status').value;
+  d.req = document.getElementById('dd-req').value==='1';
+  d.issue = document.getElementById('dd-issue').value;
+  d.expiry = document.getElementById('dd-expiry').value;
+  d.owner = document.getElementById('dd-owner').value;
+  d.notes = document.getElementById('dd-notes').value;
+  // Handle file upload
+  const fileInput = document.getElementById('dd-file');
+  if (fileInput && fileInput.files.length > 0) {
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        await apiFetch('/companies/'+S._companyId+'/documents/'+id+'/files', {
+          method:'POST',
+          body: JSON.stringify({name:file.name, data:e.target.result, size:Math.round(file.size/1024)})
+        });
+        d.status = 'available';
+        document.getElementById('dd-status').value = 'available';
+      } catch(err) { console.error('File upload error', err); }
+    };
+    reader.readAsDataURL(file);
+  }
+  await saveDocToAPI(id, d).catch(console.error);
+  closeModal(); showPage('documents');
+}
+
+// Patch addBid to save to API
+function addBid() {
+  const title = document.getElementById('nb-title').value.trim();
+  if (!title) { alert('Please enter a title'); return; }
+  const reqDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
+  const newBid = {
+    id: Date.now(), title,
+    client: document.getElementById('nb-client').value,
+    deadline: document.getElementById('nb-deadline').value,
+    status: 'drafting',
+    sector: document.getElementById('nb-sector').value,
+    value: document.getElementById('nb-value').value,
+    assignee: document.getElementById('nb-assignee').value,
+    notes: document.getElementById('nb-notes').value,
+    reqDocs, subDocs:[]
+  };
+  S.bids.push(newBid);
+  saveBidToAPI(newBid).then(saved=>{ if(saved) newBid.id=saved._id; }).catch(console.error);
+  closeModal(); showPage('bids');
+}
+
+// Patch saveSubmission to save to API
+function saveSubmission(id) {
+  const b = S.bids.find(x=>x.id===id);
+  b.subDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
+  if (b.subDocs.length===b.reqDocs.length && b.status==='drafting') b.status='ready';
+  saveBidToAPI(b).catch(console.error);
+  closeModal(); showPage(currentPage);
+}
+
+// ===================== BOOT =====================
+if (getToken()) {
+  // Already logged in — init app directly
+  initApp();
+} else {
+  showAuthScreen('login');
+}
+</script>
+</body>
+</html>
