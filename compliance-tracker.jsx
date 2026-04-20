@@ -1,506 +1,654 @@
 import React, { useState, useEffect } from 'react';
-import { AlertCircle, CheckCircle2, Clock, FileText, Plus, Trash2, Eye, X, TrendingUp, Calendar } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, FileText, Plus, Trash2, TrendingUp, LogOut, User, Lock, Mail } from 'lucide-react';
 
-const ComplianceTracker = () => {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [companies, setCompanies] = useState(() => {
-    const saved = localStorage.getItem('companies');
-    return saved ? JSON.parse(saved) : [
-      {
-        id: 1,
-        name: 'TechFlow Solutions',
-        rcNumber: 'RC12345',
-        industry: 'Software Development',
-        taxId: 'FIR/12345',
-        createdAt: '2024-01-15',
-        documents: getDefaultDocuments(),
-      }
-    ];
+const API = 'https://compliancetrackerapp.onrender.com';
+
+// ─── AUTH HELPERS ───────────────────────────────────────────────
+const getToken = () => localStorage.getItem('ct_token');
+const setToken = (t) => localStorage.setItem('ct_token', t);
+const clearToken = () => localStorage.removeItem('ct_token');
+
+const authFetch = async (path, options = {}) => {
+  const res = await fetch(`${API}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${getToken()}`,
+      ...(options.headers || {}),
+    },
   });
+  if (!res.ok) throw await res.json();
+  return res.json();
+};
 
-  const [selectedCompany, setSelectedCompany] = useState(companies[0]);
-  const [opportunities, setOpportunities] = useState(() => {
-    const saved = localStorage.getItem('opportunities');
-    return saved ? JSON.parse(saved) : [];
-  });
+// ─── LOGIN / SIGNUP SCREEN ───────────────────────────────────────
+const AuthScreen = ({ onAuth }) => {
+  const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ email: '', password: '', name: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const [showNewCompany, setShowNewCompany] = useState(false);
-  const [showNewOpp, setShowNewOpp] = useState(false);
-  const [newCompanyForm, setNewCompanyForm] = useState({
-    name: '', rcNumber: '', industry: '', taxId: ''
-  });
+  const submit = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      const endpoint = mode === 'login' ? '/auth/login' : '/auth/signup';
+      const body = mode === 'login'
+        ? { email: form.email, password: form.password }
+        : { email: form.email, password: form.password, name: form.name };
 
-  // Persist to localStorage
-  useEffect(() => {
-    localStorage.setItem('companies', JSON.stringify(companies));
-  }, [companies]);
+      const data = await fetch(`${API}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }).then(r => r.json());
 
-  useEffect(() => {
-    localStorage.setItem('opportunities', JSON.stringify(opportunities));
-  }, [opportunities]);
-
-  const addCompany = () => {
-    if (!newCompanyForm.name || !newCompanyForm.rcNumber) return;
-    const newCompany = {
-      id: Date.now(),
-      ...newCompanyForm,
-      createdAt: new Date().toISOString().split('T')[0],
-      documents: getDefaultDocuments(),
-    };
-    setCompanies([...companies, newCompany]);
-    setSelectedCompany(newCompany);
-    setNewCompanyForm({ name: '', rcNumber: '', industry: '', taxId: '' });
-    setShowNewCompany(false);
+      if (data.error) throw new Error(data.error);
+      setToken(data.token);
+      onAuth(data.user);
+    } catch (e) {
+      setError(e.message || 'Something went wrong');
+    } finally {
+      setLoading(false);
+    }
   };
-
-  const updateDocument = (docId, updates) => {
-    setSelectedCompany(prev => ({
-      ...prev,
-      documents: prev.documents.map(d => d.id === docId ? { ...d, ...updates } : d)
-    }));
-    setCompanies(companies.map(c => c.id === selectedCompany.id ? {
-      ...c,
-      documents: c.documents.map(d => d.id === docId ? { ...d, ...updates } : d)
-    } : c));
-  };
-
-  const addOpportunity = () => {
-    if (!showNewOpp.title || !showNewOpp.client) return;
-    const newOpp = {
-      id: Date.now(),
-      companyId: selectedCompany.id,
-      ...showNewOpp,
-      createdAt: new Date().toISOString().split('T')[0],
-      status: 'drafting',
-      submittedDocs: [],
-    };
-    setOpportunities([...opportunities, newOpp]);
-    setShowNewOpp(false);
-  };
-
-  const deleteOpportunity = (id) => {
-    setOpportunities(opportunities.filter(o => o.id !== id));
-  };
-
-  const companyOpportunities = opportunities.filter(o => o.companyId === selectedCompany.id);
-  const stats = getStats(selectedCompany, companyOpportunities);
 
   return (
-    <div className="min-h-screen" style={{ background: '#fafaf8' }}>
-      {/* Header */}
-      <div className="border-b" style={{ borderColor: '#e5e5e0' }}>
-        <div className="max-w-7xl mx-auto px-6 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold" style={{ fontFamily: 'Georgia, serif', color: '#1a1a18' }}>
-                Compliance Vault
-              </h1>
-              <p className="text-sm mt-1" style={{ color: '#7a7a75' }}>
-                Track documents, deadlines, and bids
-              </p>
+    <div style={{
+      minHeight: '100vh',
+      background: '#fafaf8',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontFamily: 'Georgia, serif',
+    }}>
+      <div style={{
+        width: '100%',
+        maxWidth: 420,
+        padding: '48px 40px',
+        background: '#fff',
+        border: '1px solid #e5e5e0',
+        borderRadius: 12,
+      }}>
+        {/* Logo */}
+        <div style={{ marginBottom: 32, textAlign: 'center' }}>
+          <h1 style={{ fontSize: 28, fontWeight: 'bold', color: '#1a1a18', margin: 0 }}>
+            Compliance Vault
+          </h1>
+          <p style={{ color: '#7a7a75', fontSize: 13, marginTop: 6 }}>
+            {mode === 'login' ? 'Sign in to your account' : 'Create your account'}
+          </p>
+        </div>
+
+        {/* Form */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {mode === 'signup' && (
+            <div style={{ position: 'relative' }}>
+              <User size={15} style={{ position: 'absolute', left: 12, top: 11, color: '#7a7a75' }} />
+              <input
+                type="text"
+                placeholder="Full Name"
+                value={form.name}
+                onChange={e => setForm({ ...form, name: e.target.value })}
+                style={inputStyle}
+              />
             </div>
+          )}
+          <div style={{ position: 'relative' }}>
+            <Mail size={15} style={{ position: 'absolute', left: 12, top: 11, color: '#7a7a75' }} />
+            <input
+              type="email"
+              placeholder="Email address"
+              value={form.email}
+              onChange={e => setForm({ ...form, email: e.target.value })}
+              onKeyDown={e => e.key === 'Enter' && submit()}
+              style={inputStyle}
+            />
+          </div>
+          <div style={{ position: 'relative' }}>
+            <Lock size={15} style={{ position: 'absolute', left: 12, top: 11, color: '#7a7a75' }} />
+            <input
+              type="password"
+              placeholder="Password"
+              value={form.password}
+              onChange={e => setForm({ ...form, password: e.target.value })}
+              onKeyDown={e => e.key === 'Enter' && submit()}
+              style={inputStyle}
+            />
+          </div>
+
+          {error && (
+            <p style={{ color: '#d4423c', fontSize: 13, margin: 0 }}>{error}</p>
+          )}
+
+          <button
+            onClick={submit}
+            disabled={loading}
+            style={{
+              padding: '11px',
+              background: '#2a2a28',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 8,
+              fontSize: 14,
+              fontWeight: 'bold',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              opacity: loading ? 0.7 : 1,
+              marginTop: 4,
+            }}
+          >
+            {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+          </button>
+        </div>
+
+        {/* Toggle */}
+        <p style={{ textAlign: 'center', fontSize: 13, color: '#7a7a75', marginTop: 24 }}>
+          {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+          <button
+            onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); }}
+            style={{ color: '#2a2a28', fontWeight: 'bold', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13 }}
+          >
+            {mode === 'login' ? 'Sign up' : 'Sign in'}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+const inputStyle = {
+  width: '100%',
+  padding: '10px 12px 10px 34px',
+  border: '1px solid #e5e5e0',
+  borderRadius: 8,
+  fontSize: 14,
+  outline: 'none',
+  boxSizing: 'border-box',
+  fontFamily: 'Georgia, serif',
+  color: '#1a1a18',
+};
+
+// ─── MAIN APP ────────────────────────────────────────────────────
+const ComplianceTracker = () => {
+  const [user, setUser] = useState(null);
+  const [authed, setAuthed] = useState(!!getToken());
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [companies, setCompanies] = useState([]);
+  const [selectedCompany, setSelectedCompany] = useState(null);
+  const [opportunities, setOpportunities] = useState([]);
+  const [showNewCompany, setShowNewCompany] = useState(false);
+  const [showNewOpp, setShowNewOpp] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [newCompanyForm, setNewCompanyForm] = useState({ name: '', rcNumber: '', industry: '', taxId: '' });
+  const [docFilter, setDocFilter] = useState('all');
+
+  // Load companies on mount if authed
+  useEffect(() => {
+    if (authed) loadCompanies();
+  }, [authed]);
+
+  // Load opportunities when company changes
+  useEffect(() => {
+    if (selectedCompany) loadOpportunities(selectedCompany._id);
+  }, [selectedCompany]);
+
+  const loadCompanies = async () => {
+    setLoading(true);
+    try {
+      const data = await authFetch('/companies');
+      setCompanies(data);
+      if (data.length > 0) setSelectedCompany(data[0]);
+    } catch (e) {
+      if (e.error === 'Invalid token' || e.error === 'No token') logout();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadOpportunities = async (companyId) => {
+    try {
+      const data = await authFetch(`/companies/${companyId}/opportunities`);
+      setOpportunities(data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const logout = () => {
+    clearToken();
+    setAuthed(false);
+    setUser(null);
+    setCompanies([]);
+    setSelectedCompany(null);
+  };
+
+  const addCompany = async () => {
+    if (!newCompanyForm.name || !newCompanyForm.rcNumber) return;
+    try {
+      const company = await authFetch('/companies', {
+        method: 'POST',
+        body: JSON.stringify(newCompanyForm),
+      });
+      setCompanies(prev => [...prev, company]);
+      setSelectedCompany(company);
+      setNewCompanyForm({ name: '', rcNumber: '', industry: '', taxId: '' });
+      setShowNewCompany(false);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const updateDocument = async (docId, updates) => {
+    if (!selectedCompany) return;
+    try {
+      await authFetch(`/companies/${selectedCompany._id}/documents/${docId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      });
+      // Update locally
+      const updatedDocs = selectedCompany.documents.map(d =>
+        d._id === docId ? { ...d, ...updates } : d
+      );
+      const updatedCompany = { ...selectedCompany, documents: updatedDocs };
+      setSelectedCompany(updatedCompany);
+      setCompanies(prev => prev.map(c => c._id === selectedCompany._id ? updatedCompany : c));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const addOpportunity = async (formData) => {
+    try {
+      const opp = await authFetch(`/companies/${selectedCompany._id}/opportunities`, {
+        method: 'POST',
+        body: JSON.stringify({ ...formData, status: 'drafting', submittedDocs: [] }),
+      });
+      setOpportunities(prev => [...prev, opp]);
+      setShowNewOpp(false);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const deleteOpportunity = async (id) => {
+    setOpportunities(prev => prev.filter(o => o._id !== id));
+  };
+
+  if (!authed) {
+    return <AuthScreen onAuth={(u) => { setUser(u); setAuthed(true); }} />;
+  }
+
+  const companyOpportunities = opportunities;
+  const stats = selectedCompany ? getStats(selectedCompany, companyOpportunities) : {};
+  const filteredDocs = selectedCompany?.documents?.filter(d =>
+    docFilter === 'all' ? true : d.status === docFilter
+  ) || [];
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#fafaf8', fontFamily: 'Georgia, serif' }}>
+      {/* Header */}
+      <div style={{ borderBottom: '1px solid #e5e5e0', background: '#fff' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '20px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <h1 style={{ fontSize: 26, fontWeight: 'bold', color: '#1a1a18', margin: 0 }}>Compliance Vault</h1>
+            <p style={{ color: '#7a7a75', fontSize: 13, margin: '4px 0 0' }}>Track documents, deadlines, and bids</p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button
               onClick={() => setShowNewCompany(!showNewCompany)}
-              className="px-4 py-2 rounded text-sm font-medium flex items-center gap-2"
-              style={{ background: '#2a2a28', color: '#fff' }}
+              style={{ padding: '8px 16px', background: '#2a2a28', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
-              <Plus size={16} /> New Company
+              <Plus size={14} /> New Company
+            </button>
+            <button
+              onClick={logout}
+              title="Sign out"
+              style={{ padding: '8px 12px', background: '#f0f0ed', color: '#1a1a18', border: 'none', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}
+            >
+              <LogOut size={14} /> Sign Out
             </button>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 24px' }}>
+
         {/* Company Selector */}
-        <div className="mb-8 flex gap-3 overflow-x-auto pb-2">
+        <div style={{ display: 'flex', gap: 10, marginBottom: 28, overflowX: 'auto', paddingBottom: 4 }}>
           {companies.map(company => (
             <button
-              key={company.id}
+              key={company._id}
               onClick={() => setSelectedCompany(company)}
-              className="px-4 py-2 rounded text-sm font-medium whitespace-nowrap transition"
               style={{
-                background: selectedCompany.id === company.id ? '#2a2a28' : '#fff',
-                color: selectedCompany.id === company.id ? '#fff' : '#1a1a18',
-                border: selectedCompany.id === company.id ? 'none' : '1px solid #e5e5e0',
+                padding: '8px 18px',
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 'bold',
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
+                border: selectedCompany?._id === company._id ? 'none' : '1px solid #e5e5e0',
+                background: selectedCompany?._id === company._id ? '#2a2a28' : '#fff',
+                color: selectedCompany?._id === company._id ? '#fff' : '#1a1a18',
               }}
             >
               {company.name}
             </button>
           ))}
+          {companies.length === 0 && !loading && (
+            <p style={{ color: '#7a7a75', fontSize: 14 }}>No companies yet. Create one to get started.</p>
+          )}
         </div>
 
         {/* New Company Form */}
         {showNewCompany && (
-          <div className="mb-8 p-6 rounded-lg" style={{ background: '#fff', border: '1px solid #e5e5e0' }}>
-            <h3 className="font-bold mb-4">Add New Company</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <input
-                type="text"
-                placeholder="Company Name"
-                value={newCompanyForm.name}
-                onChange={(e) => setNewCompanyForm({...newCompanyForm, name: e.target.value})}
-                className="px-3 py-2 border rounded text-sm"
-                style={{ borderColor: '#e5e5e0' }}
-              />
-              <input
-                type="text"
-                placeholder="RC Number"
-                value={newCompanyForm.rcNumber}
-                onChange={(e) => setNewCompanyForm({...newCompanyForm, rcNumber: e.target.value})}
-                className="px-3 py-2 border rounded text-sm"
-                style={{ borderColor: '#e5e5e0' }}
-              />
-              <input
-                type="text"
-                placeholder="Industry"
-                value={newCompanyForm.industry}
-                onChange={(e) => setNewCompanyForm({...newCompanyForm, industry: e.target.value})}
-                className="px-3 py-2 border rounded text-sm"
-                style={{ borderColor: '#e5e5e0' }}
-              />
-              <input
-                type="text"
-                placeholder="Tax ID"
-                value={newCompanyForm.taxId}
-                onChange={(e) => setNewCompanyForm({...newCompanyForm, taxId: e.target.value})}
-                className="px-3 py-2 border rounded text-sm"
-                style={{ borderColor: '#e5e5e0' }}
-              />
+          <div style={{ marginBottom: 28, padding: 24, background: '#fff', border: '1px solid #e5e5e0', borderRadius: 10 }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: 16 }}>Add New Company</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              {[
+                { key: 'name', placeholder: 'Company Name' },
+                { key: 'rcNumber', placeholder: 'RC Number' },
+                { key: 'industry', placeholder: 'Industry' },
+                { key: 'taxId', placeholder: 'Tax ID' },
+              ].map(({ key, placeholder }) => (
+                <input
+                  key={key}
+                  type="text"
+                  placeholder={placeholder}
+                  value={newCompanyForm[key]}
+                  onChange={e => setNewCompanyForm({ ...newCompanyForm, [key]: e.target.value })}
+                  style={{ padding: '9px 12px', border: '1px solid #e5e5e0', borderRadius: 8, fontSize: 13, fontFamily: 'Georgia, serif' }}
+                />
+              ))}
             </div>
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={addCompany}
-                className="px-4 py-2 rounded text-sm font-medium"
-                style={{ background: '#2a2a28', color: '#fff' }}
-              >
-                Create
-              </button>
-              <button
-                onClick={() => setShowNewCompany(false)}
-                className="px-4 py-2 rounded text-sm"
-                style={{ background: '#f0f0ed', color: '#1a1a18' }}
-              >
-                Cancel
-              </button>
+            <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+              <button onClick={addCompany} style={{ padding: '9px 20px', background: '#2a2a28', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 'bold', cursor: 'pointer' }}>Create</button>
+              <button onClick={() => setShowNewCompany(false)} style={{ padding: '9px 16px', background: '#f0f0ed', color: '#1a1a18', border: 'none', borderRadius: 8, fontSize: 13, cursor: 'pointer' }}>Cancel</button>
             </div>
           </div>
         )}
 
-        {/* Tab Navigation */}
-        <div className="flex gap-1 mb-8 border-b" style={{ borderColor: '#e5e5e0' }}>
-          {['dashboard', 'documents', 'opportunities', 'submissions'].map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className="px-4 py-3 text-sm font-medium border-b-2 transition"
-              style={{
-                borderColor: activeTab === tab ? '#2a2a28' : 'transparent',
-                color: activeTab === tab ? '#1a1a18' : '#7a7a75',
-              }}
-            >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </button>
-          ))}
-        </div>
-
-        {/* DASHBOARD TAB */}
-        {activeTab === 'dashboard' && (
-          <div>
-            <div className="grid grid-cols-4 gap-4 mb-8">
-              <StatCard label="Total Documents" value={stats.total} icon="📋" />
-              <StatCard label="Missing" value={stats.missing} icon="⚠️" alert={stats.missing > 0} />
-              <StatCard label="Expiring Soon" value={stats.expiringSoon} icon="⏰" alert={stats.expiringSoon > 0} />
-              <StatCard label="Open Bids" value={companyOpportunities.filter(o => o.status === 'drafting').length} icon="🎯" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-6">
-              {/* Missing Documents */}
-              <div className="p-6 rounded-lg" style={{ background: '#fff', border: '1px solid #e5e5e0' }}>
-                <h3 className="font-bold mb-4 flex items-center gap-2">
-                  <AlertCircle size={18} style={{ color: '#d4423c' }} />
-                  Missing Documents
-                </h3>
-                <div className="space-y-2">
-                  {selectedCompany.documents.filter(d => d.status === 'missing').slice(0, 5).map(doc => (
-                    <div key={doc.id} className="text-sm flex justify-between">
-                      <span style={{ color: '#7a7a75' }}>{doc.name}</span>
-                      <button
-                        onClick={() => setActiveTab('documents')}
-                        className="underline"
-                        style={{ color: '#2a2a28' }}
-                      >
-                        Upload
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Recent Opportunities */}
-              <div className="p-6 rounded-lg" style={{ background: '#fff', border: '1px solid #e5e5e0' }}>
-                <h3 className="font-bold mb-4 flex items-center gap-2">
-                  <TrendingUp size={18} style={{ color: '#2a7a3e' }} />
-                  Recent Bids
-                </h3>
-                <div className="space-y-2">
-                  {companyOpportunities.slice(-3).reverse().map(opp => (
-                    <div key={opp.id} className="text-sm flex justify-between">
-                      <span style={{ color: '#7a7a75' }}>{opp.title}</span>
-                      <span className="text-xs px-2 py-1 rounded" style={{ background: '#f0f0ed', color: '#1a1a18' }}>
-                        {opp.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* DOCUMENTS TAB */}
-        {activeTab === 'documents' && (
-          <div>
-            <div className="mb-6 flex gap-3">
-              {['all', 'missing', 'available', 'expired'].map(filter => (
+        {selectedCompany && (
+          <>
+            {/* Tab Nav */}
+            <div style={{ display: 'flex', gap: 0, marginBottom: 28, borderBottom: '1px solid #e5e5e0' }}>
+              {['dashboard', 'documents', 'opportunities', 'submissions'].map(tab => (
                 <button
-                  key={filter}
-                  className="px-3 py-1 text-sm rounded"
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
                   style={{
-                    background: filter === 'all' ? '#2a2a28' : '#f0f0ed',
-                    color: filter === 'all' ? '#fff' : '#1a1a18',
+                    padding: '12px 20px',
+                    fontSize: 13,
+                    fontWeight: 'bold',
+                    background: 'none',
+                    border: 'none',
+                    borderBottom: activeTab === tab ? '2px solid #2a2a28' : '2px solid transparent',
+                    color: activeTab === tab ? '#1a1a18' : '#7a7a75',
+                    cursor: 'pointer',
+                    fontFamily: 'Georgia, serif',
                   }}
                 >
-                  {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
                 </button>
               ))}
             </div>
 
-            <div className="space-y-3">
-              {selectedCompany.documents.map(doc => (
-                <DocumentRow
-                  key={doc.id}
-                  doc={doc}
-                  onUpdate={(updates) => updateDocument(doc.id, updates)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* OPPORTUNITIES TAB */}
-        {activeTab === 'opportunities' && (
-          <div>
-            <button
-              onClick={() => setShowNewOpp({title: '', client: '', deadline: '', requiredDocs: [], notes: ''})}
-              className="mb-6 px-4 py-2 rounded text-sm font-medium flex items-center gap-2"
-              style={{ background: '#2a2a28', color: '#fff' }}
-            >
-              <Plus size={16} /> New Bid
-            </button>
-
-            {showNewOpp && typeof showNewOpp === 'object' && (
-              <div className="mb-6 p-6 rounded-lg" style={{ background: '#fff', border: '1px solid #e5e5e0' }}>
-                <h3 className="font-bold mb-4">New Bid/Tender</h3>
-                <div className="space-y-4">
-                  <input
-                    type="text"
-                    placeholder="Bid Title"
-                    value={showNewOpp.title}
-                    onChange={(e) => setShowNewOpp({...showNewOpp, title: e.target.value})}
-                    className="w-full px-3 py-2 border rounded text-sm"
-                    style={{ borderColor: '#e5e5e0' }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Client/Agency Name"
-                    value={showNewOpp.client}
-                    onChange={(e) => setShowNewOpp({...showNewOpp, client: e.target.value})}
-                    className="w-full px-3 py-2 border rounded text-sm"
-                    style={{ borderColor: '#e5e5e0' }}
-                  />
-                  <input
-                    type="date"
-                    value={showNewOpp.deadline}
-                    onChange={(e) => setShowNewOpp({...showNewOpp, deadline: e.target.value})}
-                    className="w-full px-3 py-2 border rounded text-sm"
-                    style={{ borderColor: '#e5e5e0' }}
-                  />
-                  <textarea
-                    placeholder="Notes / Requirements"
-                    value={showNewOpp.notes}
-                    onChange={(e) => setShowNewOpp({...showNewOpp, notes: e.target.value})}
-                    className="w-full px-3 py-2 border rounded text-sm h-24"
-                    style={{ borderColor: '#e5e5e0' }}
-                  />
+            {/* DASHBOARD */}
+            {activeTab === 'dashboard' && (
+              <div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 28 }}>
+                  <StatCard label="Total Documents" value={stats.total} icon="📋" />
+                  <StatCard label="Missing" value={stats.missing} icon="⚠️" alert={stats.missing > 0} />
+                  <StatCard label="Expiring Soon" value={stats.expiringSoon} icon="⏰" alert={stats.expiringSoon > 0} />
+                  <StatCard label="Open Bids" value={companyOpportunities.filter(o => o.status === 'drafting').length} icon="🎯" />
                 </div>
-                <div className="mt-4 flex gap-2">
-                  <button
-                    onClick={addOpportunity}
-                    className="px-4 py-2 rounded text-sm font-medium"
-                    style={{ background: '#2a2a28', color: '#fff' }}
-                  >
-                    Create
-                  </button>
-                  <button
-                    onClick={() => setShowNewOpp(false)}
-                    className="px-4 py-2 rounded text-sm"
-                    style={{ background: '#f0f0ed', color: '#1a1a18' }}
-                  >
-                    Cancel
-                  </button>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                  <div style={{ padding: 24, background: '#fff', border: '1px solid #e5e5e0', borderRadius: 10 }}>
+                    <h3 style={{ margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15 }}>
+                      <AlertCircle size={16} style={{ color: '#d4423c' }} /> Missing Documents
+                    </h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {selectedCompany.documents.filter(d => d.status === 'missing').slice(0, 5).map(doc => (
+                        <div key={doc._id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                          <span style={{ color: '#7a7a75' }}>{doc.name}</span>
+                          <button onClick={() => setActiveTab('documents')} style={{ color: '#2a2a28', fontWeight: 'bold', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, textDecoration: 'underline' }}>Update</button>
+                        </div>
+                      ))}
+                      {selectedCompany.documents.filter(d => d.status === 'missing').length === 0 && (
+                        <p style={{ color: '#2a7a3e', fontSize: 13 }}>✓ No missing documents!</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ padding: 24, background: '#fff', border: '1px solid #e5e5e0', borderRadius: 10 }}>
+                    <h3 style={{ margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15 }}>
+                      <TrendingUp size={16} style={{ color: '#2a7a3e' }} /> Recent Bids
+                    </h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {companyOpportunities.slice(-3).reverse().map(opp => (
+                        <div key={opp._id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                          <span style={{ color: '#7a7a75' }}>{opp.title}</span>
+                          <span style={{ fontSize: 11, padding: '3px 8px', background: '#f0f0ed', borderRadius: 4 }}>{opp.status}</span>
+                        </div>
+                      ))}
+                      {companyOpportunities.length === 0 && (
+                        <p style={{ color: '#7a7a75', fontSize: 13 }}>No bids yet.</p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
 
-            <div className="space-y-4">
-              {companyOpportunities.map(opp => (
-                <div key={opp.id} className="p-4 rounded-lg" style={{ background: '#fff', border: '1px solid #e5e5e0' }}>
-                  <div className="flex justify-between items-start mb-3">
-                    <div>
-                      <h4 className="font-bold">{opp.title}</h4>
-                      <p className="text-sm" style={{ color: '#7a7a75' }}>{opp.client}</p>
-                    </div>
+            {/* DOCUMENTS */}
+            {activeTab === 'documents' && (
+              <div>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+                  {['all', 'missing', 'available', 'expired', 'in-progress'].map(f => (
                     <button
-                      onClick={() => deleteOpportunity(opp.id)}
-                      className="p-1 hover:bg-gray-100 rounded"
+                      key={f}
+                      onClick={() => setDocFilter(f)}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 6,
+                        fontSize: 12,
+                        fontWeight: 'bold',
+                        border: 'none',
+                        cursor: 'pointer',
+                        background: docFilter === f ? '#2a2a28' : '#f0f0ed',
+                        color: docFilter === f ? '#fff' : '#1a1a18',
+                        fontFamily: 'Georgia, serif',
+                      }}
                     >
-                      <Trash2 size={16} style={{ color: '#d4423c' }} />
+                      {f.charAt(0).toUpperCase() + f.slice(1)}
                     </button>
-                  </div>
-                  <div className="grid grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <span style={{ color: '#7a7a75' }}>Deadline</span>
-                      <p className="font-medium">{opp.deadline}</p>
-                    </div>
-                    <div>
-                      <span style={{ color: '#7a7a75' }}>Status</span>
-                      <p className="font-medium capitalize">{opp.status}</p>
-                    </div>
-                    <div>
-                      <span style={{ color: '#7a7a75' }}>Notes</span>
-                      <p className="font-medium truncate">{opp.notes || '—'}</p>
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
-              {companyOpportunities.length === 0 && (
-                <div className="text-center py-12" style={{ color: '#7a7a75' }}>
-                  <p>No bids yet. Create one to get started.</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {filteredDocs.map(doc => (
+                    <DocumentRow key={doc._id} doc={doc} onUpdate={(updates) => updateDocument(doc._id, updates)} />
+                  ))}
                 </div>
-              )}
-            </div>
-          </div>
-        )}
+              </div>
+            )}
 
-        {/* SUBMISSIONS TAB */}
-        {activeTab === 'submissions' && (
-          <div>
-            <div className="space-y-4">
-              {companyOpportunities.filter(o => o.status !== 'drafting').map(opp => (
-                <div key={opp.id} className="p-4 rounded-lg" style={{ background: '#fff', border: '1px solid #e5e5e0' }}>
-                  <div className="mb-3">
-                    <h4 className="font-bold">{opp.title}</h4>
-                    <p className="text-sm" style={{ color: '#7a7a75' }}>{opp.client} • {opp.deadline}</p>
-                  </div>
-                  <div className="text-sm">
-                    <span style={{ color: '#7a7a75' }}>Status: </span>
-                    <span className="font-medium capitalize">{opp.status}</span>
-                  </div>
+            {/* OPPORTUNITIES */}
+            {activeTab === 'opportunities' && (
+              <div>
+                <button
+                  onClick={() => setShowNewOpp(true)}
+                  style={{ marginBottom: 20, padding: '9px 18px', background: '#2a2a28', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                >
+                  <Plus size={14} /> New Bid
+                </button>
+
+                {showNewOpp && <NewOppForm onSubmit={addOpportunity} onCancel={() => setShowNewOpp(false)} />}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {companyOpportunities.map(opp => (
+                    <div key={opp._id} style={{ padding: 20, background: '#fff', border: '1px solid #e5e5e0', borderRadius: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
+                        <div>
+                          <h4 style={{ margin: 0, fontSize: 15 }}>{opp.title}</h4>
+                          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#7a7a75' }}>{opp.client}</p>
+                        </div>
+                        <button onClick={() => deleteOpportunity(opp._id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#d4423c' }}>
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, fontSize: 13 }}>
+                        <div><span style={{ color: '#7a7a75' }}>Deadline</span><p style={{ margin: '3px 0 0', fontWeight: 'bold' }}>{opp.deadline?.split('T')[0] || '—'}</p></div>
+                        <div><span style={{ color: '#7a7a75' }}>Status</span><p style={{ margin: '3px 0 0', fontWeight: 'bold', textTransform: 'capitalize' }}>{opp.status}</p></div>
+                        <div><span style={{ color: '#7a7a75' }}>Notes</span><p style={{ margin: '3px 0 0', fontWeight: 'bold' }}>{opp.notes || '—'}</p></div>
+                      </div>
+                    </div>
+                  ))}
+                  {companyOpportunities.length === 0 && (
+                    <p style={{ color: '#7a7a75', textAlign: 'center', padding: '40px 0', fontSize: 14 }}>No bids yet. Create one to get started.</p>
+                  )}
                 </div>
-              ))}
-              {companyOpportunities.filter(o => o.status !== 'drafting').length === 0 && (
-                <div className="text-center py-12" style={{ color: '#7a7a75' }}>
-                  <p>No submissions yet.</p>
-                </div>
-              )}
-            </div>
-          </div>
+              </div>
+            )}
+
+            {/* SUBMISSIONS */}
+            {activeTab === 'submissions' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {companyOpportunities.filter(o => o.status !== 'drafting').map(opp => (
+                  <div key={opp._id} style={{ padding: 20, background: '#fff', border: '1px solid #e5e5e0', borderRadius: 10 }}>
+                    <h4 style={{ margin: '0 0 4px', fontSize: 15 }}>{opp.title}</h4>
+                    <p style={{ margin: '0 0 10px', fontSize: 13, color: '#7a7a75' }}>{opp.client} • {opp.deadline?.split('T')[0]}</p>
+                    <span style={{ fontSize: 12, padding: '4px 10px', background: '#f0f0ed', borderRadius: 4, textTransform: 'capitalize' }}>{opp.status}</span>
+                  </div>
+                ))}
+                {companyOpportunities.filter(o => o.status !== 'drafting').length === 0 && (
+                  <p style={{ color: '#7a7a75', textAlign: 'center', padding: '40px 0', fontSize: 14 }}>No submissions yet.</p>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
   );
 };
 
-// Helper Components
+// ─── NEW OPP FORM ────────────────────────────────────────────────
+const NewOppForm = ({ onSubmit, onCancel }) => {
+  const [form, setForm] = useState({ title: '', client: '', deadline: '', type: 'government', notes: '' });
+
+  return (
+    <div style={{ marginBottom: 20, padding: 24, background: '#fff', border: '1px solid #e5e5e0', borderRadius: 10 }}>
+      <h3 style={{ margin: '0 0 16px', fontSize: 16 }}>New Bid / Tender</h3>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {[
+          { key: 'title', placeholder: 'Bid Title', type: 'text' },
+          { key: 'client', placeholder: 'Client / Agency', type: 'text' },
+          { key: 'deadline', placeholder: 'Deadline', type: 'date' },
+        ].map(({ key, placeholder, type }) => (
+          <input
+            key={key}
+            type={type}
+            placeholder={placeholder}
+            value={form[key]}
+            onChange={e => setForm({ ...form, [key]: e.target.value })}
+            style={{ padding: '9px 12px', border: '1px solid #e5e5e0', borderRadius: 8, fontSize: 13, fontFamily: 'Georgia, serif' }}
+          />
+        ))}
+        <select
+          value={form.type}
+          onChange={e => setForm({ ...form, type: e.target.value })}
+          style={{ padding: '9px 12px', border: '1px solid #e5e5e0', borderRadius: 8, fontSize: 13, fontFamily: 'Georgia, serif' }}
+        >
+          <option value="government">Government</option>
+          <option value="private">Private</option>
+        </select>
+        <textarea
+          placeholder="Notes / Requirements"
+          value={form.notes}
+          onChange={e => setForm({ ...form, notes: e.target.value })}
+          style={{ padding: '9px 12px', border: '1px solid #e5e5e0', borderRadius: 8, fontSize: 13, fontFamily: 'Georgia, serif', height: 80, resize: 'vertical' }}
+        />
+      </div>
+      <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+        <button onClick={() => onSubmit(form)} style={{ padding: '9px 20px', background: '#2a2a28', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 'bold', cursor: 'pointer' }}>Create</button>
+        <button onClick={onCancel} style={{ padding: '9px 16px', background: '#f0f0ed', color: '#1a1a18', border: 'none', borderRadius: 8, fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+      </div>
+    </div>
+  );
+};
+
+// ─── STAT CARD ───────────────────────────────────────────────────
 const StatCard = ({ label, value, icon, alert }) => (
-  <div className="p-4 rounded-lg" style={{ background: '#fff', border: alert ? '2px solid #d4423c' : '1px solid #e5e5e0' }}>
-    <div className="text-2xl mb-2">{icon}</div>
-    <div className="text-2xl font-bold">{value}</div>
-    <div className="text-xs mt-1" style={{ color: '#7a7a75' }}>{label}</div>
+  <div style={{
+    padding: 20,
+    background: '#fff',
+    border: alert ? '2px solid #d4423c' : '1px solid #e5e5e0',
+    borderRadius: 10,
+  }}>
+    <div style={{ fontSize: 24, marginBottom: 8 }}>{icon}</div>
+    <div style={{ fontSize: 28, fontWeight: 'bold', color: '#1a1a18' }}>{value}</div>
+    <div style={{ fontSize: 12, color: '#7a7a75', marginTop: 4 }}>{label}</div>
   </div>
 );
 
+// ─── DOCUMENT ROW ─────────────────────────────────────────────────
 const DocumentRow = ({ doc, onUpdate }) => {
-  const statusColor = {
-    missing: '#d4423c',
-    available: '#2a7a3e',
-    expired: '#d4423c',
-    'in-progress': '#c89a3c',
-    submitted: '#2a7a3e',
-  };
-
+  const statusColor = { missing: '#d4423c', available: '#2a7a3e', expired: '#d4423c', 'in-progress': '#c89a3c', submitted: '#2a7a3e' };
   const isExpiringSoon = doc.expiryDate && new Date(doc.expiryDate) - new Date() < 90 * 24 * 60 * 60 * 1000 && new Date(doc.expiryDate) > new Date();
 
   return (
-    <div className="p-4 rounded-lg flex items-center justify-between" style={{ background: '#fff', border: isExpiringSoon ? '1px solid #c89a3c' : '1px solid #e5e5e0' }}>
-      <div className="flex-1">
-        <h4 className="font-medium">{doc.name}</h4>
-        <div className="flex gap-4 mt-2 text-xs" style={{ color: '#7a7a75' }}>
+    <div style={{
+      padding: '16px 20px',
+      background: '#fff',
+      border: isExpiringSoon ? '1px solid #c89a3c' : '1px solid #e5e5e0',
+      borderRadius: 10,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    }}>
+      <div style={{ flex: 1 }}>
+        <h4 style={{ margin: 0, fontSize: 14 }}>{doc.name}</h4>
+        <div style={{ display: 'flex', gap: 16, marginTop: 6, fontSize: 12, color: '#7a7a75' }}>
           <span>Category: {doc.category}</span>
-          {doc.expiryDate && <span>Expires: {doc.expiryDate}</span>}
+          {doc.expiryDate && <span>Expires: {doc.expiryDate?.split('T')[0]}</span>}
+          {isExpiringSoon && <span style={{ color: '#c89a3c', fontWeight: 'bold' }}>⏰ Expiring soon</span>}
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        <select
-          value={doc.status}
-          onChange={(e) => onUpdate({ status: e.target.value })}
-          className="px-3 py-1 rounded text-sm border"
-          style={{
-            borderColor: '#e5e5e0',
-            color: statusColor[doc.status] || '#1a1a18',
-            fontWeight: 'bold',
-          }}
-        >
-          <option value="missing">Missing</option>
-          <option value="available">Available</option>
-          <option value="expired">Expired</option>
-          <option value="in-progress">In Progress</option>
-          <option value="submitted">Submitted</option>
-        </select>
-      </div>
+      <select
+        value={doc.status}
+        onChange={e => onUpdate({ status: e.target.value })}
+        style={{
+          padding: '6px 10px',
+          border: '1px solid #e5e5e0',
+          borderRadius: 6,
+          fontSize: 12,
+          fontWeight: 'bold',
+          color: statusColor[doc.status] || '#1a1a18',
+          fontFamily: 'Georgia, serif',
+          cursor: 'pointer',
+        }}
+      >
+        <option value="missing">Missing</option>
+        <option value="available">Available</option>
+        <option value="expired">Expired</option>
+        <option value="in-progress">In Progress</option>
+        <option value="submitted">Submitted</option>
+      </select>
     </div>
   );
 };
 
-// Default Documents
-function getDefaultDocuments() {
-  return [
-    { id: 1, name: 'Certificate of Incorporation', category: 'Legal', status: 'missing', required: true, expiryDate: null },
-    { id: 2, name: 'CAC Form / Status Report', category: 'Legal', status: 'missing', required: true, expiryDate: null },
-    { id: 3, name: 'Memorandum of Association', category: 'Legal', status: 'missing', required: true, expiryDate: null },
-    { id: 4, name: 'Articles of Association', category: 'Legal', status: 'missing', required: true, expiryDate: null },
-    { id: 5, name: 'Annual Returns (NK1)', category: 'Compliance', status: 'missing', required: true, expiryDate: '2024-12-31' },
-    { id: 6, name: 'Tax Clearance Certificate (TCC)', category: 'Tax', status: 'missing', required: true, expiryDate: '2024-06-30' },
-    { id: 7, name: 'VAT Registration', category: 'Tax', status: 'missing', required: false, expiryDate: '2025-01-15' },
-    { id: 8, name: 'ITF Compliance Certificate', category: 'Compliance', status: 'missing', required: false, expiryDate: null },
-    { id: 9, name: 'NSITF Certificate', category: 'Compliance', status: 'missing', required: false, expiryDate: '2024-08-20' },
-    { id: 10, name: 'Audited Financial Statements (3 yrs)', category: 'Financial', status: 'missing', required: true, expiryDate: null },
-    { id: 11, name: 'Bank Reference Letter', category: 'Financial', status: 'missing', required: false, expiryDate: null },
-    { id: 12, name: 'Company Profile', category: 'Business', status: 'missing', required: true, expiryDate: null },
-    { id: 13, name: 'Business Plan', category: 'Business', status: 'missing', required: false, expiryDate: null },
-  ];
-}
-
+// ─── HELPERS ─────────────────────────────────────────────────────
 function getStats(company, opportunities) {
-  const docs = company.documents;
+  const docs = company.documents || [];
   return {
     total: docs.length,
     missing: docs.filter(d => d.status === 'missing').length,
     available: docs.filter(d => d.status === 'available').length,
     expiringSoon: docs.filter(d => {
       if (!d.expiryDate) return false;
-      const daysUntilExpiry = (new Date(d.expiryDate) - new Date()) / (1000 * 60 * 60 * 24);
-      return daysUntilExpiry > 0 && daysUntilExpiry < 90;
+      const days = (new Date(d.expiryDate) - new Date()) / (1000 * 60 * 60 * 24);
+      return days > 0 && days < 90;
     }).length,
   };
 }
