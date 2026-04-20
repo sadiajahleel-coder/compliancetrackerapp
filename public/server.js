@@ -5,12 +5,20 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 dotenv.config();
 const app = express();
 
 app.use(express.json());
 app.use(cors());
+
+// Serve frontend
+app.use(express.static(join(__dirname, 'public')));
 
 // MongoDB Connection
 mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker');
@@ -238,4 +246,10 @@ function getDefaultDocuments() {
   ];
 }
 
-app.listen(5000, () => console.log('Server running on port 5000'));
+// Catch-all: serve frontend for any non-API route
+app.get('*', (req, res) => {
+  res.sendFile(join(__dirname, 'public', 'index.html'));
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
