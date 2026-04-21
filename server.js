@@ -161,8 +161,9 @@ const authenticate = (req, res, next) => {
 };
 
 const requireOrg = async (req, res, next) => {
+  if (!req.orgId) return res.status(403).json({ error: 'No organisation on token — please log out and sign in again.' });
   const org = await Org.findById(req.orgId);
-  if (!org) return res.status(403).json({ error: 'No organisation' });
+  if (!org) return res.status(403).json({ error: 'Organisation not found — please log out and sign in again.' });
   req.org = org;
   next();
 };
@@ -175,11 +176,14 @@ app.post('/auth/signup', async (req, res) => {
     const { email, password, name, orgName, logoUrl } = req.body;
     const hashed = await bcrypt.hash(password, 10);
     const user   = await User.create({ email, password: hashed, name, role: 'owner' });
-    const org    = await Org.create({ ownerId: user._id, name: orgName || name + "'s Workspace", tier: 'starter', logoUrl: logoUrl || '' });
+    const org    = await Org.create({ ownerId: user._id, name: orgName || (name || email) + "'s Workspace", tier: 'starter', logoUrl: logoUrl || '' });
     user.orgId   = org._id;
     await user.save();
-    const token = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
-    res.json({ token, user: { id: user._id, email, name, role: user.role }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
+    // Verify org was saved correctly before issuing token
+    const savedUser = await User.findById(user._id);
+    if (!savedUser.orgId) throw new Error('Failed to link organisation — please try again.');
+    const token = jwt.sign({ id: savedUser._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
+    res.json({ token, user: { id: savedUser._id, email, name, role: savedUser.role }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
@@ -188,9 +192,17 @@ app.post('/auth/login', async (req, res) => {
     const { email, password } = req.body;
     const user = await User.findOne({ email });
     if (!user || !(await bcrypt.compare(password, user.password))) return res.status(401).json({ error: 'Invalid credentials' });
-    const org = await Org.findById(user.orgId);
-    const token = jwt.sign({ id: user._id, orgId: user.orgId }, process.env.JWT_SECRET || 'secret');
-    res.json({ token, user: { id: user._id, email: user.email, name: user.name, role: user.role }, org: org ? { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } : null });
+
+    // Auto-heal: if user has no org (e.g. old/broken account), create one now
+    let org = user.orgId ? await Org.findById(user.orgId) : null;
+    if (!org) {
+      org = await Org.create({ ownerId: user._id, name: (user.name || email) + "'s Workspace", tier: 'starter' });
+      user.orgId = org._id;
+      await user.save();
+    }
+
+    const token = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
+    res.json({ token, user: { id: user._id, email: user.email, name: user.name, role: user.role }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
