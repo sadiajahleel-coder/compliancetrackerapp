@@ -477,8 +477,13 @@ app.delete('/shared-views/:id', authenticate, requireOrg, async (req, res) => {
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
-// Public shared view endpoint (no auth required)
+// Public shared view endpoint
 app.get('/share/:token', async (req, res) => {
+  // Browser navigation — serve the SPA which detects the /share/ path and renders the view
+  const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
+  if (acceptsHtml) return res.sendFile(join(__dirname, 'public', 'index.html'));
+
+  // API / fetch call — return JSON data
   try {
     const view = await SharedView.findOne({ token: req.params.token });
     if (!view) return res.status(404).json({ error: 'Share link not found or expired' });
@@ -505,7 +510,7 @@ app.get('/share/:token', async (req, res) => {
         status: d.status, required: d.required,
         expiryDate: d.expiryDate, issueDate: d.issueDate, notes: d.notes,
       })),
-      agent: agent ? { name: agent.name, role: agent.role, agency: agent.agency } : null,
+      agent: agent ? { name: agent.name, role: agent.role, agency: agent.agency, phone: agent.phone, email: agent.email, whatsapp: agent.whatsapp } : null,
       canComment: view.canComment,
       createdAt: view.createdAt,
     });

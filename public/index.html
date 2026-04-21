@@ -2174,10 +2174,135 @@ async function initApp() {
   }
 }
 
-if (getToken()) { initApp(); } else { 
+// ── Startup: detect shared view URL first, then normal auth flow ──
+const _shareMatch = window.location.pathname.match(/^\/share\/([A-Za-z0-9_-]+)/);
+if (_shareMatch) {
+  renderSharedView(_shareMatch[1]);
+} else if (getToken()) { 
+  initApp(); 
+} else { 
   const topbarBtn = document.getElementById('topbar-signin-btn');
   if (topbarBtn) topbarBtn.style.display = 'flex';
   showAuthScreen('login'); 
+}
+async function renderSharedView(token) {
+  document.body.style.background = '#f5f3ee';
+  document.body.innerHTML = `
+  <div style="min-height:100vh;background:#f5f3ee;font-family:'DM Sans',sans-serif;padding:0 0 40px">
+    <!-- Header -->
+    <div style="background:#0e0e0c;padding:16px 24px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10">
+      <div style="width:28px;height:28px;background:#1a472a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">📋</div>
+      <span style="font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:#fff">ComplianceHQ</span>
+      <span style="margin-left:auto;font-size:11px;color:rgba(255,255,255,.35)">Shared Document View</span>
+    </div>
+    <div id="sv-content" style="max-width:720px;margin:0 auto;padding:24px 16px">
+      <div style="text-align:center;padding:40px;color:#7a7870;font-size:13px">Loading documents…</div>
+    </div>
+  </div>`;
+
+  try {
+    const res = await fetch('/share/' + token, { headers: { 'Accept': 'application/json' } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load share link');
+
+    const fmtDate = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+    const daysLeft = d => { if (!d) return null; return Math.ceil((new Date(d) - new Date()) / 86400000); };
+
+    const statusConfig = {
+      available:    { color:'#1a472a', bg:'#e8f2eb', dot:'#2d6a41', label:'Available'    },
+      missing:      { color:'#c0392b', bg:'#fdecea', dot:'#c0392b', label:'Missing'      },
+      expired:      { color:'#c0392b', bg:'#fdecea', dot:'#c0392b', label:'Expired'      },
+      'in-progress':{ color:'#1a4a8a', bg:'#e8eef8', dot:'#1a4a8a', label:'In Progress'  },
+      submitted:    { color:'#7a7870', bg:'#f0ede6', dot:'#7a7870', label:'Submitted'    },
+      expiring:     { color:'#9a5a00', bg:'#fdf3e0', dot:'#c9a227', label:'Expiring Soon'},
+    };
+
+    // Group docs by category
+    const cats = {};
+    (data.documents || []).forEach(d => {
+      const cat = d.category || 'General';
+      if (!cats[cat]) cats[cat] = [];
+      cats[cat].push(d);
+    });
+
+    const docRows = Object.entries(cats).map(([cat, docs]) => `
+      <div style="margin-bottom:20px">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#7a7870;margin-bottom:8px;padding:0 2px">${cat}</div>
+        <div style="background:#fff;border:1px solid #e2dfd6;border-radius:12px;overflow:hidden">
+          ${docs.map((d, i) => {
+            const sc = statusConfig[d.status] || statusConfig.missing;
+            const days = daysLeft(d.expiryDate);
+            const expiryStr = d.expiryDate ? fmtDate(d.expiryDate) : '';
+            const urgentExpiry = days !== null && days <= 30 && days > 0;
+            const expired = d.status === 'expired' || (days !== null && days <= 0);
+            return `<div style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:${i<docs.length-1?'1px solid #e2dfd6':'none'}">
+              <div style="width:7px;height:7px;border-radius:50%;background:${sc.dot};flex-shrink:0"></div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:13px;font-weight:500;color:#0e0e0c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}${d.required?'<span style="font-size:9px;color:#c0392b;font-weight:700;margin-left:6px;vertical-align:middle">REQ</span>':''}</div>
+                ${expiryStr?`<div style="font-size:11px;margin-top:2px;color:${expired?'#c0392b':urgentExpiry?'#9a5a00':'#7a7870'};font-weight:${urgentExpiry||expired?'600':'400'}">${expired?'⚠ Expired':urgentExpiry?`⏰ Expires in ${days}d`:''} ${expiryStr}</div>`:''}
+              </div>
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:${sc.bg};color:${sc.color};flex-shrink:0"><span style="width:5px;height:5px;border-radius:50%;background:${sc.dot}"></span>${sc.label}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`).join('');
+
+    const agentHTML = data.agent ? `
+      <div style="background:#fff;border:1px solid #e2dfd6;border-radius:12px;padding:16px;margin-bottom:20px">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#7a7870;margin-bottom:10px">Compliance Agent</div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:3px">${data.agent.name}${data.agent.role?` · <span style="font-weight:400;color:#7a7870">${data.agent.role}</span>`:''}</div>
+        ${data.agent.agency?`<div style="font-size:12px;color:#7a7870;margin-bottom:10px">🏛 ${data.agent.agency}</div>`:''}
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          ${data.agent.phone?`<a href="tel:${data.agent.phone}" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e8f5e9;border:1px solid #a5d6a7;color:#1a472a">📞 Call</a>`:''}
+          ${data.agent.whatsapp?`<a href="https://wa.me/${data.agent.whatsapp.replace(/\D/g,'')}" target="_blank" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e1f5e1;border:1px solid #81c784;color:#1a472a">💬 WhatsApp</a>`:''}
+          ${data.agent.email?`<a href="mailto:${data.agent.email}" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e8eef8;border:1px solid #b8ccee;color:#1a4a8a">✉️ Email</a>`:''}
+        </div>
+      </div>` : '';
+
+    const total = data.documents?.length || 0;
+    const available = data.documents?.filter(d => d.status === 'available').length || 0;
+    const missing = data.documents?.filter(d => d.status === 'missing' || d.status === 'expired').length || 0;
+
+    document.getElementById('sv-content').innerHTML = `
+      <!-- Company header -->
+      <div style="background:#0e0e0c;border-radius:14px;padding:20px;margin-bottom:20px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:-30px;right:-30px;width:140px;height:140px;background:radial-gradient(circle,rgba(26,71,42,.5),transparent 70%);pointer-events:none"></div>
+        <div style="font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">${data.label || 'Shared View'}</div>
+        <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff;margin-bottom:10px">${data.companyName || 'Company'}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div style="background:rgba(255,255,255,.08);border-radius:7px;padding:8px 12px;text-align:center">
+            <div style="font-size:18px;font-weight:800;color:#fff;font-family:'Syne',sans-serif">${total}</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.4)">Total</div>
+          </div>
+          <div style="background:rgba(26,71,42,.4);border-radius:7px;padding:8px 12px;text-align:center">
+            <div style="font-size:18px;font-weight:800;color:#6fcf8f;font-family:'Syne',sans-serif">${available}</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.4)">Available</div>
+          </div>
+          <div style="background:rgba(192,57,43,.3);border-radius:7px;padding:8px 12px;text-align:center">
+            <div style="font-size:18px;font-weight:800;color:#ff8a80;font-family:'Syne',sans-serif">${missing}</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.4)">Need Action</div>
+          </div>
+        </div>
+      </div>
+
+      ${agentHTML}
+
+      <!-- Documents -->
+      ${docRows || '<div style="text-align:center;padding:32px;color:#7a7870;font-size:13px">No documents in this shared view.</div>'}
+
+      <!-- Footer -->
+      <div style="text-align:center;padding-top:8px;font-size:11px;color:#b0ada6">
+        Powered by <strong>ComplianceHQ</strong> · Generated ${fmtDate(data.createdAt)}
+      </div>`;
+
+  } catch(e) {
+    document.getElementById('sv-content').innerHTML = `
+      <div style="text-align:center;padding:48px 20px">
+        <div style="font-size:40px;margin-bottom:14px">🔗</div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;color:#0e0e0c">Link not found</div>
+        <div style="font-size:13px;color:#7a7870">${e.message || 'This share link may have expired or been removed.'}</div>
+      </div>`;
+  }
 }
 </script>
 </body>
