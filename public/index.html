@@ -862,7 +862,13 @@ function showPage(page) {
   const el = document.getElementById('page-content');
   el.innerHTML = '';
   el.style.animation = 'none';
-  requestAnimationFrame(() => { el.style.animation=''; renderPage(page, el); updateSidebar(); });
+  requestAnimationFrame(() => {
+    el.style.animation = '';
+    renderPage(page, el);
+    updateSidebar();
+    // Pages that need async data loaded after render
+    if (page === 'activity') loadActivityLog();
+  });
 }
 
 function renderPage(page, el) {
@@ -2688,29 +2694,33 @@ async function loadActivityLog() {
   if (!el) return;
   try {
     const logs = await apiFetch('/activity');
-    if (!logs.length) { el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--ink3);font-size:13px">No activity recorded yet.</div>'; return; }
-    const iconMap = { company_created:'🏢', company_updated:'✏️', doc_updated:'📄', doc_added:'➕', doc_deleted:'🗑', doc_uploaded:'📎', bid_created:'🎯', agent_added:'👤' };
-    el.innerHTML = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
-      ${logs.map((l,i)=>`<div style="display:flex;align-items:flex-start;gap:12px;padding:12px 18px;border-bottom:${i<logs.length-1?'1px solid var(--border)':'none'}">
-        <span style="font-size:16px;flex-shrink:0;margin-top:1px">${iconMap[l.action]||'📋'}</span>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:500;color:var(--ink)">${l.detail}</div>
-          <div style="font-size:11px;color:var(--ink3);margin-top:2px">${l.userName||'User'}${l.companyName?' · '+l.companyName:''} · ${new Date(l.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
-        </div>
-      </div>`).join('')}
+    if (!logs.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No activity yet</div><div class="empty-sub">Actions like adding documents, uploading files, and creating bids will appear here.</div></div>`;
+      return;
+    }
+    const iconMap = { company_created:'🏢', company_updated:'✏️', doc_updated:'📄', doc_added:'➕', doc_deleted:'🗑', doc_uploaded:'📎', bid_created:'🎯', bid_updated:'✏️', agent_added:'👤', agent_updated:'✏️' };
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div style="font-size:13px;color:var(--ink3)">${logs.length} recent action${logs.length!==1?'s':''}</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
+        ${logs.map((l,i)=>`<div style="display:flex;align-items:flex-start;gap:12px;padding:13px 18px;border-bottom:${i<logs.length-1?'1px solid var(--border)':'none'};transition:background .12s" onmouseover="this.style.background='var(--paper)'" onmouseout="this.style.background=''">
+          <span style="font-size:18px;flex-shrink:0;margin-top:1px;width:28px;text-align:center">${iconMap[l.action]||'📋'}</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:500;color:var(--ink);margin-bottom:2px">${l.detail||l.action}</div>
+            <div style="font-size:11px;color:var(--ink3);display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span>👤 ${l.userName||'Unknown user'}</span>
+              ${l.companyName?`<span>· 🏢 ${l.companyName}</span>`:''}
+              <span>· ${new Date(l.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})} ${new Date(l.createdAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
+            </div>
+          </div>
+        </div>`).join('')}
+      </div>`;
+  } catch(e) {
+    el.innerHTML = `<div style="background:var(--red-light);border:1px solid var(--red-border);border-radius:var(--radius);padding:16px 20px;font-size:13px;color:var(--red)">
+      <strong>Could not load activity log.</strong> ${e.error||e.message||'Please try again.'} <button class="btn btn-sm" style="margin-left:10px" onclick="loadActivityLog()">Retry</button>
     </div>`;
-  } catch(e) { if (el) el.innerHTML = '<div style="padding:20px;color:var(--ink3);font-size:13px">Could not load activity.</div>'; }
-}
-
-// Hook activity log load after page render
-const _origShowPage = showPage;
-// Extend renderPage to trigger async data loads
-const _baseRenderPage = renderPage;
-window._postRenderHooks = { activity: loadActivityLog };
-function renderPage(page, el) {
-  const map = { dashboard:renderDashboard, profile:renderProfile, documents:renderDocuments, bids:renderBids, submissions:renderSubmissions, alerts:renderAlerts, agents:renderAgents, reminders:renderReminders, workspace:renderWorkspace, calendar:renderCalendar, report:renderComplianceReport, activity:renderActivityLog };
-  if (map[page]) { el.innerHTML = map[page](); }
-  if (window._postRenderHooks[page]) window._postRenderHooks[page]();
+  }
 }
 
 // ══════════════════════════════════════════════
