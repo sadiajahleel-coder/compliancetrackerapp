@@ -6,7 +6,6 @@
 <title>ComplianceIQ — SME Document Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
-<script src="https://js.paystack.co/v1/inline.js" defer></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -319,6 +318,11 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 .seat-email{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seat-role{font-size:11px;color:var(--ink3)}
 
+/* ── PRICING GRID ── */
+.pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:stretch}
+@media(max-width:780px){.pricing-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:440px){.pricing-grid{grid-template-columns:1fr 1fr}}
+
 /* ── RESPONSIVE ── */
 @media(max-width:900px){
   .kpi-grid{grid-template-columns:repeat(2,1fr)}
@@ -413,7 +417,7 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 const API = '';
 const getToken = () => localStorage.getItem('ciq_token');
 const setToken = t => localStorage.setItem('ciq_token', t);
-const clearToken = () => ['ciq_token','ciq_user','ciq_company','ciq_org'].forEach(k => localStorage.removeItem(k));
+const clearToken = () => { ['ciq_token','ciq_user','ciq_company','ciq_org'].forEach(k => localStorage.removeItem(k)); };
 
 async function apiFetch(path, opts={}) {
   const res = await fetch(API + path, {
@@ -1169,23 +1173,28 @@ function renderWorkspace() {
           <button id="billing-yearly-btn" onclick="setBilling('yearly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:transparent;color:var(--ink3)">Yearly <span style="font-size:10px;background:#d4edda;color:#1a472a;padding:1px 5px;border-radius:8px;font-weight:700">−20%</span></button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:stretch">
         ${Object.entries(TIERS).map(([k,t])=>{
           const active=k===(S.org.tier||'starter');
           const isEnterprise = k==='enterprise';
           const isStarter = k==='starter';
-          return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light)':''}position:relative;${k==='business'?'border-color:var(--gold);':''}">
-            ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px">POPULAR</div>`:''}
-            <div class="tier-badge ${k}" style="margin-bottom:8px">${t.name}</div>
-            <div id="price-display-${k}" style="font-family:var(--font-d);font-size:${isEnterprise||isStarter?'18px':'22px'};font-weight:800;color:var(--ink);margin-bottom:2px;line-height:1.2">
-              ${isStarter?'Free':isEnterprise?'Custom':t.label}
+          return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':k==='business'?'var(--gold)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light);':''}position:relative;display:flex;flex-direction:column;min-height:200px">
+            ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px;letter-spacing:.3px">POPULAR</div>`:''}
+            <div style="flex:1">
+              <div class="tier-badge ${k}" style="margin-bottom:10px">${t.name}</div>
+              <div id="price-display-${k}" style="font-family:var(--font-d);font-size:18px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:2px">${isStarter?'Free':isEnterprise?'Custom':t.label}</div>
+              <div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:10px;min-height:14px">${!isStarter&&!isEnterprise?'billed monthly':''}</div>
+              <div style="font-size:11px;color:var(--ink2);margin-bottom:4px;display:flex;align-items:center;gap:5px"><span>🏢</span><span>Up to ${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</span></div>
+              <div style="font-size:11px;color:var(--ink2);display:flex;align-items:center;gap:5px"><span>👥</span><span>${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</span></div>
             </div>
-            ${!isStarter&&!isEnterprise?`<div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:8px">billed monthly</div>`:`<div style="height:18px;margin-bottom:8px"></div>`}
-            <div style="font-size:11px;color:var(--ink2);margin-bottom:3px">🏢 Up to ${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</div>
-            <div style="font-size:11px;color:var(--ink2);margin-bottom:10px">👥 ${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</div>
-            ${active?`<div style="font-size:11px;font-weight:600;color:var(--accent);margin-top:8px;display:flex;align-items:center;gap:4px">✓ Current plan</div>`
-              :isEnterprise?`<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan%20for%20ComplianceIQ." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);margin-top:4px;text-decoration:none">✉️ Mail Us</a>`
-              :`<button class="btn btn-sm btn-accent" style="margin-top:4px;width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`}
+            <div style="margin-top:12px">
+              ${active
+                ?`<div style="font-size:11px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:4px">✓ Current plan</div>`
+                :isEnterprise
+                  ?`<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">✉️ Mail Us</a>`
+                  :`<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`
+              }
+            </div>
           </div>`;
         }).join('')}
       </div>
@@ -1362,35 +1371,34 @@ function openUpgradeModal(targetTier) {
 
 function launchPaystack(tierKey, amount, email) {
   const t = TIERS[tierKey];
-  if (!email) {
-    email = prompt('Enter your email for payment confirmation:') || '';
-    if (!email) return;
-  }
-  // Use Paystack inline if loaded, otherwise redirect to payment link
-  if (window.PaystackPop) {
-    const handler = window.PaystackPop.setup({
-      key: 'pk_live_REPLACE_WITH_YOUR_PAYSTACK_PUBLIC_KEY',
-      email: email,
-      amount: amount * 100, // kobo
-      currency: 'NGN',
-      ref: 'CIQ-'+tierKey.toUpperCase()+'-'+Date.now(),
-      metadata: { tier: tierKey, orgId: S._orgId, cycle: _billingCycle },
-      callback: function(response) {
-        closeModal();
-        showToast('✓ Payment successful! Your plan is being upgraded. Ref: '+response.reference);
-        apiFetch('/org', { method:'PATCH', body:JSON.stringify({ tier: tierKey }) }).then(()=>{ S.org.tier=tierKey; showPage('workspace'); }).catch(()=>{});
-      },
-      onClose: function() { showToast('Payment window closed.', true); }
-    });
-    handler.openIframe();
-  } else {
-    // Fallback: open Paystack payment link
-    const urls = { pro: 'https://paystack.com/pay/complianceiq-pro', business: 'https://paystack.com/pay/complianceiq-business' };
-    const url = urls[tierKey] || 'https://paystack.com/pay/complianceiq';
-    window.open(url + '?email=' + encodeURIComponent(email), '_blank');
-    closeModal();
-    showToast('Complete your payment in the new tab.');
-  }
+  const cycle = _billingCycle;
+  const label = cycle==='yearly' ? t.yearlyLabel : t.label;
+  // Show payment instructions modal — replace this block when Paystack is live
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><span class="modal-title">Complete Your Upgrade</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" style="text-align:center;padding:28px 24px">
+      <div style="font-size:44px;margin-bottom:12px">💳</div>
+      <div style="font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:6px">${t.name} — ${label}</div>
+      <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Online payment is being set up. To upgrade now, send us a message and we'll activate your plan immediately.</p>
+      <a href="mailto:compliancetracker@gmail.com?subject=Upgrade%20to%20${encodeURIComponent(t.name)}%20Plan&body=Hi%2C%0A%0AI%27d%20like%20to%20upgrade%20to%20the%20${encodeURIComponent(t.name)}%20plan%20(${encodeURIComponent(label)}%2C%20billed%20${cycle}).%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent(email||'')}%0A%0APlease%20confirm%20payment%20details.%0A%0AThank%20you." class="btn btn-accent" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-bottom:10px;width:100%;justify-content:center">✉️ Email Us to Upgrade</a>
+      <div style="font-size:11px;color:var(--ink3)">We'll respond within 24 hours and activate your plan.</div>
+    </div>
+  </div></div>`);
+  /* ── ACTIVATE PAYSTACK WHEN READY ──────────────────────────────────────────
+     Replace the openModal block above with this once your key is set:
+
+     if (!email) { email = prompt('Enter your email:') || ''; if (!email) return; }
+     const handler = window.PaystackPop.setup({
+       key: 'pk_live_YOUR_KEY_HERE',
+       email, amount: amount * 100, currency: 'NGN',
+       ref: 'CIQ-'+tierKey.toUpperCase()+'-'+Date.now(),
+       metadata: { tier: tierKey, orgId: S._orgId, cycle },
+       callback: r => { closeModal(); showToast('✓ Payment successful! Ref: '+r.reference); apiFetch('/org',{method:'PATCH',body:JSON.stringify({tier:tierKey})}).then(()=>{S.org.tier=tierKey;showPage('workspace');}).catch(()=>{}); },
+       onClose: () => showToast('Payment cancelled.', true)
+     });
+     handler.openIframe();
+  ─────────────────────────────────────────────────────────────────────────── */
 }
 
 async function disablePush() {
@@ -1971,20 +1979,23 @@ async function initApp() {
     let cid = localStorage.getItem('ciq_company');
     if (!cid || !companies.find(c=>c._id===cid)) {
       if (companies.length > 0) { cid=companies[0]._id; localStorage.setItem('ciq_company', cid); }
-      else { showPage('dashboard'); showOnboarding(); return; }
+      else { 
+        // Authenticated but no company yet — show onboarding
+        showPage('dashboard'); 
+        showOnboarding(); 
+        return; 
+      }
     }
     await loadCompanyData(cid);
     showPage('dashboard');
     checkLocalReminders();
     if (localStorage.getItem('ciq_push')) scheduleLocalReminders();
   } catch(e) {
-    if (e.error==='No token'||e.error==='Invalid token') { 
-      clearToken(); 
-      const topbarBtn = document.getElementById('topbar-signin-btn');
-      if (topbarBtn) topbarBtn.style.display = 'flex';
-      showAuthScreen('login'); 
-    }
-    else { showPage('dashboard'); showOnboarding(); }
+    // ANY failure — invalid token, expired session, network — always force sign-in
+    clearToken();
+    const topbarBtn = document.getElementById('topbar-signin-btn');
+    if (topbarBtn) topbarBtn.style.display = 'flex';
+    showAuthScreen('login');
   }
 }
 
