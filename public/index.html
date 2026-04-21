@@ -1901,49 +1901,6 @@ async function saveProfile() {
   apiSaveProfile().catch(console.error);
 }
 
-function openEditDoc(id) {
-  const d = S.documents.find(x=>x.id===id);
-  if (!d) return;
-  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-    <div class="modal-header"><span class="modal-title">${d.name}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
-    <div class="modal-body">
-      <div class="form-grid-2">
-        <div class="form-row"><label>Status</label><select id="dd-status">${['available','missing','expired','in-progress','submitted'].map(s=>`<option value="${s}" ${d.status===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}</select></div>
-        <div class="form-row"><label>Required?</label><select id="dd-req"><option value="1" ${d.req?'selected':''}>Yes — Required</option><option value="0" ${!d.req?'selected':''}>No — Optional</option></select></div>
-      </div>
-      <div class="form-grid-2">
-        <div class="form-row"><label>Issue Date</label><input type="date" id="dd-issue" value="${d.issue||''}"></div>
-        <div class="form-row"><label>Expiry Date</label><input type="date" id="dd-expiry" value="${d.expiry||''}"></div>
-      </div>
-      <div class="form-row"><label>Assigned Agent</label>
-        <select id="dd-agentId">
-          <option value="">— No agent assigned —</option>
-          ${S.agents.map(a=>`<option value="${a.id}" ${d.agentId===a.id?'selected':''}>${a.name}${a.agency?' — '+a.agency:''}</option>`).join('')}
-        </select>
-      </div>
-      <div class="form-row"><label>Internal Owner / Team</label><input id="dd-owner" value="${d.owner||''}"></div>
-      <div class="form-row"><label>Notes</label><textarea id="dd-notes">${d.notes||''}</textarea></div>
-    </div>
-    <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveDoc('${id}')">Save Changes</button></div>
-  </div></div>`);
-}
-
-async function saveDoc(id) {
-  const d = S.documents.find(x=>x.id===id);
-  if (!d) return;
-  d.status = document.getElementById('dd-status').value;
-  d.req = document.getElementById('dd-req').value === '1';
-  d.issue = document.getElementById('dd-issue').value;
-  d.expiry = document.getElementById('dd-expiry').value;
-  d.owner = document.getElementById('dd-owner').value;
-  d.agentId = document.getElementById('dd-agentId').value;
-  d.notes = document.getElementById('dd-notes').value;
-  closeModal();
-  showPage('documents');
-  apiSaveDoc(id, d).catch(console.error);
-}
-
 function openAddDoc() {
   const cats = [...new Set([...S.documents.map(d=>d.cat),...DOC_LIBRARY.all.map(d=>d.cat),'Other'])];
   const allDocNames = [...DOC_LIBRARY.all,...Object.values(DOC_LIBRARY).flat()].filter((d,i,a)=>d.name&&a.findIndex(x=>x.name===d.name)===i);
@@ -1983,7 +1940,7 @@ async function addDoc() {
   closeModal();
   try {
     const co = await apiAddDoc(newDoc);
-    S.documents = (co.documents||[]).map(d=>({id:d._id,name:d.name,cat:d.category||'General',req:d.required!==false,status:d.status||'missing',expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',issue:d.issueDate?d.issueDate.split('T')[0]:'',owner:d.owner||'',agentId:d.agentId||'',notes:d.notes||''}));
+    S.documents = (co.documents||[]).map(d=>({id:d._id,name:d.name,cat:d.category||'General',req:d.required!==false,status:d.status||'missing',expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',issue:d.issueDate?d.issueDate.split('T')[0]:'',owner:d.owner||'',agentId:d.agentId||'',notes:d.notes||'',files:(d.files||[])}));
   } catch(e) {
     S.documents.push({ id:'local-'+Date.now(), name, cat:newDoc.category, req:newDoc.required, status:newDoc.status, issue:newDoc.issueDate||'', expiry:newDoc.expiryDate||'', owner:newDoc.owner, notes:newDoc.notes });
   }
@@ -2808,10 +2765,13 @@ function previewFile(url, name) {
 // ══════════════════════════════════════════════
 // DOCUMENT FILE UPLOADS
 // ══════════════════════════════════════════════
+// Store files for current edit modal - avoids embedding base64 in onclick attributes
+let _editDocFiles = [];
+
 function openEditDoc(id) {
   const d = S.documents.find(x=>x.id===id);
   if (!d) return;
-  const files = d.files || [];
+  _editDocFiles = d.files || [];
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal">
     <div class="modal-header"><span class="modal-title">${d.name}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
@@ -2836,12 +2796,12 @@ function openEditDoc(id) {
       <!-- FILE ATTACHMENTS -->
       <div class="form-section-label">📎 Attached Files</div>
       <div id="doc-files-list">
-        ${files.length ? files.map(f=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--paper);border-radius:var(--radius-sm);margin-bottom:5px;border:1px solid var(--border)">
+        ${_editDocFiles.length ? _editDocFiles.map((f,fi)=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--paper);border-radius:var(--radius-sm);margin-bottom:5px;border:1px solid var(--border)">
           <span style="font-size:14px">${f.name.endsWith('.pdf')||f.url?.startsWith('data:application/pdf')?'📄':'🖼'}</span>
           <span style="flex:1;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.name}</span>
           <span style="font-size:10px;color:var(--ink3)">${f.size?(f.size/1024).toFixed(0)+'KB':''}</span>
-          <button onclick="previewFile('${f.url}','${f.name.replace(/'/g,"\\'")}')" style="background:none;border:none;cursor:pointer;color:var(--blue);font-size:12px;font-weight:600;padding:0 4px" title="Preview">👁</button>
-          <a href="${f.url}" download="${f.name}" style="font-size:11px;color:var(--blue);text-decoration:none;font-weight:600" target="_blank">↓</a>
+          <button onclick="previewEditFile(${fi})" style="background:none;border:none;cursor:pointer;color:var(--blue);font-size:12px;font-weight:600;padding:0 4px" title="Preview">👁</button>
+          <a href="${f.url}" download="${f.name.replace(/"/g,'&quot;')}" style="font-size:11px;color:var(--blue);text-decoration:none;font-weight:600">↓</a>
           <button onclick="deleteDocFile('${id}','${f.id}')" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:14px;padding:0 2px" title="Remove">✕</button>
         </div>`).join('') : '<div style="font-size:12px;color:var(--ink3);padding:8px 0">No files attached yet.</div>'}
       </div>
@@ -2855,6 +2815,12 @@ function openEditDoc(id) {
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveDoc('${id}')">Save Changes</button></div>
   </div></div>`);
+}
+
+// Preview a file from the current edit modal using index into _editDocFiles
+function previewEditFile(index) {
+  const f = _editDocFiles[index];
+  if (f) previewFile(f.url, f.name);
 }
 
 async function handleDocFileUpload(input, docId) {
