@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0e0e0c">
 <title>ComplianceIQ — SME Document Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
@@ -21,10 +24,12 @@
   --font-d:'Syne',sans-serif;--font-b:'DM Sans',sans-serif;
   --sidebar-w:256px;--topbar-h:60px;
 }
-html{font-size:15px}
-body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-height:1.6;min-height:100vh;overflow-x:hidden}
+html{font-size:15px;-webkit-text-size-adjust:100%}
+body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-height:1.6;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
 .app{display:flex;min-height:100vh}
+.nav{padding:8px 0;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.content{padding:28px;flex:1;animation:fadeIn .2s;-webkit-overflow-scrolling:touch}
 
 /* ── SIDEBAR ── */
 .sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--ink);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;transition:transform .3s cubic-bezier(.4,0,.2,1)}
@@ -53,7 +58,6 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 .co-drop-logo{width:24px;height:24px;border-radius:4px;object-fit:cover;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
 .co-drop-add{border-top:1px solid rgba(255,255,255,.07);color:rgba(255,255,255,.4)!important;font-size:12px!important}
 
-.nav{padding:8px 0;flex:1;overflow-y:auto}
 .nav-section-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.25);padding:10px 22px 5px}
 .nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;margin:1px 8px;border-radius:var(--radius-sm);cursor:pointer;color:rgba(255,255,255,.5);font-size:13px;font-weight:400;transition:background .15s,color .15s;border:none;background:none;width:calc(100% - 16px);text-align:left;position:relative;font-family:var(--font-b)}
 .nav-item:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85)}
@@ -78,7 +82,6 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 .topbar-title{font-family:var(--font-d);font-size:19px;font-weight:700;flex:1}
 .topbar-actions{display:flex;gap:7px;align-items:center}
 .hamburger{display:none;background:none;border:none;cursor:pointer;padding:6px;color:var(--ink);font-size:20px}
-.content{padding:28px;flex:1;animation:fadeIn .2s}
 @keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 
 /* ── BUTTONS ── */
@@ -318,32 +321,158 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 .seat-email{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seat-role{font-size:11px;color:var(--ink3)}
 
-/* ── PRICING GRID ── */
+/* ── PRICING GRID (class-based so media queries can override) ── */
 .pricing-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:stretch}
-@media(max-width:780px){.pricing-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:440px){.pricing-grid{grid-template-columns:1fr 1fr}}
 
-/* ── RESPONSIVE ── */
+/* ── RESPONSIVE — TABLET ── */
 @media(max-width:900px){
   .kpi-grid{grid-template-columns:repeat(2,1fr)}
   .dash-row,.dash-row.wide{grid-template-columns:1fr}
   .profile-grid{grid-template-columns:1fr}.company-hero{grid-column:auto}
   .doc-checklist{grid-template-columns:1fr}
   .form-grid-2{grid-template-columns:1fr}
+  .pricing-grid{grid-template-columns:repeat(2,1fr)}
 }
+
+/* ── RESPONSIVE — MOBILE ── */
 @media(max-width:680px){
+  /* Layout */
   :root{--topbar-h:54px}
   .sidebar{transform:translateX(-100%)}
   .sidebar.open{transform:translateX(0)}
   .sidebar-overlay.open{display:block}
   .main{margin-left:0}
   .hamburger{display:flex;align-items:center;justify-content:center}
-  .content{padding:16px}
-  .topbar{padding:0 16px}
-  .kpi-grid{grid-template-columns:1fr 1fr;gap:10px}
-  .kpi{padding:14px 16px}.kpi-value{font-size:26px}
-  .modal-overlay{padding:8px;align-items:flex-end}
-  .modal{border-radius:var(--radius-lg) var(--radius-lg) 0 0;max-height:96vh}
+  .content{padding:14px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .topbar{
+    padding:0 14px;
+    padding-left:max(14px,env(safe-area-inset-left));
+    padding-right:max(14px,env(safe-area-inset-right));
+  }
+  .sidebar{
+    padding-bottom:env(safe-area-inset-bottom);
+    padding-left:env(safe-area-inset-left);
+  }
+
+  /* Typography scale-down */
+  .topbar-title{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 140px)}
+
+  /* KPI grid */
+  .kpi-grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .kpi{padding:12px 14px}
+  .kpi-value{font-size:24px}
+  .kpi-label{font-size:9px}
+  .kpi-sub{font-size:10px}
+
+  /* Panels */
+  .panel-header{padding:12px 14px;gap:8px}
+  .panel-title{font-size:12px}
+  .list-row{padding:10px 14px;gap:8px}
+  .alert-item{padding:10px 14px}
+  .bid-mini{padding:10px 14px}
+
+  /* Dash row */
+  .dash-row{gap:12px;margin-bottom:12px}
+
+  /* Compliance ring — stack on mobile */
+  .compliance-ring-wrap{flex-direction:column;align-items:center;padding:16px;gap:16px}
+  .ring-stats{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+  /* Documents page */
+  .filter-bar{gap:6px;flex-wrap:wrap}
+  .filter-select{flex:1;min-width:120px;padding:8px}
+  .doc-card{padding:10px 14px;gap:10px;flex-wrap:nowrap}
+  .doc-card-name{font-size:12px}
+  .doc-card-meta{font-size:10px}
+
+  /* Bids page */
+  .bid-card-top{padding:14px 14px 10px;gap:10px}
+  .bid-title{font-size:13px}
+  .bid-meta-row{padding:0 14px 10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bid-meta-item{border-right:none;padding:0;margin:0;background:var(--paper);border-radius:5px;padding:6px 8px}
+  .bid-footer{padding:10px 14px;flex-wrap:wrap;gap:8px}
+  .bid-footer-actions{width:100%;display:flex;gap:6px}
+  .bid-footer-actions .btn{flex:1;justify-content:center}
+
+  /* Submissions */
+  .tab-bar{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .sub-card-header{padding:12px 14px;flex-direction:column;gap:8px}
+  .sub-card-body{padding:12px 14px}
+  .sub-footer{padding:10px 14px;flex-direction:column;gap:6px;align-items:flex-start}
+  .doc-checklist{grid-template-columns:1fr}
+
+  /* Alerts page */
+  .alert-card{padding:10px 12px}
+  .alert-section-title{font-size:11px}
+
+  /* Profile page */
+  .company-hero{padding:18px 16px;gap:14px}
+  .hero-name{font-size:18px}
+  .profile-header{padding:12px 14px}
+  .profile-body{padding:14px}
+  .profile-field{margin-bottom:10px}
+  .field-label{font-size:10px}
+  .field-value{font-size:12px}
+
+  /* Agents page */
+  .share-card{flex-direction:column;align-items:flex-start}
+
+  /* Workspace page — stats grid */
+  .ws-stats-grid{grid-template-columns:1fr 1fr!important}
+  .ws-stat-3{display:none} /* hide 3rd stat on very small, show plan in header already */
+  .pricing-grid{grid-template-columns:1fr 1fr!important}
+
+  /* Seat rows */
+  .seat-row{padding:10px 14px;gap:8px}
+  .seat-email{font-size:12px;word-break:break-all}
+  .seat-role{font-size:10px}
+  .seat-avatar{width:28px;height:28px;font-size:11px}
+
+  /* Modals — bottom sheet on mobile */
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{
+    border-radius:var(--radius-xl) var(--radius-xl) 0 0;
+    max-height:94vh;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .modal-header{padding:16px 18px 12px}
+  .modal-body{padding:16px 18px}
+  .modal-footer{padding:12px 18px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+
+  /* Forms — CRITICAL: 16px prevents iOS auto-zoom on input focus */
+  input,select,textarea,.form-row input,.form-row select,.form-row textarea{
+    font-size:16px!important;
+    -webkit-text-size-adjust:100%
+  }
+  .form-row label{font-size:10px}
+  .form-section-label{font-size:9px}
+
+  /* Buttons — bigger touch targets */
+  .btn{min-height:38px;display:inline-flex;align-items:center;justify-content:center}
+  .btn-sm{min-height:32px;padding:5px 11px}
+  button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .nav-item{min-height:42px}
+  .logout-btn{min-height:36px}
+
+  /* Push banner */
+  .push-banner{flex-wrap:wrap;gap:8px}
+  .push-banner-text{width:100%}
+
+  /* Filter count */
+  .filter-count{display:none}
+
+  /* Topbar actions — shrink */
+  .topbar-actions .btn-sm{padding:5px 8px;font-size:11px}
+}
+
+/* ── EXTRA SMALL (320px) ── */
+@media(max-width:380px){
+  .kpi-grid{grid-template-columns:1fr 1fr;gap:6px}
+  .kpi{padding:10px 11px}
+  .kpi-value{font-size:20px}
+  .content{padding:10px}
+  .pricing-grid{grid-template-columns:1fr 1fr!important;gap:7px}
+  .topbar-title{font-size:14px}
 }
 </style>
 </head>
@@ -1157,10 +1286,10 @@ function renderWorkspace() {
         </div>
         <button class="btn btn-sm" onclick="openEditOrg()" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff">Edit</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:18px">
+      <div class="ws-stats-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:18px">
         <div style="background:rgba(255,255,255,.05);border-radius:8px;padding:12px"><div style="font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">Companies</div><div style="font-family:var(--font-d);font-size:22px;font-weight:700;color:#fff">${companyCount}<span style="font-size:14px;color:rgba(255,255,255,.3)">/${tierConfig.companies||tier.companies}</span></div></div>
         <div style="background:rgba(255,255,255,.05);border-radius:8px;padding:12px"><div style="font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">Seats Used</div><div style="font-family:var(--font-d);font-size:22px;font-weight:700;color:#fff">${seatCount}<span style="font-size:14px;color:rgba(255,255,255,.3)">/${tierConfig.seats||tier.seats}</span></div></div>
-        <div style="background:rgba(255,255,255,.05);border-radius:8px;padding:12px"><div style="font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">Plan</div><div style="font-family:var(--font-d);font-size:22px;font-weight:700;color:#fff">${tier.name}</div></div>
+        <div class="ws-stat-3" style="background:rgba(255,255,255,.05);border-radius:8px;padding:12px"><div style="font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">Plan</div><div style="font-family:var(--font-d);font-size:22px;font-weight:700;color:#fff">${tier.name}</div></div>
       </div>
     </div>
 
@@ -1173,7 +1302,7 @@ function renderWorkspace() {
           <button id="billing-yearly-btn" onclick="setBilling('yearly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:transparent;color:var(--ink3)">Yearly <span style="font-size:10px;background:#d4edda;color:#1a472a;padding:1px 5px;border-radius:8px;font-weight:700">−20%</span></button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:stretch">
+      <div class="pricing-grid">
         ${Object.entries(TIERS).map(([k,t])=>{
           const active=k===(S.org.tier||'starter');
           const isEnterprise = k==='enterprise';
@@ -1790,7 +1919,7 @@ function showAuthScreen(mode='login') {
   if (existing) existing.remove();
   const overlay = document.createElement('div');
   overlay.id = 'auth-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;background:#0e0e0c;display:flex;align-items:center;justify-content:center;font-family:\'DM Sans\',sans-serif;padding:16px;z-index:9999;overflow-y:auto';
+  overlay.style.cssText = 'position:fixed;inset:0;background:#0e0e0c;display:flex;align-items:center;justify-content:center;font-family:\'DM Sans\',sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));z-index:9999;overflow-y:auto;-webkit-overflow-scrolling:touch';
   overlay.innerHTML = `
   <div style="width:100%;max-width:420px;padding:40px 32px;background:#1a1a18;border:1px solid #2a2a28;border-radius:16px;margin:auto">
     <div style="text-align:center;margin-bottom:28px">
