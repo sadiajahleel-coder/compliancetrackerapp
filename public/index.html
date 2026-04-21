@@ -1882,7 +1882,7 @@ function showOnboarding(isAdditional=false) {
   document.getElementById('modal-root').innerHTML=`
   <div class="modal-overlay" style="background:rgba(0,0,0,.75)">
   <div class="modal" style="max-width:540px">
-    <div class="modal-header"><span class="modal-title">${isAdditional?'Add Another Company':'Welcome to ComplianceIQ 👋'}</span>${isAdditional?`<button class="modal-close" onclick="closeModal()">✕</button>`:''}</div>
+    <div class="modal-header"><span class="modal-title">${isAdditional?'Add Another Company':'Welcome to ComplianceIQ 👋'}</span>${isAdditional?`<button class="modal-close" onclick="closeModal()">✕</button>`:`<button class="btn btn-sm" onclick="logout()" style="font-size:11px;color:var(--ink3)" title="Sign out and log in with a different account">↩ Switch Account</button>`}</div>
     <div class="modal-body">
       ${!isAdditional?'<p style="font-size:13px;color:var(--ink3);margin-bottom:18px">Set up your first company. We\'ll pre-load compliance documents for your industry.</p>':'<p style="font-size:13px;color:var(--ink3);margin-bottom:18px">Add another company to your workspace.</p>'}
       <div class="form-row">
