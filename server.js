@@ -48,6 +48,19 @@ const DocumentSchema = new mongoose.Schema({
     url: String, // S3 or local file path
   }],
   notes: String,
+  notes: String,
+  agentId: String, // reference to agent in company.agents array
+  owner: String,
+});
+
+const AgentSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  role: String,
+  agency: String,
+  phone: String,
+  email: String,
+  whatsapp: String,
+  notes: String,
 });
 
 const CompanySchema = new mongoose.Schema({
@@ -65,7 +78,10 @@ const CompanySchema = new mongoose.Schema({
   nsitfId: String,
   notes: String,
   documents: [DocumentSchema],
+  agents: [AgentSchema],
   createdAt: { type: Date, default: Date.now },
+});
+
 });
 
 const OpportunitySchema = new mongoose.Schema({
@@ -191,12 +207,51 @@ app.patch('/companies/:companyId/documents/:docId', authenticate, async (req, re
     const doc = company.documents.id(req.params.docId);
     if (!doc) return res.status(404).json({ error: 'Document not found' });
     
-    Object.assign(doc, req.body);
+    const allowed = ['name','category','status','required','expiryDate','issueDate','notes','owner','agentId'];
+    allowed.forEach(k => { if (req.body[k] !== undefined) doc[k] = req.body[k]; });
     await company.save();
     res.json(doc);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
+});
+
+// Add document to company
+app.post('/companies/:companyId/documents', authenticate, async (req, res) => {
+  try {
+    const company = await Company.findById(req.params.companyId);
+    if (!company || company.userId.toString() !== req.userId) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+    company.documents.push(req.body);
+    await company.save();
+    res.json(company);
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// Delete document from company
+app.delete('/companies/:companyId/documents/:docId', authenticate, async (req, res) => {
+  try {
+    const company = await Company.findById(req.params.companyId);
+    if (!company || company.userId.toString() !== req.userId) {
+      return res.status(403).json({ error: 'Unauthorized' });
+    }
+    company.documents.id(req.params.docId).deleteOne();
+    await company.save();
+    res.json({ deleted: true });
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// Delete bid
+app.delete('/opportunities/:id', authenticate, async (req, res) => {
+  try {
+    const opportunity = await Opportunity.findById(req.params.id);
+    if (!opportunity) return res.status(404).json({ error: 'Not found' });
+    const company = await Company.findById(opportunity.companyId);
+    if (!company || company.userId.toString() !== req.userId) return res.status(403).json({ error: 'Unauthorized' });
+    await opportunity.deleteOne();
+    res.json({ deleted: true });
+  } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
 // ============= FILE UPLOAD TO DOCUMENT =============
@@ -332,6 +387,52 @@ function getDefaultDocuments() {
     { name: 'Business Plan', category: 'Business', status: 'missing', required: false },
   ];
 }
+
+// ============= AGENT ENDPOINTS =============
+
+// Get all agents
+app.get('/companies/:companyId/agents', authenticate, async (req, res) => {
+  try {
+    const company = await Company.findById(req.params.companyId);
+    if (!company || company.userId.toString() !== req.userId) return res.status(403).json({ error: 'Unauthorized' });
+    res.json(company.agents || []);
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// Add agent
+app.post('/companies/:companyId/agents', authenticate, async (req, res) => {
+  try {
+    const company = await Company.findById(req.params.companyId);
+    if (!company || company.userId.toString() !== req.userId) return res.status(403).json({ error: 'Unauthorized' });
+    company.agents.push(req.body);
+    await company.save();
+    res.json(company.agents[company.agents.length - 1]);
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// Update agent
+app.patch('/companies/:companyId/agents/:agentId', authenticate, async (req, res) => {
+  try {
+    const company = await Company.findById(req.params.companyId);
+    if (!company || company.userId.toString() !== req.userId) return res.status(403).json({ error: 'Unauthorized' });
+    const agent = company.agents.id(req.params.agentId);
+    if (!agent) return res.status(404).json({ error: 'Agent not found' });
+    Object.assign(agent, req.body);
+    await company.save();
+    res.json(agent);
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
+
+// Delete agent
+app.delete('/companies/:companyId/agents/:agentId', authenticate, async (req, res) => {
+  try {
+    const company = await Company.findById(req.params.companyId);
+    if (!company || company.userId.toString() !== req.userId) return res.status(403).json({ error: 'Unauthorized' });
+    company.agents.id(req.params.agentId).deleteOne();
+    await company.save();
+    res.json({ deleted: true });
+  } catch (err) { res.status(400).json({ error: err.message }); }
+});
 
 // Catch-all: serve frontend for any non-API route
 app.get('*', (req, res) => {

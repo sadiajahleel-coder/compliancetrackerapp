@@ -325,6 +325,9 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
       <div class="nav-section-label">Business Dev</div>
       <button class="nav-item" onclick="nav('bids')"><span class="nav-icon">🎯</span>Bid Tracker</button>
       <button class="nav-item" onclick="nav('submissions')"><span class="nav-icon">📤</span>Submissions</button>
+      <div class="nav-section-label">Contacts</div>
+      <button class="nav-item" onclick="nav('agents')"><span class="nav-icon">👥</span>Agents &amp; Contacts</button>
+      <button class="nav-item" onclick="nav('reminders')"><span class="nav-icon">⏰</span>Reminders<span class="nav-badge amber" id="reminders-badge" style="display:none">0</span></button>
       <div class="nav-section-label">Settings</div>
       <button class="nav-item" onclick="nav('profile')"><span class="nav-icon">🏢</span>Company Profile</button>
     </nav>
@@ -406,7 +409,8 @@ async function loadCompanyData(cid){
   const co=await apiFetch('/companies/'+cid);
   S._companyId=co._id;
   S.company={name:co.name||'',rc:co.rcNumber||'',industry:co.industry||'',type:co.businessType||'',contact:co.contact||'',address:co.address||'',taxId:co.taxId||'',pensionId:co.pensionId||'',itfId:co.itfId||'',nsitfId:co.nsitfId||'',notes:co.notes||''};
-  S.documents=(co.documents||[]).map(d=>({id:d._id,name:d.name,cat:d.category||'General',req:d.required!==false,status:d.status||'missing',expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',issue:d.issueDate?d.issueDate.split('T')[0]:'',owner:d.owner||'',notes:d.notes||''}));
+  S.documents=(co.documents||[]).map(d=>({id:d._id,name:d.name,cat:d.category||'General',req:d.required!==false,status:d.status||'missing',expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',issue:d.issueDate?d.issueDate.split('T')[0]:'',owner:d.owner||'',agentId:d.agentId||'',notes:d.notes||''}));
+  S.agents=(co.agents||[]).map(a=>({id:a._id,name:a.name,role:a.role||'',agency:a.agency||'',phone:a.phone||'',email:a.email||'',whatsapp:a.whatsapp||'',notes:a.notes||''}));
   const bids=await apiFetch('/companies/'+cid+'/opportunities');
   S.bids=bids.map(b=>({id:b._id,title:b.title,client:b.client,deadline:b.deadline?b.deadline.split('T')[0]:'',status:b.status,sector:b.type||'government',value:b.value||'',assignee:b.assignee||'',notes:b.notes||'',reqDocs:b.requiredDocs||[],subDocs:b.submittedDocs||[]}));
 }
@@ -420,6 +424,7 @@ async function apiSaveDoc(docId,updates){
   if(updates.owner!==undefined)m.owner=updates.owner;
   if(updates.notes!==undefined)m.notes=updates.notes;
   if(updates.req!==undefined)m.required=updates.req;
+  if(updates.agentId!==undefined)m.agentId=updates.agentId;
   await apiFetch('/companies/'+S._companyId+'/documents/'+docId,{method:'PATCH',body:JSON.stringify(m)});
 }
 
@@ -495,13 +500,14 @@ function nav(page){closeSidebar();showPage(page)}
 function showPage(page){
   currentPage=page;
   document.querySelectorAll('.nav-item').forEach(el=>{el.classList.toggle('active',el.getAttribute('onclick')===`nav('${page}')`)});
-  const titles={dashboard:'Dashboard',profile:'Company Profile',documents:'Documents',bids:'Bid Tracker',submissions:'Submissions',alerts:'Alerts'};
+  const titles={dashboard:'Dashboard',profile:'Company Profile',documents:'Documents',bids:'Bid Tracker',submissions:'Submissions',alerts:'Alerts',agents:'Agents & Contacts',reminders:'Reminders'};
   document.getElementById('page-title').textContent=titles[page]||page;
   const actions=document.getElementById('topbar-actions');
   actions.innerHTML='';
   if(page==='documents')actions.innerHTML=`<button class="btn btn-primary" onclick="openAddDoc()">+ Add Document</button>`;
   if(page==='bids')actions.innerHTML=`<button class="btn btn-primary" onclick="openAddBid()">+ New Bid</button>`;
   if(page==='profile')actions.innerHTML=`<button class="btn" onclick="openEditProfile()">Edit Profile</button>`;
+  if(page==='agents')actions.innerHTML=`<button class="btn btn-primary" onclick="openAddAgent()">+ Add Agent</button>`;
   const el=document.getElementById('page-content');
   el.innerHTML='';
   el.style.animation='none';
@@ -509,7 +515,7 @@ function showPage(page){
 }
 
 function renderPage(page,el){
-  const map={dashboard:renderDashboard,profile:renderProfile,documents:renderDocuments,bids:renderBids,submissions:renderSubmissions,alerts:renderAlerts};
+  const map={dashboard:renderDashboard,profile:renderProfile,documents:renderDocuments,bids:renderBids,submissions:renderSubmissions,alerts:renderAlerts,agents:renderAgents,reminders:renderReminders};
   if(map[page])el.innerHTML=map[page]();
 }
 
@@ -754,7 +760,13 @@ function openEditDoc(id){
         <div class="form-row"><label>Issue Date</label><input type="date" id="dd-issue" value="${d.issue||''}"></div>
         <div class="form-row"><label>Expiry Date</label><input type="date" id="dd-expiry" value="${d.expiry||''}"></div>
       </div>
-      <div class="form-row"><label>Responsible Person / Team</label><input id="dd-owner" value="${d.owner||''}"></div>
+      <div class="form-row"><label>Assigned Agent</label>
+        <select id="dd-agentId">
+          <option value="">— No agent assigned —</option>
+          ${S.agents.map(a=>`<option value="${a.id}" ${d.agentId===a.id?'selected':''}>${a.name}${a.agency?' — '+a.agency:''}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-row"><label>Internal Owner / Team</label><input id="dd-owner" value="${d.owner||''}"></div>
       <div class="form-row"><label>Notes</label><textarea id="dd-notes">${d.notes||''}</textarea></div>
     </div>
     <div class="modal-footer">
@@ -772,6 +784,7 @@ async function saveDoc(id){
   d.issue=document.getElementById('dd-issue').value;
   d.expiry=document.getElementById('dd-expiry').value;
   d.owner=document.getElementById('dd-owner').value;
+  d.agentId=document.getElementById('dd-agentId').value;
   d.notes=document.getElementById('dd-notes').value;
   closeModal();
   showPage('documents');
@@ -1063,6 +1076,223 @@ async function initApp(){
     else{showPage('dashboard');showOnboarding();}
   }
 }
+
+
+// ── AGENT API ──
+async function apiAddAgent(agent){
+  const co=await apiFetch('/companies/'+S._companyId+'/agents',{method:'POST',body:JSON.stringify(agent)});
+  return co;
+}
+async function apiUpdateAgent(agentId,updates){
+  return await apiFetch('/companies/'+S._companyId+'/agents/'+agentId,{method:'PATCH',body:JSON.stringify(updates)});
+}
+async function apiDeleteAgent(agentId){
+  return await apiFetch('/companies/'+S._companyId+'/agents/'+agentId,{method:'DELETE'});
+}
+
+// ── REMINDERS LOGIC ──
+const REMINDER_DAYS=[90,60,30,7];
+function getReminders(){
+  const reminders=[];
+  const today=new Date();
+  S.documents.forEach(doc=>{
+    if(!doc.expiry&&doc.status!=='missing')return;
+    // Expiry-based reminders
+    if(doc.expiry){
+      const days=Math.ceil((new Date(doc.expiry)-today)/86400000);
+      if(days<=0){
+        reminders.push({docId:doc.id,docName:doc.name,type:'expired',days,label:'Expired',urgency:0,agentId:doc.agentId||''});
+      } else {
+        for(const threshold of REMINDER_DAYS){
+          if(days<=threshold){
+            reminders.push({docId:doc.id,docName:doc.name,type:'expiring',days,label:`Due in ${days} day${days===1?'':'s'}`,urgency:threshold===7?1:threshold===30?2:threshold===60?3:4,agentId:doc.agentId||''});
+            break;
+          }
+        }
+      }
+    }
+    // Missing required doc reminder
+    if(doc.status==='missing'&&doc.req){
+      reminders.push({docId:doc.id,docName:doc.name,type:'missing',days:null,label:'Missing — action needed',urgency:1,agentId:doc.agentId||''});
+    }
+  });
+  return reminders.sort((a,b)=>a.urgency-b.urgency);
+}
+
+function urgencyColor(u){return u<=1?'var(--red)':u<=2?'var(--gold)':'var(--blue)';}
+function urgencyBg(u){return u<=1?'var(--red-light)':u<=2?'var(--amber-light)':'var(--blue-light)';}
+function urgencyBorder(u){return u<=1?'var(--red)':u<=2?'var(--gold)':'var(--blue)';}
+function urgencyLabel(u){return u<=1?'🔴 Critical':u<=2?'⚠️ Soon':'ℹ️ Upcoming';}
+
+// ── RENDER REMINDERS ──
+function renderReminders(){
+  const reminders=getReminders();
+  if(!reminders.length)return`<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">No reminders right now</div><div class="empty-sub">All documents are current. Check back closer to renewal dates.</div></div>`;
+
+  // Group by urgency band
+  const groups={critical:[],soon:[],upcoming:[]};
+  reminders.forEach(r=>{
+    if(r.urgency<=1)groups.critical.push(r);
+    else if(r.urgency<=2)groups.soon.push(r);
+    else groups.upcoming.push(r);
+  });
+
+  const renderGroup=(label,items)=>{
+    if(!items.length)return'';
+    return`<div class="alert-section">
+      <div class="alert-section-title">${label} (${items.length})</div>
+      ${items.map(r=>{
+        const agent=r.agentId?S.agents.find(a=>a.id===r.agentId):null;
+        const doc=S.documents.find(d=>d.id===r.docId);
+        const color=urgencyColor(r.urgency),bg=urgencyBg(r.urgency),border=urgencyBorder(r.urgency);
+        return`<div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${border};border-radius:var(--radius);padding:14px 16px;margin-bottom:8px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:600;margin-bottom:3px">${r.docName}</div>
+              <div style="font-size:12px;color:${color};font-weight:600;margin-bottom:6px">${r.label}${doc&&doc.expiry?' · Expires '+fmt(doc.expiry):''}</div>
+              ${agent?`
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--paper);border-radius:var(--radius-sm);border:1px solid var(--border);flex-wrap:wrap">
+                <div style="flex:1;min-width:120px">
+                  <div style="font-size:12px;font-weight:600">${agent.name}</div>
+                  <div style="font-size:11px;color:var(--ink3)">${agent.role||''}${agent.agency?' · '+agent.agency:''}</div>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  ${agent.phone?`<a href="tel:${agent.phone}" style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:5px;font-size:11px;font-weight:600;color:#1a472a;text-decoration:none">📞 Call</a>`:''}
+                  ${agent.whatsapp?`<a href="https://wa.me/${agent.whatsapp.replace(/\D/g,'')}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:#e1f5e1;border:1px solid #81c784;border-radius:5px;font-size:11px;font-weight:600;color:#1a472a;text-decoration:none">💬 WhatsApp</a>`:''}
+                  ${agent.email?`<a href="mailto:${agent.email}?subject=Renewal%20Reminder%3A%20${encodeURIComponent(r.docName)}&body=Hi%20${encodeURIComponent(agent.name)}%2C%0A%0AThis%20is%20a%20reminder%20that%20${encodeURIComponent(r.docName)}%20${r.type==='expired'?'has%20expired':'is%20due%20for%20renewal%20'+encodeURIComponent(r.label)}.%0A%0AKindly%20assist%20with%20the%20renewal%20process.%0A%0AThank%20you." style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:#e3f2fd;border:1px solid #90caf9;border-radius:5px;font-size:11px;font-weight:600;color:#1a4a8a;text-decoration:none">✉️ Email</a>`:''}
+                </div>
+              </div>`:`<div style="font-size:12px;color:var(--ink3);font-style:italic">No agent assigned — <button onclick="openEditDoc('${r.docId}')" style="background:none;border:none;cursor:pointer;color:var(--accent);font-size:12px;font-weight:600;padding:0;font-family:var(--font-b)">assign one →</button></div>`}
+            </div>
+            <button class="btn btn-sm" onclick="openEditDoc('${r.docId}')">Update</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  };
+
+  return`
+  <div style="margin-bottom:16px;padding:12px 16px;background:var(--surface2);border-radius:var(--radius);font-size:13px;color:var(--ink3)">
+    Reminders are based on expiry dates you've entered. Assign agents to documents to see contact actions here.
+  </div>
+  ${renderGroup('🔴 Critical — Expired or Missing',groups.critical)}
+  ${renderGroup('⚠️ Due Within 30 Days',groups.soon)}
+  ${renderGroup('ℹ️ Due Within 90 Days',groups.upcoming)}`;
+}
+
+// ── RENDER AGENTS ──
+function renderAgents(){
+  if(!S.agents.length)return`<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">No agents yet</div><div class="empty-sub">Add the agents, consultants and ministry contacts who handle your compliance renewals.</div><button class="btn btn-primary" onclick="openAddAgent()">+ Add Agent</button></div>`;
+  return`<div style="display:grid;gap:12px;max-width:900px">
+    ${S.agents.map(a=>`
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
+      <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 20px">
+        <div style="width:42px;height:42px;background:var(--surface2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">👤</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+            <span style="font-family:var(--font-d);font-size:15px;font-weight:700">${a.name}</span>
+            ${a.role?`<span style="font-size:11px;background:var(--surface2);padding:2px 8px;border-radius:4px;color:var(--ink3)">${a.role}</span>`:''}
+          </div>
+          ${a.agency?`<div style="font-size:12px;color:var(--ink3);margin-bottom:8px">🏛 ${a.agency}</div>`:''}
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${a.phone?`<a href="tel:${a.phone}" style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:5px;font-size:11px;font-weight:600;color:#1a472a;text-decoration:none">📞 ${a.phone}</a>`:''}
+            ${a.whatsapp?`<a href="https://wa.me/${a.whatsapp.replace(/\D/g,'')}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:#e1f5e1;border:1px solid #81c784;border-radius:5px;font-size:11px;font-weight:600;color:#1a472a;text-decoration:none">💬 ${a.whatsapp}</a>`:''}
+            ${a.email?`<a href="mailto:${a.email}" style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;background:#e3f2fd;border:1px solid #90caf9;border-radius:5px;font-size:11px;font-weight:600;color:#1a4a8a;text-decoration:none">✉️ ${a.email}</a>`:''}
+          </div>
+          ${a.notes?`<div style="margin-top:8px;font-size:12px;color:var(--ink3);font-style:italic">${a.notes}</div>`:''}
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0">
+          <button class="btn btn-sm" onclick="openEditAgent('${a.id}')">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteAgent('${a.id}')">✕</button>
+        </div>
+      </div>
+      <div style="padding:10px 20px;background:var(--paper);border-top:1px solid var(--border);font-size:12px;color:var(--ink3)">
+        Handles: ${S.documents.filter(d=>d.agentId===a.id).map(d=>`<span style="background:var(--surface);border:1px solid var(--border);padding:2px 7px;border-radius:4px;margin:2px;display:inline-block">${d.name}</span>`).join('')||'<em>No documents assigned yet</em>'}
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ── AGENT MODALS ──
+function agentFormHTML(a={}){
+  return`
+    <div class="form-grid-2">
+      <div class="form-row"><label>Full Name *</label><input id="ag-name" value="${a.name||''}" placeholder="e.g. Musa Aliyu"></div>
+      <div class="form-row"><label>Role / Title</label><input id="ag-role" value="${a.role||''}" placeholder="e.g. CAC Agent, Tax Consultant"></div>
+    </div>
+    <div class="form-row"><label>Agency / Ministry</label><input id="ag-agency" value="${a.agency||''}" placeholder="e.g. CAC Abuja, FIRS Lagos"></div>
+    <div class="form-section-label">Contact Details</div>
+    <div class="form-grid-2">
+      <div class="form-row"><label>Phone Number</label><input id="ag-phone" value="${a.phone||''}" placeholder="+234 800 000 0000" type="tel"></div>
+      <div class="form-row"><label>WhatsApp Number</label><input id="ag-whatsapp" value="${a.whatsapp||''}" placeholder="+234 800 000 0000" type="tel"></div>
+    </div>
+    <div class="form-row"><label>Email Address</label><input id="ag-email" value="${a.email||''}" placeholder="agent@example.com" type="email"></div>
+    <div class="form-row"><label>Notes</label><textarea id="ag-notes" placeholder="e.g. Usually available Mon–Fri 9am–4pm">${a.notes||''}</textarea></div>`;
+}
+
+function getAgentFormData(){
+  return{name:document.getElementById('ag-name').value.trim(),role:document.getElementById('ag-role').value,agency:document.getElementById('ag-agency').value,phone:document.getElementById('ag-phone').value,whatsapp:document.getElementById('ag-whatsapp').value,email:document.getElementById('ag-email').value,notes:document.getElementById('ag-notes').value};
+}
+
+function openAddAgent(){
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Add Agent / Contact</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">${agentFormHTML()}</div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="addAgent()">Add Agent</button></div>
+  </div></div>`);
+}
+
+async function addAgent(){
+  const data=getAgentFormData();
+  if(!data.name){alert('Please enter the agent name');return;}
+  closeModal();
+  try{
+    const saved=await apiAddAgent(data);
+    S.agents.push({id:saved._id,name:saved.name,role:saved.role||'',agency:saved.agency||'',phone:saved.phone||'',email:saved.email||'',whatsapp:saved.whatsapp||'',notes:saved.notes||''});
+  }catch(e){
+    S.agents.push({id:'local-'+Date.now(),...data});
+  }
+  showPage('agents');
+}
+
+function openEditAgent(id){
+  const a=S.agents.find(x=>x.id===id);
+  if(!a)return;
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Edit Agent</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">${agentFormHTML(a)}</div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveAgent('${id}')">Save Changes</button></div>
+  </div></div>`);
+}
+
+async function saveAgent(id){
+  const data=getAgentFormData();
+  if(!data.name){alert('Please enter the agent name');return;}
+  const a=S.agents.find(x=>x.id===id);
+  Object.assign(a,data);
+  closeModal();
+  showPage('agents');
+  if(id.length===24)apiUpdateAgent(id,data).catch(console.error);
+}
+
+async function deleteAgent(id){
+  if(!confirm('Remove this agent?'))return;
+  // Clear agentId from any linked docs
+  S.documents.forEach(d=>{if(d.agentId===id){d.agentId='';apiSaveDoc(d.id,{agentId:''}).catch(console.error);}});
+  S.agents=S.agents.filter(a=>a.id!==id);
+  showPage('agents');
+  if(id.length===24)apiDeleteAgent(id).catch(console.error);
+}
+
+// ── PATCH updateSidebar to show reminders badge ──
+const _origUpdateSidebar=updateSidebar;
+updateSidebar=function(){
+  _origUpdateSidebar();
+  const count=getReminders().length;
+  const rb=document.getElementById('reminders-badge');
+  if(rb){rb.textContent=count;rb.style.display=count?'':'none';}
+};
 
 // ── BOOT ──
 if(getToken()){initApp();}else{showAuthScreen('login');}
