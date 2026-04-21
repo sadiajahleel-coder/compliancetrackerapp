@@ -6,6 +6,7 @@
 <title>ComplianceIQ — SME Document Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://js.paystack.co/v1/inline.js" defer></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -389,6 +390,7 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
         <span class="compliance-pct" id="mini-pct">—</span>
       </div>
       <button class="logout-btn" onclick="logout()">← Sign Out</button>
+      <button id="sidebar-signin-btn" class="logout-btn" onclick="showAuthScreen('login')" style="display:none;margin-top:5px;background:rgba(26,71,42,.4);color:rgba(255,255,255,.7);border-color:rgba(26,71,42,.6)">→ Sign In</button>
     </div>
   </aside>
 
@@ -397,6 +399,7 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
       <button class="hamburger" onclick="openSidebar()">☰</button>
       <h1 class="topbar-title" id="page-title">Dashboard</h1>
       <div class="topbar-actions" id="topbar-actions"></div>
+      <button onclick="showAuthScreen('login')" id="topbar-signin-btn" style="display:none;padding:6px 13px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-family:var(--font-b);font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0">Sign In</button>
     </header>
     <div class="content" id="page-content"></div>
   </main>
@@ -438,9 +441,9 @@ const S = {
 };
 
 const TIERS = {
-  starter:    { name:'Starter',    companies:1,  seats:1,  label:'Free' },
-  pro:        { name:'Pro',        companies:5,  seats:5,  label:'₦9,900/mo' },
-  business:   { name:'Business',   companies:20, seats:20, label:'₦24,900/mo' },
+  starter:    { name:'Starter',    companies:1,  seats:1,  label:'Free',          monthlyPrice:0,       yearlyPrice:0 },
+  pro:        { name:'Pro',        companies:3,  seats:4,  label:'₦100,000/mo',   monthlyPrice:100000,  yearlyPrice:960000,  yearlyLabel:'₦960,000/yr' },
+  business:   { name:'Business',   companies:8,  seats:10, label:'₦250,000/mo',   monthlyPrice:250000,  yearlyPrice:2400000, yearlyLabel:'₦2,400,000/yr' },
   enterprise: { name:'Enterprise', companies:999,seats:999,label:'Custom' },
 };
 
@@ -702,31 +705,51 @@ function renderPage(page, el) {
 let pushEnabled = false;
 
 async function registerPush() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-  try {
-    // Register inline service worker for notifications
-    const swCode = `
-      self.addEventListener('push', e => {
-        const d = e.data ? e.data.json() : { title:'ComplianceIQ', body:'You have a compliance alert.' };
-        e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: '/favicon.ico', badge: '/favicon.ico', tag: 'complianceiq' }));
-      });
-      self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.openWindow('/')); });
-    `;
-    const swBlob = new Blob([swCode], { type:'application/javascript' });
-    const swUrl = URL.createObjectURL(swBlob);
-    const reg = await navigator.serviceWorker.register(swUrl, { scope:'/' });
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') return false;
-    // Simulate subscription (VAPID needed for real push — store intent)
-    pushEnabled = true;
-    localStorage.setItem('ciq_push', '1');
-    await apiFetch('/push/subscribe', { method:'POST', body:JSON.stringify({ subscription: { endpoint:'browser', keys:{} } }) });
-    scheduleLocalReminders();
-    return true;
-  } catch(e) {
-    console.warn('Push registration failed', e);
+  if (!('Notification' in window)) return false;
+  if (Notification.permission === 'denied') {
+    openNotifInstructions();
     return false;
   }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return false;
+  pushEnabled = true;
+  localStorage.setItem('ciq_push', '1');
+  // Try SW registration (may fail on some browsers/hosts — gracefully ignored)
+  if ('serviceWorker' in navigator) {
+    try {
+      const swCode = `self.addEventListener('push',e=>{const d=e.data?e.data.json():{title:'ComplianceIQ',body:'You have a compliance alert.'};e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:'/favicon.ico',tag:'ciq'}));});self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.openWindow('/'));});`;
+      const blob = new Blob([swCode],{type:'application/javascript'});
+      const swUrl = URL.createObjectURL(blob);
+      await navigator.serviceWorker.register(swUrl,{scope:'./'});
+    } catch(e){ console.warn('SW registration skipped',e); }
+  }
+  try { await apiFetch('/push/subscribe',{method:'POST',body:JSON.stringify({subscription:{endpoint:'browser',keys:{}}})}); } catch(e){}
+  scheduleLocalReminders();
+  return true;
+}
+
+function openNotifInstructions() {
+  const ua = navigator.userAgent;
+  const isMobile = /Android|iPhone|iPad/i.test(ua);
+  const isChrome = /Chrome/i.test(ua) && !/Edge/i.test(ua);
+  const isSafari = /Safari/i.test(ua) && !/Chrome/i.test(ua);
+  const isFF = /Firefox/i.test(ua);
+  let steps = '';
+  if (isMobile && isChrome) steps = '<b>Chrome (Android):</b> Tap ⋮ menu → Settings → Site settings → Notifications → find this site → Allow';
+  else if (isMobile && isSafari) steps = '<b>Safari (iPhone/iPad):</b> Go to Settings app → Safari → Advanced → Website Data → find this site, then Settings → [site] → Notifications → Allow';
+  else if (isSafari) steps = '<b>Safari (Mac):</b> Safari → Settings → Websites → Notifications → find this site → Allow';
+  else if (isFF) steps = '<b>Firefox:</b> Click the 🔒 icon in the address bar → clear blocked notifications → refresh the page and click Enable again';
+  else steps = '<b>Chrome / Edge:</b> Click the 🔒 icon in the address bar → Site settings → Notifications → Allow, then reload';
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title">🔔 Allow Notifications</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--ink3);margin-bottom:14px">Notifications are blocked for this site. Follow these steps to enable them:</p>
+      <div style="background:var(--surface2);border-radius:var(--radius);padding:14px 16px;font-size:13px;line-height:1.7">${steps}</div>
+      <p style="font-size:12px;color:var(--ink3);margin-top:12px">After enabling, click <b>Enable Push Notifications</b> again.</p>
+    </div>
+    <div class="modal-footer"><button class="btn btn-accent" onclick="closeModal()">Got it</button></div>
+  </div></div>`);
 }
 
 function scheduleLocalReminders() {
@@ -770,13 +793,25 @@ function pushBannerHTML() {
 }
 
 async function enablePush() {
+  if (!('Notification' in window)) {
+    const banner = document.getElementById('push-banner');
+    if (banner) banner.remove();
+    showToast('Notifications are not supported in this browser.', true);
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    const banner = document.getElementById('push-banner');
+    if (banner) banner.remove();
+    openNotifInstructions();
+    return;
+  }
   const ok = await registerPush();
   const banner = document.getElementById('push-banner');
   if (banner) banner.remove();
   if (ok) {
     showToast('✓ Notifications enabled! You\'ll be alerted before documents expire.');
   } else {
-    showToast('Could not enable notifications. Check browser permissions.', true);
+    showToast('Notifications not enabled. Please allow notifications when prompted.', true);
   }
 }
 
@@ -1127,15 +1162,32 @@ function renderWorkspace() {
 
     <!-- Tier cards -->
     <div style="margin-bottom:18px">
-      <div style="font-family:var(--font-d);font-size:14px;font-weight:700;margin-bottom:12px">Plans</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
-        ${Object.entries(TIERS).map(([k,t])=>{const active=k===(S.org.tier||'starter');return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:14px;${active?'box-shadow:0 0 0 3px var(--accent-light)':''}">
-          <div class="tier-badge ${k}" style="margin-bottom:8px">${t.name}</div>
-          <div style="font-size:12px;color:var(--ink3);margin-bottom:6px">${t.label}</div>
-          <div style="font-size:11px;color:var(--ink2)">Up to ${t.companies} ${t.companies===999?'unlimited':''} compan${t.companies===1?'y':'ies'}</div>
-          <div style="font-size:11px;color:var(--ink2)">${t.seats} seat${t.seats===1?'':'s'}</div>
-          ${!active?`<button class="btn btn-sm btn-accent" style="margin-top:8px;width:100%" onclick="openUpgradeModal('${k}')">Upgrade</button>`:`<div style="font-size:11px;font-weight:600;color:var(--accent);margin-top:8px">✓ Current plan</div>`}
-        </div>`}).join('')}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+        <div style="font-family:var(--font-d);font-size:14px;font-weight:700">Plans</div>
+        <div style="display:flex;align-items:center;gap:0;background:var(--surface2);border-radius:7px;padding:3px;border:1px solid var(--border)">
+          <button id="billing-monthly-btn" onclick="setBilling('monthly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)">Monthly</button>
+          <button id="billing-yearly-btn" onclick="setBilling('yearly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:transparent;color:var(--ink3)">Yearly <span style="font-size:10px;background:#d4edda;color:#1a472a;padding:1px 5px;border-radius:8px;font-weight:700">−20%</span></button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+        ${Object.entries(TIERS).map(([k,t])=>{
+          const active=k===(S.org.tier||'starter');
+          const isEnterprise = k==='enterprise';
+          const isStarter = k==='starter';
+          return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light)':''}position:relative;${k==='business'?'border-color:var(--gold);':''}">
+            ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px">POPULAR</div>`:''}
+            <div class="tier-badge ${k}" style="margin-bottom:8px">${t.name}</div>
+            <div id="price-display-${k}" style="font-family:var(--font-d);font-size:${isEnterprise||isStarter?'18px':'22px'};font-weight:800;color:var(--ink);margin-bottom:2px;line-height:1.2">
+              ${isStarter?'Free':isEnterprise?'Custom':t.label}
+            </div>
+            ${!isStarter&&!isEnterprise?`<div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:8px">billed monthly</div>`:`<div style="height:18px;margin-bottom:8px"></div>`}
+            <div style="font-size:11px;color:var(--ink2);margin-bottom:3px">🏢 Up to ${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</div>
+            <div style="font-size:11px;color:var(--ink2);margin-bottom:10px">👥 ${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</div>
+            ${active?`<div style="font-size:11px;font-weight:600;color:var(--accent);margin-top:8px;display:flex;align-items:center;gap:4px">✓ Current plan</div>`
+              :isEnterprise?`<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan%20for%20ComplianceIQ." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);margin-top:4px;text-decoration:none">✉️ Mail Us</a>`
+              :`<button class="btn btn-sm btn-accent" style="margin-top:4px;width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`}
+          </div>`;
+        }).join('')}
       </div>
     </div>
 
@@ -1241,18 +1293,104 @@ async function removeSeat(email) {
   showPage('workspace');
 }
 
+let _billingCycle = 'monthly';
+function setBilling(cycle) {
+  _billingCycle = cycle;
+  const mb = document.getElementById('billing-monthly-btn');
+  const yb = document.getElementById('billing-yearly-btn');
+  if (mb && yb) {
+    mb.style.background = cycle==='monthly'?'#fff':'transparent';
+    mb.style.color = cycle==='monthly'?'var(--ink)':'var(--ink3)';
+    mb.style.boxShadow = cycle==='monthly'?'0 1px 3px rgba(0,0,0,.08)':'none';
+    yb.style.background = cycle==='yearly'?'#fff':'transparent';
+    yb.style.color = cycle==='yearly'?'var(--ink)':'var(--ink3)';
+    yb.style.boxShadow = cycle==='yearly'?'0 1px 3px rgba(0,0,0,.08)':'none';
+  }
+  // Update price displays
+  Object.entries(TIERS).forEach(([k,t]) => {
+    const pd = document.getElementById('price-display-'+k);
+    const ps = document.getElementById('price-sub-'+k);
+    if (!pd || !t.monthlyPrice) return;
+    if (cycle==='yearly' && t.yearlyLabel) {
+      pd.textContent = t.yearlyLabel;
+      if (ps) ps.textContent = 'billed yearly (save 20%)';
+    } else {
+      pd.textContent = t.label;
+      if (ps) ps.textContent = 'billed monthly';
+    }
+  });
+}
+
 function openUpgradeModal(targetTier) {
   const t = targetTier ? TIERS[targetTier] : null;
+  if (!t) return;
+  const isEnterprise = targetTier === 'enterprise';
+  if (isEnterprise) {
+    openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header"><span class="modal-title">Enterprise Plan</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body" style="text-align:center;padding:28px 24px">
+        <div style="font-size:48px;margin-bottom:14px">🏢</div>
+        <div style="font-family:var(--font-d);font-size:18px;font-weight:700;margin-bottom:8px">Let's talk Enterprise</div>
+        <p style="font-size:13px;color:var(--ink3);margin-bottom:22px">Unlimited companies, unlimited seats, and custom onboarding. Get in touch and we'll set you up.</p>
+        <a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry%20%E2%80%94%20ComplianceIQ&body=Hi%2C%0A%0AI%27m%20interested%20in%20the%20Enterprise%20plan.%20Here%20are%20my%20details%3A%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent((JSON.parse(localStorage.getItem('ciq_user')||'{}').email)||'')}%0A%0APlease%20reach%20out%20to%20discuss.%0A%0AThank%20you." class="btn btn-accent" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">✉️ Mail Us at compliancetracker@gmail.com</a>
+      </div>
+    </div></div>`);
+    return;
+  }
+  const cycle = _billingCycle;
+  const isYearly = cycle === 'yearly';
+  const amount = isYearly ? t.yearlyPrice : t.monthlyPrice;
+  const label = isYearly ? t.yearlyLabel : t.label;
+  const userEmail = JSON.parse(localStorage.getItem('ciq_user')||'{}').email || '';
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-    <div class="modal-header"><span class="modal-title">${t?'Upgrade to '+t.name:'Upgrade Plan'}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
-    <div class="modal-body" style="text-align:center;padding:30px 24px">
-      <div style="font-size:48px;margin-bottom:14px">🚀</div>
-      <div style="font-family:var(--font-d);font-size:18px;font-weight:700;margin-bottom:8px">Upgrade your workspace</div>
-      <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Contact our team to upgrade to ${t?t.name:'a higher'} plan and unlock more companies and seats.</p>
-      <a href="mailto:hello@complianceiq.ng?subject=Upgrade%20Request%3A%20${t?t.name:''}&body=Hi%2C%20I'd%20like%20to%20upgrade%20my%20workspace%20to%20the%20${t?t.name:''} plan." class="btn btn-accent" style="display:inline-block">Contact Sales →</a>
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><span class="modal-title">Upgrade to ${t.name}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" style="text-align:center;padding:28px 24px">
+      <div class="tier-badge ${targetTier}" style="margin-bottom:12px;display:inline-flex">${t.name}</div>
+      <div style="font-family:var(--font-d);font-size:28px;font-weight:800;margin-bottom:4px">${label}</div>
+      <div style="font-size:12px;color:var(--ink3);margin-bottom:18px">Billed ${isYearly?'yearly (20% off)':'monthly'}${isYearly?'':' — or <a href="#" onclick="setBilling(\'yearly\');closeModal();openUpgradeModal(\''+targetTier+'\');return false;" style="color:var(--accent)">switch to yearly & save</a>'}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;text-align:left">
+        <div style="background:var(--paper);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px"><div style="font-weight:600;margin-bottom:1px">🏢 Companies</div><div style="color:var(--ink3)">Up to ${t.companies}</div></div>
+        <div style="background:var(--paper);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px"><div style="font-weight:600;margin-bottom:1px">👥 Seats</div><div style="color:var(--ink3)">Up to ${t.seats}</div></div>
+      </div>
+      <button onclick="launchPaystack('${targetTier}',${amount},'${userEmail}')" class="btn btn-accent" style="width:100%;padding:12px;font-size:14px;font-weight:700">Pay with Paystack 🔒</button>
+      <div style="font-size:11px;color:var(--ink3);margin-top:10px">Secured by Paystack · Cancel anytime</div>
     </div>
   </div></div>`);
+}
+
+function launchPaystack(tierKey, amount, email) {
+  const t = TIERS[tierKey];
+  if (!email) {
+    email = prompt('Enter your email for payment confirmation:') || '';
+    if (!email) return;
+  }
+  // Use Paystack inline if loaded, otherwise redirect to payment link
+  if (window.PaystackPop) {
+    const handler = window.PaystackPop.setup({
+      key: 'pk_live_REPLACE_WITH_YOUR_PAYSTACK_PUBLIC_KEY',
+      email: email,
+      amount: amount * 100, // kobo
+      currency: 'NGN',
+      ref: 'CIQ-'+tierKey.toUpperCase()+'-'+Date.now(),
+      metadata: { tier: tierKey, orgId: S._orgId, cycle: _billingCycle },
+      callback: function(response) {
+        closeModal();
+        showToast('✓ Payment successful! Your plan is being upgraded. Ref: '+response.reference);
+        apiFetch('/org', { method:'PATCH', body:JSON.stringify({ tier: tierKey }) }).then(()=>{ S.org.tier=tierKey; showPage('workspace'); }).catch(()=>{});
+      },
+      onClose: function() { showToast('Payment window closed.', true); }
+    });
+    handler.openIframe();
+  } else {
+    // Fallback: open Paystack payment link
+    const urls = { pro: 'https://paystack.com/pay/complianceiq-pro', business: 'https://paystack.com/pay/complianceiq-business' };
+    const url = urls[tierKey] || 'https://paystack.com/pay/complianceiq';
+    window.open(url + '?email=' + encodeURIComponent(email), '_blank');
+    closeModal();
+    showToast('Complete your payment in the new tab.');
+  }
 }
 
 async function disablePush() {
@@ -1639,38 +1777,46 @@ async function deleteAgent(id) {
 // AUTH
 // ══════════════════════════════════════════════
 function showAuthScreen(mode='login') {
-  document.body.innerHTML=`
-  <div style="min-height:100vh;background:#0e0e0c;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;padding:16px">
-    <div style="width:100%;max-width:420px;padding:40px 32px;background:#1a1a18;border:1px solid #2a2a28;border-radius:16px">
-      <div style="text-align:center;margin-bottom:28px">
-        <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:10px">
-          <div id="auth-logo-preview" style="width:36px;height:36px;background:#1a472a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden">📋</div>
-          <span style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff">ComplianceIQ</span>
-        </div>
-        <p style="color:rgba(255,255,255,.35);font-size:13px">${mode==='login'?'Sign in to your workspace':'Create your workspace'}</p>
+  // Render auth as a full-screen overlay so mobile users don't need a new tab
+  const existing = document.getElementById('auth-overlay');
+  if (existing) existing.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'auth-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:#0e0e0c;display:flex;align-items:center;justify-content:center;font-family:\'DM Sans\',sans-serif;padding:16px;z-index:9999;overflow-y:auto';
+  overlay.innerHTML = `
+  <div style="width:100%;max-width:420px;padding:40px 32px;background:#1a1a18;border:1px solid #2a2a28;border-radius:16px;margin:auto">
+    <div style="text-align:center;margin-bottom:28px">
+      <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:10px">
+        <div id="auth-logo-preview" style="width:36px;height:36px;background:#1a472a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden">📋</div>
+        <span style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff">ComplianceIQ</span>
       </div>
-      <div style="display:flex;gap:0;margin-bottom:22px;background:rgba(255,255,255,.05);border-radius:7px;padding:3px">
-        <button onclick="showAuthScreen('login')" style="flex:1;padding:8px;border:none;border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;background:${mode==='login'?'#fff':'transparent'};color:${mode==='login'?'#0e0e0c':'rgba(255,255,255,.45)'}">Sign In</button>
-        <button onclick="showAuthScreen('signup')" style="flex:1;padding:8px;border:none;border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;background:${mode==='signup'?'#fff':'transparent'};color:${mode==='signup'?'#0e0e0c':'rgba(255,255,255,.45)'}">Sign Up</button>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:11px">
-        ${mode==='signup'?`
-        <input id="auth-name" placeholder="Full Name" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
-        <input id="auth-orgname" placeholder="Workspace / Organisation Name" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
-        <div style="position:relative">
-          <div onclick="document.getElementById('auth-logo-file').click()" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.2);border-radius:8px;color:rgba(255,255,255,.4);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px" id="logo-upload-btn">
-            <span>🖼</span> Upload workspace logo (optional)
-          </div>
-          <input type="file" id="auth-logo-file" accept="image/*" style="display:none" onchange="previewAuthLogo(this)">
-        </div>`:''
-        }
-        <input id="auth-email" type="email" placeholder="Email address" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
-        <input id="auth-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doAuth('${mode}')" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
-        <div id="auth-error" style="color:#e74c3c;font-size:13px;display:none"></div>
-        <button onclick="doAuth('${mode}')" id="auth-btn" style="padding:11px;background:#1a472a;color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:3px">${mode==='login'?'Sign In →':'Create Workspace →'}</button>
-      </div>
+      <p style="color:rgba(255,255,255,.35);font-size:13px">${mode==='login'?'Sign in to your workspace':'Create your workspace'}</p>
     </div>
+    <div style="display:flex;gap:0;margin-bottom:22px;background:rgba(255,255,255,.05);border-radius:7px;padding:3px">
+      <button onclick="showAuthScreen('login')" style="flex:1;padding:8px;border:none;border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;background:${mode==='login'?'#fff':'transparent'};color:${mode==='login'?'#0e0e0c':'rgba(255,255,255,.45)'}">Sign In</button>
+      <button onclick="showAuthScreen('signup')" style="flex:1;padding:8px;border:none;border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;background:${mode==='signup'?'#fff':'transparent'};color:${mode==='signup'?'#0e0e0c':'rgba(255,255,255,.45)'}">Sign Up</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:11px">
+      ${mode==='signup'?`
+      <input id="auth-name" placeholder="Full Name" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
+      <input id="auth-orgname" placeholder="Workspace / Organisation Name" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
+      <div style="position:relative">
+        <div onclick="document.getElementById('auth-logo-file').click()" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px dashed rgba(255,255,255,.2);border-radius:8px;color:rgba(255,255,255,.4);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px" id="logo-upload-btn">
+          <span>🖼</span> Upload workspace logo (optional)
+        </div>
+        <input type="file" id="auth-logo-file" accept="image/*" style="display:none" onchange="previewAuthLogo(this)">
+      </div>`:''}
+      <input id="auth-email" type="email" placeholder="Email address" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
+      <input id="auth-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doAuth('${mode}')" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
+      <div id="auth-error" style="color:#e74c3c;font-size:13px;display:none"></div>
+      <button onclick="doAuth('${mode}')" id="auth-btn" style="padding:11px;background:#1a472a;color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:3px">${mode==='login'?'Sign In →':'Create Workspace →'}</button>
+    </div>
+    ${getToken()?`<div style="text-align:center;margin-top:16px"><button onclick="document.getElementById('auth-overlay').remove()" style="background:none;border:none;color:rgba(255,255,255,.35);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">✕ Cancel / Go back</button></div>`:''}
   </div>`;
+  document.body.appendChild(overlay);
+  // Show sign-in button in topbar when overlay is closed
+  const topbarBtn = document.getElementById('topbar-signin-btn');
+  if (topbarBtn && !getToken()) topbarBtn.style.display = 'flex';
 }
 
 let _authLogoData = '';
@@ -1708,7 +1854,11 @@ async function doAuth(mode) {
     setToken(data.token);
     localStorage.setItem('ciq_user', JSON.stringify(data.user));
     if (data.org) localStorage.setItem('ciq_org', JSON.stringify(data.org));
-    location.reload();
+    const overlay = document.getElementById('auth-overlay');
+    if (overlay) overlay.remove();
+    const topbarBtn = document.getElementById('topbar-signin-btn');
+    if (topbarBtn) topbarBtn.style.display = 'none';
+    initApp();
   } catch(e) {
     const errEl = document.getElementById('auth-error');
     if (errEl) { errEl.textContent=e.message||'Authentication failed'; errEl.style.display='block'; }
@@ -1804,7 +1954,12 @@ async function completeOnboarding() {
 // ══════════════════════════════════════════════
 // LOGOUT
 // ══════════════════════════════════════════════
-function logout() { clearToken(); showAuthScreen('login'); }
+function logout() { 
+  clearToken(); 
+  const topbarBtn = document.getElementById('topbar-signin-btn');
+  if (topbarBtn) topbarBtn.style.display = 'flex';
+  showAuthScreen('login'); 
+}
 
 // ══════════════════════════════════════════════
 // INIT
@@ -1823,12 +1978,21 @@ async function initApp() {
     checkLocalReminders();
     if (localStorage.getItem('ciq_push')) scheduleLocalReminders();
   } catch(e) {
-    if (e.error==='No token'||e.error==='Invalid token') { clearToken(); showAuthScreen('login'); }
+    if (e.error==='No token'||e.error==='Invalid token') { 
+      clearToken(); 
+      const topbarBtn = document.getElementById('topbar-signin-btn');
+      if (topbarBtn) topbarBtn.style.display = 'flex';
+      showAuthScreen('login'); 
+    }
     else { showPage('dashboard'); showOnboarding(); }
   }
 }
 
-if (getToken()) { initApp(); } else { showAuthScreen('login'); }
+if (getToken()) { initApp(); } else { 
+  const topbarBtn = document.getElementById('topbar-signin-btn');
+  if (topbarBtn) topbarBtn.style.display = 'flex';
+  showAuthScreen('login'); 
+}
 </script>
 </body>
 </html>
