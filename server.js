@@ -1,4 +1,4 @@
-// server.js — ComplianceIQ v2 — Multi-company, Tiers, Shared Views, Push
+// server.js — ComplianceHQ v2 — Multi-company, Tiers, Shared Views, Push
 import express from 'express';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
@@ -24,10 +24,10 @@ mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-
 // TIER CONFIG
 // ══════════════════════════════════════════════
 const TIERS = {
-  starter: { name: 'Starter', price: 0,    companies: 1,  seats: 1,  label: 'Free' },
-  pro:     { name: 'Pro',     price: 9900,  companies: 5,  seats: 5,  label: '₦9,900/mo' },
-  business:{ name: 'Business',price: 24900, companies: 20, seats: 20, label: '₦24,900/mo' },
-  enterprise:{ name: 'Enterprise', price: 0, companies: 999, seats: 999, label: 'Custom' },
+  starter:    { name: 'Starter',    price: 0,      companies: 1,   seats: 1,   label: 'Free' },
+  pro:        { name: 'Pro',        price: 100000,  companies: 3,   seats: 4,   label: '₦100,000/mo' },
+  business:   { name: 'Business',   price: 250000,  companies: 8,   seats: 10,  label: '₦250,000/mo' },
+  enterprise: { name: 'Enterprise', price: 0,       companies: 999, seats: 999, label: 'Custom' },
 };
 
 // ══════════════════════════════════════════════
@@ -571,6 +571,32 @@ app.delete('/push/unsubscribe', authenticate, async (req, res) => {
 // VAPID public key endpoint (for frontend subscription)
 app.get('/push/vapid-public-key', (req, res) => {
   res.json({ key: process.env.VAPID_PUBLIC_KEY || null });
+});
+
+// Internal: send a push to a user (called by scheduled jobs or triggers)
+// To enable real push: npm install web-push, then set VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY + VAPID_EMAIL in .env
+// Generate keys with: npx web-push generate-vapid-keys
+app.post('/push/send', authenticate, async (req, res) => {
+  try {
+    const { title, body, url, urgent } = req.body;
+    const subs = await PushSub.find({ userId: req.userId });
+    if (!subs.length) return res.json({ sent: 0 });
+
+    // Only attempt real push if web-push is configured
+    if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+      try {
+        const webpush = await import('web-push');
+        webpush.default.setVapidDetails(
+          process.env.VAPID_EMAIL || 'mailto:compliancetracker@gmail.com',
+          process.env.VAPID_PUBLIC_KEY,
+          process.env.VAPID_PRIVATE_KEY
+        );
+        const payload = JSON.stringify({ title: title || 'ComplianceHQ', body, url: url || '/', urgent: !!urgent });
+        await Promise.allSettled(subs.map(s => webpush.default.sendNotification(s.subscription, payload)));
+      } catch(e) { console.warn('web-push not available:', e.message); }
+    }
+    res.json({ sent: subs.length });
+  } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
