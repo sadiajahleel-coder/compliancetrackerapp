@@ -48,7 +48,6 @@ const DocumentSchema = new mongoose.Schema({
     url: String, // S3 or local file path
   }],
   notes: String,
-  notes: String,
   agentId: String, // reference to agent in company.agents array
   owner: String,
 });
@@ -80,8 +79,6 @@ const CompanySchema = new mongoose.Schema({
   documents: [DocumentSchema],
   agents: [AgentSchema],
   createdAt: { type: Date, default: Date.now },
-});
-
 });
 
 const OpportunitySchema = new mongoose.Schema({
@@ -242,18 +239,7 @@ app.delete('/companies/:companyId/documents/:docId', authenticate, async (req, r
   } catch (err) { res.status(400).json({ error: err.message }); }
 });
 
-// Delete bid
-app.delete('/opportunities/:id', authenticate, async (req, res) => {
-  try {
-    const opportunity = await Opportunity.findById(req.params.id);
-    if (!opportunity) return res.status(404).json({ error: 'Not found' });
-    const company = await Company.findById(opportunity.companyId);
-    if (!company || company.userId.toString() !== req.userId) return res.status(403).json({ error: 'Unauthorized' });
-    await opportunity.deleteOne();
-    res.json({ deleted: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
-});
-
+// ============= HELPER =============
 // ============= FILE UPLOAD TO DOCUMENT =============
 app.post('/companies/:companyId/documents/:docId/files', authenticate, async (req, res) => {
   try {
@@ -268,36 +254,6 @@ app.post('/companies/:companyId/documents/:docId/files', authenticate, async (re
     doc.status = 'available';
     await company.save();
     res.json(doc);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// ============= ADD DOCUMENT ENDPOINT =============
-app.post('/companies/:companyId/documents', authenticate, async (req, res) => {
-  try {
-    const company = await Company.findById(req.params.companyId);
-    if (!company || company.userId.toString() !== req.userId) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-    company.documents.push(req.body);
-    await company.save();
-    res.json(company);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// ============= DELETE DOCUMENT ENDPOINT =============
-app.delete('/companies/:companyId/documents/:docId', authenticate, async (req, res) => {
-  try {
-    const company = await Company.findById(req.params.companyId);
-    if (!company || company.userId.toString() !== req.userId) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-    company.documents.id(req.params.docId).deleteOne();
-    await company.save();
-    res.json({ deleted: true });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
