@@ -10,6 +10,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <title>ComplianceHQ — SME Document Tracker</title>
+<script src="https://js.paystack.co/v1/inline.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <style>
@@ -568,7 +569,28 @@ const getToken = () => localStorage.getItem('ciq_token');
 const setToken = t => localStorage.setItem('ciq_token', t);
 const clearToken = () => { ['ciq_token','ciq_user','ciq_company','ciq_org'].forEach(k => localStorage.removeItem(k)); };
 
-async function apiFetch(path, opts={}) {
+let _refreshing = false;
+let _refreshQueue = [];
+
+async function refreshToken() {
+  try {
+    const res = await fetch('/auth/refresh', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + getToken() }
+    });
+    const data = await res.json();
+    if (!res.ok || !data.token) throw new Error(data.error || 'Refresh failed');
+    setToken(data.token);
+    return data.token;
+  } catch {
+    // Refresh failed — clear session and force re-login
+    clearToken();
+    location.reload();
+    throw new Error('Session expired');
+  }
+}
+
+async function apiFetch(path, opts={}, _isRetry=false) {
   const res = await fetch(API + path, {
     ...opts,
     headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+getToken(), ...(opts.headers||{}) }
@@ -579,12 +601,29 @@ async function apiFetch(path, opts={}) {
     if (!res.ok) throw { error: `Server error ${res.status} on ${path}. Check server is deployed with latest code.` };
     throw { error: `Unexpected response from server (not JSON). Status: ${res.status}` };
   }
-  if (!res.ok) {
-    // Intercept feature-gate errors and show a helpful upgrade prompt
-    if (data.upgradeRequired) {
-      openUpgradePrompt(data.error, data.feature);
-      throw data; // still throw so callers can catch
+  // Auto-refresh on 401 (expired token) — retry once
+  if (res.status === 401 && !_isRetry) {
+    if (_refreshing) {
+      // Queue up if a refresh is already in flight
+      return new Promise((resolve, reject) => {
+        _refreshQueue.push({ resolve, reject, path, opts });
+      });
     }
+    _refreshing = true;
+    try {
+      await refreshToken();
+      // Drain any queued requests with the new token
+      _refreshQueue.forEach(({ resolve, reject, path: p, opts: o }) =>
+        apiFetch(p, o, true).then(resolve).catch(reject)
+      );
+      _refreshQueue = [];
+      return apiFetch(path, opts, true); // retry original
+    } finally {
+      _refreshing = false;
+    }
+  }
+  if (!res.ok) {
+    if (data.upgradeRequired) { openUpgradePrompt(data.error, data.feature); throw data; }
     throw data;
   }
   return data;
@@ -707,9 +746,9 @@ async function loadOrgData() {
   S.org = {
     name: org.name||'', tier: org.tier||'starter', logoUrl: org.logoUrl||'',
     seats: org.seats||[], tierConfig: org.tierConfig,
-    features: org.features || [],  // server-authoritative feature list
+    features: org.features || [],
+    subscription: org.subscription || { status:'', code:'', nextPayment:null },
   };
-  // Sync role from server (most up-to-date source)
   if (org.userRole) {
     S._userRole = org.userRole;
     try {
@@ -1504,6 +1543,12 @@ function renderWorkspace() {
   return`
   <div style="max-width:820px">
     ${pushBannerHTML()}
+    ${(()=>{
+      const sub = S.org.subscription || {};
+      if (sub.status === 'attention') return `<div style="background:var(--red-light);border:1px solid var(--red-border);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:13px"><span style="font-size:18px;flex-shrink:0">⚠</span><div><strong style="color:var(--red)">Payment failed on your last billing cycle.</strong> Please update your payment method on Paystack to avoid losing access. <a href="https://paystack.com" target="_blank" style="color:var(--red);font-weight:600">Manage on Paystack →</a></div></div>`;
+      if (sub.status === 'cancelled') return `<div style="background:var(--amber-light);border:1px solid var(--amber-border);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:13px;color:var(--amber)"><strong>Your subscription has been cancelled.</strong> You've been moved to the Starter plan. Upgrade anytime to restore access.</div>`;
+      return '';
+    })()}
     <!-- Org Info -->
     <div style="background:var(--ink);border-radius:var(--radius-lg);padding:24px;margin-bottom:18px;position:relative;overflow:hidden">
       <div style="position:absolute;top:-20px;right:-20px;width:120px;height:120px;background:radial-gradient(circle,rgba(26,71,42,.5),transparent 70%);pointer-events:none"></div>
@@ -1570,11 +1615,16 @@ function renderWorkspace() {
               </div>
             </div>
             <div style="margin-top:12px">
-              ${active
-                ?`<div style="font-size:11px;font-weight:600;color:var(--accent)">Current plan</div>`
-                :isEnterprise
-                  ?`<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Mail Us</a>`
-                  :`<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`
+              ${active ? (() => {
+                const sub = S.org.subscription || {};
+                const nextDate = sub.nextPayment ? new Date(sub.nextPayment).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : null;
+                return `<div style="font-size:11px;font-weight:600;color:var(--accent);margin-bottom:${nextDate?'4px':'0'}">Current plan</div>
+                  ${nextDate ? `<div style="font-size:10px;color:var(--ink3)">Next billing: ${nextDate}</div>` : ''}
+                  ${sub.code ? `<a href="https://paystack.com" target="_blank" style="font-size:10px;color:var(--blue);display:inline-block;margin-top:4px">Manage subscription →</a>` : ''}`;
+              })()
+              : isEnterprise
+                ? `<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Mail Us</a>`
+                : `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`
               }
             </div>
           </div>`;
@@ -1858,36 +1908,101 @@ function openUpgradeModal(targetTier, forceCycle) {
   </div></div>`);
 }
 
-function launchPaystack(tierKey, amount, email) {
-  const t = TIERS[tierKey];
-  const cycle = _billingCycle;
-  const label = cycle==='yearly' ? t.yearlyLabel : t.label;
-  // Show payment instructions modal — replace this block when Paystack is live
-  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal" style="max-width:420px">
-    <div class="modal-header"><span class="modal-title">Complete Your Upgrade</span><button class="modal-close" onclick="closeModal()">✕</button></div>
-    <div class="modal-body" style="text-align:center;padding:28px 24px">
-      <div style="font-size:44px;margin-bottom:12px">💳</div>
-      <div style="font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:6px">${t.name} — ${label}</div>
-      <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Online payment is being set up. To upgrade now, send us a message and we'll activate your plan immediately.</p>
-      <a href="mailto:compliancetracker@gmail.com?subject=Upgrade%20to%20${encodeURIComponent(t.name)}%20Plan&body=Hi%2C%0A%0AI%27d%20like%20to%20upgrade%20to%20the%20${encodeURIComponent(t.name)}%20plan%20(${encodeURIComponent(label)}%2C%20billed%20${cycle}).%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent(email||'')}%0A%0APlease%20confirm%20payment%20details.%0A%0AThank%20you." class="btn btn-accent" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-bottom:10px;width:100%;justify-content:center">Email Us to Upgrade</a>
-      <div style="font-size:11px;color:var(--ink3)">We'll respond within 24 hours and activate your plan.</div>
-    </div>
-  </div></div>`);
-  /* ── ACTIVATE PAYSTACK WHEN READY ──────────────────────────────────────────
-     Replace the openModal block above with this once your key is set:
+// ── Paystack plan codes (fill from Paystack Dashboard → Products → Plans)
+// Set these as environment variables or paste the PLN_xxxxx codes directly here
+const PAYSTACK_PLANS = {
+  pro_monthly:        '',  // e.g. 'PLN_xxxxxxxxxx'
+  pro_yearly:         '',
+  business_monthly:   '',
+  business_yearly:    '',
+  enterprise_monthly: '',
+  enterprise_yearly:  '',
+};
 
-     if (!email) { email = prompt('Enter your email:') || ''; if (!email) return; }
-     const handler = window.PaystackPop.setup({
-       key: 'pk_live_YOUR_KEY_HERE',
-       email, amount: amount * 100, currency: 'NGN',
-       ref: 'CIQ-'+tierKey.toUpperCase()+'-'+Date.now(),
-       metadata: { tier: tierKey, orgId: S._orgId, cycle },
-       callback: r => { closeModal(); showToast('✓ Payment successful! Ref: '+r.reference); apiFetch('/org',{method:'PATCH',body:JSON.stringify({tier:tierKey})}).then(()=>{S.org.tier=tierKey;showPage('workspace');}).catch(()=>{}); },
-       onClose: () => showToast('Payment cancelled.', true)
-     });
-     handler.openIframe();
-  ─────────────────────────────────────────────────────────────────────────── */
+// Fetch public key from server (keeps it out of the client bundle)
+async function getPaystackPublicKey() {
+  try {
+    const d = await apiFetch('/paystack/config');
+    return d.publicKey || '';
+  } catch { return ''; }
+}
+
+function launchPaystack(tierKey, amount, email) {
+  const t       = TIERS[tierKey];
+  const cycle   = _billingCycle;
+  const planKey = `${tierKey}_${cycle}`; // e.g. 'pro_monthly'
+  const planCode = PAYSTACK_PLANS[planKey];
+  const label   = cycle === 'yearly' ? (t.yearlyLabel + '/mo') : t.label;
+
+  // Guard: no plan code means Paystack isn't configured yet
+  if (!planCode) {
+    openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:420px">
+      <div class="modal-header"><span class="modal-title">Complete Your Upgrade</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body" style="text-align:center;padding:28px 24px">
+        <div style="font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:8px">${t.name} — ${label}</div>
+        <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Online payment is being set up. Send us an email and we'll activate your plan immediately.</p>
+        <a href="mailto:compliancetracker@gmail.com?subject=Upgrade%20to%20${encodeURIComponent(t.name)}&body=Hi%2C%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent(email||'')}%0APlan%3A%20${encodeURIComponent(t.name)}%20${cycle}%0A%0APlease%20activate%20my%20plan." class="btn btn-accent" style="display:block;text-decoration:none;margin-bottom:10px;text-align:center">Email Us to Upgrade</a>
+        <button class="btn" style="width:100%" onclick="closeModal()">Cancel</button>
+      </div>
+    </div></div>`);
+    return;
+  }
+
+  // Guard: Paystack inline JS not loaded
+  if (!window.PaystackPop) {
+    showToast('Payment system is loading, please try again in a moment.', true);
+    return;
+  }
+
+  const ref = 'CHQ-' + tierKey.toUpperCase() + '-' + Date.now();
+
+  const handler = window.PaystackPop.setup({
+    key:      window._PAYSTACK_PUBLIC_KEY || '',
+    email:    email || (JSON.parse(localStorage.getItem('ciq_user') || '{}').email) || '',
+    amount:   amount * 100,   // Paystack uses kobo
+    currency: 'NGN',
+    ref,
+    plan:     planCode,       // This is what creates the recurring subscription
+    metadata: {
+      orgId:       S._orgId,
+      tier:        tierKey,
+      cycle,
+      workspaceName: S.org.name || '',
+      custom_fields: [
+        { display_name: 'Workspace', variable_name: 'workspace', value: S.org.name || '' },
+        { display_name: 'Plan',      variable_name: 'plan',      value: `${t.name} ${cycle}` },
+      ],
+    },
+    callback: async (response) => {
+      closeModal();
+      showToast('Payment successful! Activating your plan…');
+      // Optimistically update tier in UI while webhook processes in background
+      S.org.tier = tierKey;
+      if (S.org.features !== undefined) S.org.features = TIER_FEATURES[tierKey] || [];
+      try {
+        // Patch tier server-side as belt-and-suspenders (webhook does it too)
+        await apiFetch('/org', { method: 'PATCH', body: JSON.stringify({ tier: tierKey }) });
+      } catch(e) { console.warn('Tier patch:', e); }
+      showPage('workspace');
+      updateNavFeatureGates();
+      showToast(`${t.name} plan is now active. Welcome!`);
+    },
+    onClose: () => {
+      showToast('Payment cancelled.', true);
+    },
+  });
+
+  handler.openIframe();
+}
+
+// Load Paystack public key and plan codes from server on app boot
+async function initPaystack() {
+  try {
+    const d = await apiFetch('/paystack/config');
+    if (d.publicKey) window._PAYSTACK_PUBLIC_KEY = d.publicKey;
+    if (d.plans) Object.assign(PAYSTACK_PLANS, d.plans);
+  } catch { /* non-fatal */ }
 }
 
 async function disablePush() {
@@ -2593,6 +2708,7 @@ function logout() {
 // ══════════════════════════════════════════════
 async function initApp() {
   syncUserRole();
+  initPaystack(); // non-blocking — loads Paystack public key + plan codes
   try {
     await loadOrgData();
     const companies = await loadAllCompanies();

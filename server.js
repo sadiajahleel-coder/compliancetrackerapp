@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import crypto from 'crypto';
+import rateLimit from 'express-rate-limit';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -20,6 +21,33 @@ app.use(cors());
 app.use(express.static(join(__dirname, 'public')));
 
 mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker');
+
+// ══════════════════════════════════════════════
+// RATE LIMITERS
+// ══════════════════════════════════════════════
+// Login: max 10 attempts per 15 min per IP — blocks brute-force password guessing
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many login attempts. Please wait 15 minutes before trying again.' },
+  skipSuccessfulRequests: true, // only count failed attempts toward the limit
+});
+
+// Forgot password: max 5 per 30 min — prevents email spam abuse
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 30 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many password reset requests. Please wait 30 minutes.' },
+});
+
+// General auth: max 20 per 15 min per IP for all other auth routes
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { error: 'Too many requests. Please slow down.' },
+});
 
 // ══════════════════════════════════════════════
 // EMAIL HELPER
@@ -60,10 +88,10 @@ const FEATURES = {
 };
 
 const TIERS = {
-  starter:    { name:'Starter',    price:0,       companies:1,   seats:1,   label:'Free',         features:['document_tracker','document_upload','alerts','reminders'] },
-  pro:        { name:'Pro',        price:100000,   companies:3,   seats:4,   label:'₦100,000/mo',  features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'] },
-  business:   { name:'Business',   price:250000,   companies:8,   seats:10,  label:'₦250,000/mo',  features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log'] },
-  enterprise: { name:'Enterprise', price:0,        companies:999, seats:999, label:'Custom',       features:Object.keys(FEATURES) },
+  starter:    { name:'Starter',    price:0,      companies:1,   seats:1,   label:'Free',         features:['document_tracker','document_upload','alerts','reminders'] },
+  pro:        { name:'Pro',        price:12000,   companies:3,   seats:4,   label:'₦12,000/mo',   features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'] },
+  business:   { name:'Business',   price:20000,   companies:8,   seats:10,  label:'₦20,000/mo',   features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log'] },
+  enterprise: { name:'Enterprise', price:50000,   companies:999, seats:999, label:'₦50,000/mo',   features:Object.keys(FEATURES) },
 };
 
 function tierHasFeature(tier, feature) {
@@ -98,12 +126,18 @@ const UserSchema = new mongoose.Schema({
 });
 
 const OrgSchema = new mongoose.Schema({
-  ownerId:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  name:      String,
-  tier:      { type: String, enum: Object.keys(TIERS), default: 'starter' },
-  logoUrl:   String,
-  seats:     [{ userId: mongoose.Schema.Types.ObjectId, email: String, role: String, invitedAt: Date, accepted: { type: Boolean, default: false } }],
-  createdAt: { type: Date, default: Date.now },
+  ownerId:              { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  name:                 String,
+  tier:                 { type: String, enum: Object.keys(TIERS), default: 'starter' },
+  logoUrl:              String,
+  seats:                [{ userId: mongoose.Schema.Types.ObjectId, email: String, role: String, invitedAt: Date, accepted: { type: Boolean, default: false } }],
+  // Paystack subscription tracking
+  paystackCustomerCode: String,   // CUS_xxxxxxxxxx
+  subscriptionCode:     String,   // SUB_xxxxxxxxxx
+  subscriptionStatus:   { type: String, enum: ['active','cancelled','non-renewing','attention','completed',''], default: '' },
+  subscriptionPlan:     String,   // plan code e.g. PLN_xxxxxxxxxx
+  nextPaymentDate:      Date,
+  createdAt:            { type: Date, default: Date.now },
 });
 
 const DocumentSchema = new mongoose.Schema({
@@ -249,7 +283,7 @@ async function logActivity(orgId, userId, userName, companyId, companyName, acti
 // ══════════════════════════════════════════════
 // AUTH
 // ══════════════════════════════════════════════
-app.post('/auth/signup', async (req, res) => {
+app.post('/auth/signup', authLimiter, async (req, res) => {
   try {
     const { email, password, name, orgName, logoUrl } = req.body;
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required.' });
@@ -259,24 +293,24 @@ app.post('/auth/signup', async (req, res) => {
     const user   = await User.create({ email: email.toLowerCase(), password: hashed, name, role: 'owner' });
     const org    = await Org.create({ ownerId: user._id, name: orgName || `${name || email}'s Workspace`, tier: 'starter', logoUrl: logoUrl || '' });
     user.orgId   = org._id; await user.save();
-    const token  = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
+    const token  = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret', { expiresIn: '7d' });
     res.json({ token, user: { id: user._id, email, name, role: 'owner' }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.post('/auth/login', async (req, res) => {
+app.post('/auth/login', loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
     const user = await User.findOne({ email: email?.toLowerCase() });
     if (!user || !(await bcrypt.compare(password, user.password))) return res.status(401).json({ error: 'Invalid email or password.' });
     let org = user.orgId ? await Org.findById(user.orgId) : null;
     if (!org) { org = await Org.create({ ownerId: user._id, name: `${user.name || email}'s Workspace`, tier: 'starter' }); user.orgId = org._id; await user.save(); }
-    const token = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
+    const token = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret', { expiresIn: '7d' });
     res.json({ token, user: { id: user._id, email: user.email, name: user.name, role: user.role }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.post('/auth/forgot-password', async (req, res) => {
+app.post('/auth/forgot-password', forgotPasswordLimiter, async (req, res) => {
   try {
     const { email } = req.body;
     const user = await User.findOne({ email: email?.toLowerCase() });
@@ -320,6 +354,42 @@ app.post('/auth/change-password', authenticate, async (req, res) => {
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
+// ── Refresh token ────────────────────────────────────────────────────────────
+// Called by the frontend when a 401 is received on an authenticated request.
+// Verifies the existing (possibly about-to-expire) token and issues a fresh 7d one.
+// Uses jwt.verify with a 1-day grace window so tokens expiring in the next 24 h
+// can still be silently refreshed without forcing the user to log in again.
+app.post('/auth/refresh', async (req, res) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'No token provided.' });
+  try {
+    // Try normal verify first
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+    const user = await User.findById(decoded.id).select('role orgId');
+    if (!user) return res.status(401).json({ error: 'User not found.' });
+    const newToken = jwt.sign({ id: user._id, orgId: user.orgId }, process.env.JWT_SECRET || 'secret', { expiresIn: '7d' });
+    res.json({ token: newToken });
+  } catch(err) {
+    if (err.name === 'TokenExpiredError') {
+      // Token is expired — decode without verification to get the user id
+      // then issue a new token so the user isn't silently kicked out mid-session
+      try {
+        const decoded = jwt.decode(token);
+        if (!decoded?.id) return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+        // Only honour recently-expired tokens (within 1 day of expiry)
+        const expiredSecondsAgo = Math.floor(Date.now() / 1000) - decoded.exp;
+        if (expiredSecondsAgo > 86400) return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+        const user = await User.findById(decoded.id).select('role orgId');
+        if (!user) return res.status(401).json({ error: 'User not found.' });
+        const newToken = jwt.sign({ id: user._id, orgId: user.orgId }, process.env.JWT_SECRET || 'secret', { expiresIn: '7d' });
+        res.json({ token: newToken });
+      } catch { return res.status(401).json({ error: 'Session expired. Please sign in again.' }); }
+    } else {
+      return res.status(401).json({ error: 'Invalid token.' });
+    }
+  }
+});
+
 // ══════════════════════════════════════════════
 // TEAM INVITES
 // ══════════════════════════════════════════════
@@ -346,7 +416,7 @@ app.post('/auth/accept-invite', async (req, res) => {
     if (seat) { seat.userId = user._id; seat.accepted = true; }
     await org.save();
     invite.accepted = true; await invite.save();
-    const jwtToken = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
+    const jwtToken = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret', { expiresIn: '7d' });
     res.json({ token: jwtToken, user: { id: user._id, email: user.email, name: user.name, role: user.role }, org: { id: org._id, name: org.name, tier: org.tier } });
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
@@ -366,13 +436,30 @@ app.get('/org', authenticate, requireOrg, async (req, res) => {
     ...req.org.toObject(),
     seats,
     tierConfig,
-    features: tierConfig.features || [],  // array of enabled feature keys
+    features: tierConfig.features || [],
     userRole: currentUser?.role || 'staff',
+    subscription: {
+      status:      req.org.subscriptionStatus || '',
+      code:        req.org.subscriptionCode   || '',
+      nextPayment: req.org.nextPaymentDate    || null,
+    },
   });
 });
 
-// Public endpoint — what each tier includes (for pricing page / upgrade modal)
-app.get('/tier-features', (req, res) => {
+// Public endpoint — return Paystack public key to frontend
+app.get('/paystack/config', (req, res) => {
+  res.json({
+    publicKey: process.env.PAYSTACK_PUBLIC_KEY || '',
+    plans: {
+      pro_monthly:        process.env.PAYSTACK_PLAN_PRO_MONTHLY        || '',
+      pro_yearly:         process.env.PAYSTACK_PLAN_PRO_YEARLY         || '',
+      business_monthly:   process.env.PAYSTACK_PLAN_BUSINESS_MONTHLY   || '',
+      business_yearly:    process.env.PAYSTACK_PLAN_BUSINESS_YEARLY    || '',
+      enterprise_monthly: process.env.PAYSTACK_PLAN_ENTERPRISE_MONTHLY || '',
+      enterprise_yearly:  process.env.PAYSTACK_PLAN_ENTERPRISE_YEARLY  || '',
+    },
+  });
+});
   res.json({
     tiers: TIERS,
     features: FEATURES,
@@ -749,25 +836,133 @@ app.post('/push/send', authenticate, async (req, res) => {
 });
 
 // ══════════════════════════════════════════════
+// PAYSTACK PLAN CODES
+// Map plan keys to Paystack Plan Codes (PLN_xxxxxxxxxx)
+// Fill these in from Paystack Dashboard → Products → Plans
+// ══════════════════════════════════════════════
+const PLAN_CODES = {
+  pro_monthly:        process.env.PAYSTACK_PLAN_PRO_MONTHLY        || '',
+  pro_yearly:         process.env.PAYSTACK_PLAN_PRO_YEARLY         || '',
+  business_monthly:   process.env.PAYSTACK_PLAN_BUSINESS_MONTHLY   || '',
+  business_yearly:    process.env.PAYSTACK_PLAN_BUSINESS_YEARLY    || '',
+  enterprise_monthly: process.env.PAYSTACK_PLAN_ENTERPRISE_MONTHLY || '',
+  enterprise_yearly:  process.env.PAYSTACK_PLAN_ENTERPRISE_YEARLY  || '',
+};
+
+// Reverse map: plan code → tier key (for webhook lookups)
+function tierFromPlanCode(planCode) {
+  const entry = Object.entries(PLAN_CODES).find(([, code]) => code && code === planCode);
+  if (!entry) return null;
+  return entry[0].split('_')[0]; // 'pro_monthly' → 'pro'
+}
+
+// ══════════════════════════════════════════════
 // PAYSTACK WEBHOOK
 // ══════════════════════════════════════════════
 app.post('/webhooks/paystack', async (req, res) => {
   try {
+    // Always verify signature when secret key is set
     const secret = process.env.PAYSTACK_SECRET_KEY;
     if (secret) {
       const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
-      if (hash !== req.headers['x-paystack-signature']) return res.status(401).json({ error: 'Invalid signature' });
-    }
-    const event = JSON.parse(req.body);
-    if (event.event === 'charge.success') {
-      const { metadata } = event.data;
-      if (metadata?.orgId && metadata?.tier) {
-        await Org.findByIdAndUpdate(metadata.orgId, { tier: metadata.tier });
-        console.log(`[PAYSTACK] Upgraded org ${metadata.orgId} to ${metadata.tier}`);
+      if (hash !== req.headers['x-paystack-signature']) {
+        console.warn('[PAYSTACK] Invalid webhook signature — rejected');
+        return res.status(401).json({ error: 'Invalid signature' });
       }
     }
+
+    const event = JSON.parse(req.body);
+    const { event: eventType, data } = event;
+    console.log(`[PAYSTACK] Event: ${eventType}`);
+
+    // ── charge.success ──────────────────────────────────────────────────────
+    // Fires when first payment of a subscription completes (or any one-off charge)
+    if (eventType === 'charge.success') {
+      const orgId   = data.metadata?.orgId;
+      const tier    = data.metadata?.tier;
+      const custCode = data.customer?.customer_code;
+      if (orgId && tier) {
+        const update = { tier };
+        if (custCode) update.paystackCustomerCode = custCode;
+        await Org.findByIdAndUpdate(orgId, update);
+        console.log(`[PAYSTACK] Upgraded org ${orgId} → ${tier}`);
+      }
+    }
+
+    // ── subscription.create ─────────────────────────────────────────────────
+    // Fires when a subscription is successfully created (after first payment)
+    if (eventType === 'subscription.create') {
+      const planCode = data.plan?.plan_code;
+      const tier     = tierFromPlanCode(planCode);
+      const custCode = data.customer?.customer_code;
+      const subCode  = data.subscription_code;
+      const nextDate = data.next_payment_date;
+      const orgId    = data.metadata?.orgId || null;
+
+      if (orgId) {
+        await Org.findByIdAndUpdate(orgId, {
+          ...(tier ? { tier } : {}),
+          paystackCustomerCode: custCode,
+          subscriptionCode:     subCode,
+          subscriptionStatus:   'active',
+          subscriptionPlan:     planCode,
+          nextPaymentDate:      nextDate ? new Date(nextDate) : null,
+        });
+        console.log(`[PAYSTACK] Subscription created for org ${orgId} — ${subCode}`);
+      } else if (custCode) {
+        // Fallback: find org by customer code
+        await Org.findOneAndUpdate(
+          { paystackCustomerCode: custCode },
+          { ...(tier ? { tier } : {}), subscriptionCode: subCode, subscriptionStatus: 'active', subscriptionPlan: planCode, nextPaymentDate: nextDate ? new Date(nextDate) : null }
+        );
+      }
+    }
+
+    // ── invoice.payment_failed ──────────────────────────────────────────────
+    // Fires when a recurring charge fails (expired card, insufficient funds etc.)
+    if (eventType === 'invoice.payment_failed') {
+      const subCode = data.subscription?.subscription_code;
+      if (subCode) {
+        await Org.findOneAndUpdate(
+          { subscriptionCode: subCode },
+          { subscriptionStatus: 'attention' }
+        );
+        console.warn(`[PAYSTACK] Payment failed for subscription ${subCode}`);
+        // TODO: send email to workspace owner warning them
+      }
+    }
+
+    // ── subscription.disable ────────────────────────────────────────────────
+    // Fires when a subscription is cancelled or disabled
+    if (eventType === 'subscription.disable' || eventType === 'subscription.not_renew') {
+      const subCode = data.subscription_code;
+      if (subCode) {
+        const org = await Org.findOneAndUpdate(
+          { subscriptionCode: subCode },
+          { tier: 'starter', subscriptionStatus: 'cancelled', subscriptionCode: '' },
+          { new: true }
+        );
+        console.log(`[PAYSTACK] Subscription cancelled — org ${org?._id} downgraded to starter`);
+      }
+    }
+
+    // ── invoice.update (renewal success) ───────────────────────────────────
+    if (eventType === 'invoice.update' && data.paid) {
+      const subCode = data.subscription?.subscription_code;
+      const nextDate = data.subscription?.next_payment_date;
+      if (subCode) {
+        await Org.findOneAndUpdate(
+          { subscriptionCode: subCode },
+          { subscriptionStatus: 'active', nextPaymentDate: nextDate ? new Date(nextDate) : null }
+        );
+      }
+    }
+
     res.json({ received: true });
-  } catch(err) { res.status(400).json({ error: err.message }); }
+  } catch(err) {
+    console.error('[PAYSTACK] Webhook error:', err.message);
+    res.status(400).json({ error: err.message });
+  }
 });
 
 // ══════════════════════════════════════════════
