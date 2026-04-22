@@ -509,19 +509,19 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
       <div class="nav-section-label">Compliance</div>
       <button class="nav-item" onclick="nav('documents')"><span class="nav-icon">🗂</span>Documents<span class="nav-badge" id="missing-badge" style="display:none">0</span></button>
       <button class="nav-item" onclick="nav('alerts')"><span class="nav-icon">🔔</span>Alerts<span class="nav-badge amber" id="alerts-badge" style="display:none">0</span></button>
-      <button class="nav-item" onclick="nav('calendar')"><span class="nav-icon">📅</span>Calendar</button>
-      <button class="nav-item" onclick="nav('report')"><span class="nav-icon">📊</span>Compliance Report</button>
+      <button class="nav-item" id="nav-calendar" onclick="nav('calendar')"><span class="nav-icon">📅</span>Calendar</button>
+      <button class="nav-item" id="nav-report" onclick="nav('report')"><span class="nav-icon">📊</span>Compliance Report</button>
       <div class="nav-section-label">Business Dev</div>
-      <button class="nav-item" onclick="nav('bids')"><span class="nav-icon">🎯</span>Bid Tracker</button>
-      <button class="nav-item" onclick="nav('submissions')"><span class="nav-icon">📤</span>Submissions</button>
+      <button class="nav-item" id="nav-bids" onclick="nav('bids')"><span class="nav-icon">🎯</span>Bid Tracker</button>
+      <button class="nav-item" id="nav-submissions" onclick="nav('submissions')"><span class="nav-icon">📤</span>Submissions</button>
       <button class="nav-item" onclick="openTenderChecker()"><span class="nav-icon">✅</span>Tender Readiness</button>
       <div class="nav-section-label">Contacts</div>
-      <button class="nav-item" onclick="nav('agents')"><span class="nav-icon">👥</span>Agents &amp; Contacts</button>
+      <button class="nav-item" id="nav-agents" onclick="nav('agents')"><span class="nav-icon">👥</span>Agents &amp; Contacts</button>
       <button class="nav-item" onclick="nav('reminders')"><span class="nav-icon">⏰</span>Reminders<span class="nav-badge amber" id="reminders-badge" style="display:none">0</span></button>
       <div class="nav-section-label">Settings</div>
       <button class="nav-item" onclick="nav('profile')"><span class="nav-icon">🏢</span>Company Profile</button>
       <button class="nav-item" onclick="nav('workspace')"><span class="nav-icon">⚙️</span>Workspace</button>
-      <button class="nav-item" onclick="nav('activity')"><span class="nav-icon">📋</span>Activity Log</button>
+      <button class="nav-item" id="nav-activity" onclick="nav('activity')"><span class="nav-icon">📋</span>Activity Log</button>
     </nav>
     <div class="sidebar-footer">
       <div class="compliance-mini">
@@ -579,8 +579,40 @@ async function apiFetch(path, opts={}) {
     if (!res.ok) throw { error: `Server error ${res.status} on ${path}. Check server is deployed with latest code.` };
     throw { error: `Unexpected response from server (not JSON). Status: ${res.status}` };
   }
-  if (!res.ok) throw data;
+  if (!res.ok) {
+    // Intercept feature-gate errors and show a helpful upgrade prompt
+    if (data.upgradeRequired) {
+      openUpgradePrompt(data.error, data.feature);
+      throw data; // still throw so callers can catch
+    }
+    throw data;
+  }
   return data;
+}
+
+function openUpgradePrompt(message, feature) {
+  const featureLabels = {
+    shared_views:      'Shareable Document Links',
+    bid_tracker:       'Bid & Tender Tracker',
+    compliance_report: 'Compliance Report',
+    calendar:          'Calendar View',
+    agent_management:  'Agents & Contacts',
+    team_seats:        'Team Collaboration',
+    activity_log:      'Activity Log',
+    priority_support:  'Priority Support',
+  };
+  const label = featureLabels[feature] || feature;
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><span class="modal-title">🔒 Upgrade Required</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" style="text-align:center;padding:28px 24px">
+      <div style="font-size:48px;margin-bottom:14px">⭐</div>
+      <div style="font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:8px">${label}</div>
+      <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">${message || 'This feature is not available on your current plan. Upgrade to unlock it.'}</p>
+      <button class="btn btn-accent" style="width:100%;margin-bottom:8px" onclick="closeModal();nav('workspace')">View Plans & Upgrade →</button>
+      <button class="btn" style="width:100%" onclick="closeModal()">Maybe later</button>
+    </div>
+  </div></div>`);
 }
 
 // ══════════════════════════════════════════════
@@ -602,6 +634,20 @@ const S = {
 // RBAC: can user perform write actions?
 const canEdit  = () => ['owner','admin'].includes(S._userRole);
 const canAdmin = () => S._userRole === 'owner';
+
+// Feature gate: check if org's tier includes a feature (frontend mirror of server FEATURES)
+const TIER_FEATURES = {
+  starter:    ['document_tracker','document_upload','alerts','reminders'],
+  pro:        ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'],
+  business:   ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log'],
+  enterprise: ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log','priority_support'],
+};
+const hasFeature = (f) => {
+  // Use server-provided list if available, else derive from tier
+  if (S.org.features && S.org.features.length) return S.org.features.includes(f);
+  return (TIER_FEATURES[S.org.tier||'starter'] || []).includes(f);
+};
+
 // Call after login to set role
 function syncUserRole() {
   try {
@@ -658,7 +704,20 @@ function getDocsForIndustry(industry) {
 async function loadOrgData() {
   const org = await apiFetch('/org');
   S._orgId = org._id;
-  S.org = { name: org.name||'', tier: org.tier||'starter', logoUrl: org.logoUrl||'', seats: org.seats||[], tierConfig: org.tierConfig };
+  S.org = {
+    name: org.name||'', tier: org.tier||'starter', logoUrl: org.logoUrl||'',
+    seats: org.seats||[], tierConfig: org.tierConfig,
+    features: org.features || [],  // server-authoritative feature list
+  };
+  // Sync role from server (most up-to-date source)
+  if (org.userRole) {
+    S._userRole = org.userRole;
+    try {
+      const u = JSON.parse(localStorage.getItem('ciq_user')||'{}');
+      u.role = org.userRole;
+      localStorage.setItem('ciq_user', JSON.stringify(u));
+    } catch {}
+  }
   const el = document.getElementById('org-name-sub');
   if (el) el.textContent = org.name || 'My Workspace';
   const logoEl = document.getElementById('org-logo-icon');
@@ -794,6 +853,40 @@ function updateSidebar() {
   ab.textContent=alerts; ab.style.display=alerts?'':'none';
   rb.textContent=reminders; rb.style.display=reminders?'':'none';
   renderCompanyDropdown();
+  updateNavFeatureGates();
+}
+
+function updateNavFeatureGates() {
+  // Map nav button IDs to their required feature
+  const gated = {
+    'nav-calendar':    'calendar',
+    'nav-report':      'compliance_report',
+    'nav-bids':        'bid_tracker',
+    'nav-submissions': 'bid_tracker',
+    'nav-agents':      'agent_management',
+    'nav-activity':    'activity_log',
+  };
+  Object.entries(gated).forEach(([id, feature]) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const locked = !hasFeature(feature);
+    btn.style.opacity = locked ? '0.45' : '';
+    // Add lock icon to locked items
+    const existingLock = btn.querySelector('.nav-lock');
+    if (locked && !existingLock) {
+      const lock = document.createElement('span');
+      lock.className = 'nav-lock';
+      lock.textContent = '🔒';
+      lock.style.cssText = 'font-size:10px;margin-left:auto;opacity:.6';
+      btn.appendChild(lock);
+      // Override click to show upgrade prompt instead
+      btn._origOnclick = btn.getAttribute('onclick');
+      btn.setAttribute('onclick', `openUpgradePrompt('Upgrade your plan to access this feature.','${feature}')`);
+    } else if (!locked && existingLock) {
+      existingLock.remove();
+      if (btn._origOnclick) btn.setAttribute('onclick', btn._origOnclick);
+    }
+  });
 }
 
 // ══════════════════════════════════════════════
@@ -1449,14 +1542,33 @@ function renderWorkspace() {
           const active=k===(S.org.tier||'starter');
           const isEnterprise = k==='enterprise';
           const isStarter = k==='starter';
-          return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':k==='business'?'var(--gold)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light);':''}position:relative;display:flex;flex-direction:column;min-height:200px">
+          const featureLabels = {
+            shared_views:'🔗 Shareable document links',
+            bid_tracker:'🎯 Bid & tender tracker',
+            compliance_report:'📊 Compliance report PDF',
+            calendar:'📅 Calendar view',
+            agent_management:'👥 Agents & contacts',
+            team_seats:'👤 Team collaboration seats',
+            activity_log:'📋 Activity log & audit trail',
+            priority_support:'⭐ Priority support',
+          };
+          // Show only differentiating features (not base features all tiers have)
+          const baseFeatures = ['document_tracker','document_upload','alerts','reminders'];
+          const tierFeatures = (TIER_FEATURES[k]||[]).filter(f => !baseFeatures.includes(f));
+          return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':k==='business'?'var(--gold)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light);':''}position:relative;display:flex;flex-direction:column;">
             ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px;letter-spacing:.3px">POPULAR</div>`:''}
             <div style="flex:1">
               <div class="tier-badge ${k}" style="margin-bottom:10px">${t.name}</div>
               <div id="price-display-${k}" style="font-family:var(--font-d);font-size:18px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:2px">${isStarter?'Free':isEnterprise?'Custom':t.label}</div>
               <div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:10px;min-height:14px">${!isStarter&&!isEnterprise?'billed monthly':''}</div>
-              <div style="font-size:11px;color:var(--ink2);margin-bottom:4px;display:flex;align-items:center;gap:5px"><span>🏢</span><span>Up to ${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</span></div>
-              <div style="font-size:11px;color:var(--ink2);display:flex;align-items:center;gap:5px"><span>👥</span><span>${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</span></div>
+              <div style="font-size:11px;color:var(--ink2);margin-bottom:4px;display:flex;align-items:center;gap:5px"><span>🏢</span><span>${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</span></div>
+              <div style="font-size:11px;color:var(--ink2);margin-bottom:10px;display:flex;align-items:center;gap:5px"><span>👥</span><span>${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</span></div>
+              <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);margin-bottom:2px">Includes</div>
+                <div style="font-size:11px;color:var(--accent)">✓ Document tracker + alerts</div>
+                ${tierFeatures.map(f => featureLabels[f]?`<div style="font-size:11px;color:var(--accent)">✓ ${featureLabels[f]}</div>`:'').join('')}
+                ${isEnterprise?'<div style="font-size:11px;color:var(--accent)">✓ Everything in Business</div>':''}
+              </div>
             </div>
             <div style="margin-top:12px">
               ${active
