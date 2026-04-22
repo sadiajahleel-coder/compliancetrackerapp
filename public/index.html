@@ -623,7 +623,7 @@ async function apiFetch(path, opts={}, _isRetry=false) {
     }
   }
   if (!res.ok) {
-    if (data.upgradeRequired) { openUpgradePrompt(data.error, data.feature); throw data; }
+    if (data.upgradeRequired && !S._isAdmin) { openUpgradePrompt(data.error, data.feature); throw data; }
     throw data;
   }
   return data;
@@ -671,10 +671,10 @@ const S = {
 };
 
 // RBAC: can user perform write actions?
-const canEdit  = () => ['owner','admin'].includes(S._userRole);
-const canAdmin = () => S._userRole === 'owner';
+const canEdit  = () => S._isAdmin || ['owner','admin'].includes(S._userRole);
+const canAdmin = () => S._isAdmin || S._userRole === 'owner';
 
-// Feature gate: check if org's tier includes a feature (frontend mirror of server FEATURES)
+// Feature gate: admin users have everything; others check tier
 const TIER_FEATURES = {
   starter:    ['document_tracker','document_upload','alerts','reminders'],
   pro:        ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'],
@@ -682,9 +682,24 @@ const TIER_FEATURES = {
   enterprise: ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log','priority_support'],
 };
 const hasFeature = (f) => {
-  // Use server-provided list if available, else derive from tier
+  if (localStorage.getItem('ciq_dev') === '1') return true; // dev bypass — all features unlocked
   if (S.org.features && S.org.features.length) return S.org.features.includes(f);
   return (TIER_FEATURES[S.org.tier||'starter'] || []).includes(f);
+};
+
+// ── Dev mode ─────────────────────────────────────────────────────────────────
+// Open browser DevTools console and run:
+//   devMode(true)    → unlocks all features, shows DEV badge in sidebar
+//   devMode(false)   → restores normal tier restrictions
+window.devMode = (on) => {
+  if (on) {
+    localStorage.setItem('ciq_dev', '1');
+    console.log('%c DEV MODE ON — all features unlocked ', 'background:#1a472a;color:#6fcf8f;font-weight:bold;font-size:13px');
+  } else {
+    localStorage.removeItem('ciq_dev');
+    console.log('%c DEV MODE OFF — normal tier restrictions restored ', 'background:#c0392b;color:#fff;font-weight:bold;font-size:13px');
+  }
+  location.reload();
 };
 
 // Call after login to set role
@@ -743,6 +758,7 @@ function getDocsForIndustry(industry) {
 async function loadOrgData() {
   const org = await apiFetch('/org');
   S._orgId = org._id;
+  S._isAdmin = org.isAdmin || false; // developer bypass flag
   S.org = {
     name: org.name||'', tier: org.tier||'starter', logoUrl: org.logoUrl||'',
     seats: org.seats||[], tierConfig: org.tierConfig,
@@ -1562,6 +1578,7 @@ function renderWorkspace() {
           <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
             <span class="tier-badge ${S.org.tier||'starter'}">${tier.name}</span>
             <span style="font-size:11px;color:rgba(255,255,255,.4)">${tier.label}</span>
+            ${localStorage.getItem('ciq_dev')==='1'?`<span style="font-size:10px;background:#1a472a;color:#6fcf8f;padding:1px 6px;border-radius:4px;font-weight:700;letter-spacing:.3px">DEV</span>`:''}
           </div>
         </div>
         <button class="btn btn-sm" onclick="openEditOrg()" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff">Edit</button>
