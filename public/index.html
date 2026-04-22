@@ -1805,9 +1805,11 @@ function setBilling(cycle) {
     const pd = document.getElementById('price-display-'+k);
     const ps = document.getElementById('price-sub-'+k);
     if (!pd || !t.monthlyPrice) return;
-    if (cycle==='yearly' && t.yearlyLabel) {
-      pd.textContent = t.yearlyLabel;
-      if (ps) ps.textContent = 'billed yearly (save 20%)';
+    if (cycle==='yearly' && t.yearlyPrice) {
+      const totalYearly = (t.yearlyPrice * 12).toLocaleString();
+      const discountedMonthly = t.yearlyLabel + '/mo';
+      pd.textContent = discountedMonthly;
+      if (ps) ps.innerHTML = `Billed ₦${totalYearly}/yr &nbsp;<span style="background:var(--accent-light);color:var(--accent);font-size:10px;padding:1px 5px;border-radius:3px;font-weight:700">-20%</span>`;
     } else {
       pd.textContent = t.label;
       if (ps) ps.textContent = 'billed monthly';
@@ -2393,8 +2395,8 @@ function showPricingModal(onContinue) {
             ${p.badge ? `<div style="position:absolute;top:-1px;right:16px;background:#c9a227;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:0 0 8px 8px;letter-spacing:.5px">${p.badge}</div>` : ''}
             <div style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;background:${p.bg};color:${p.color};font-size:12px;font-weight:700;margin-bottom:12px;width:fit-content">${p.name}</div>
             <div style="font-family:'Syne',sans-serif;font-size:${p.monthly===0?'28px':'32px'};font-weight:800;color:#fff;line-height:1;margin-bottom:4px">${p.monthly===0?'Free':priceLabel}</div>
-            ${p.monthly>0 ? `<div style="font-size:11px;color:rgba(255,255,255,.35);margin-bottom:4px">${isYearly?'billed ₦'+((p.yearly*12)/1000).toFixed(0)+'k/yr':'billed monthly'}</div>` : '<div style="height:16px;margin-bottom:4px"></div>'}
-            ${isYearly && p.monthly>0 ? `<div style="font-size:11px;color:#6fcf8f;margin-bottom:14px;font-weight:600">Save ₦${((p.monthly-p.yearly)*12).toLocaleString()}/yr</div>` : '<div style="height:18px;margin-bottom:14px"></div>'}
+            ${p.monthly>0 ? `<div style="font-size:11px;color:rgba(255,255,255,.35);margin-bottom:4px">${isYearly?'Total: &#x20A6;'+((p.yearly*12)).toLocaleString()+'/yr':'billed monthly'}</div>` : '<div style="height:16px;margin-bottom:4px"></div>'}
+            ${isYearly && p.monthly>0 ? `<div style="font-size:11px;color:#6fcf8f;margin-bottom:14px;font-weight:600">Save &#x20A6;${((p.monthly-p.yearly)*12).toLocaleString()} per year</div>` : '<div style="height:18px;margin-bottom:14px"></div>'}
             <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-bottom:20px">
               ${p.features.map((f,fi) => {
                 const excluded = p.key==='starter' && fi >= 4;
