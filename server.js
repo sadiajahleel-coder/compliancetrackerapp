@@ -98,21 +98,6 @@ function tierHasFeature(tier, feature) {
   return (FEATURES[feature] || []).includes(tier || 'starter');
 }
 
-function requireFeature(feature) {
-  return (req, res, next) => {
-    const tier = req.org?.tier || 'starter';
-    if (!tierHasFeature(tier, feature)) {
-      return res.status(403).json({
-        error: `This feature requires a higher plan. "${FEATURES[feature]?.[0] || 'Pro'}" plan or above needed.`,
-        upgradeRequired: true,
-        feature,
-        currentTier: tier,
-      });
-    }
-    next();
-  };
-}
-
 // ══════════════════════════════════════════════
 // SCHEMAS
 // ══════════════════════════════════════════════
@@ -236,6 +221,16 @@ const ResetToken     = mongoose.model('ResetToken', ResetTokenSchema);
 const InviteToken    = mongoose.model('InviteToken', InviteTokenSchema);
 const Activity       = mongoose.model('Activity', ActivitySchema);
 
+// ── Developer / admin bypass ─────────────────────────────────────────────────
+// Any email listed in ADMIN_EMAILS (comma-separated) gets all features unlocked
+// and bypasses all role and tier checks. Set in Render env vars.
+const ADMIN_EMAILS = new Set(
+  (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
+);
+function isAdminUser(email) {
+  return email && ADMIN_EMAILS.has(email.toLowerCase());
+}
+
 // ══════════════════════════════════════════════
 // MIDDLEWARE
 // ══════════════════════════════════════════════
@@ -245,9 +240,10 @@ const authenticate = async (req, res, next) => {
   try {
     const d = jwt.verify(token, process.env.JWT_SECRET || 'secret');
     req.userId = d.id; req.orgId = d.orgId;
-    // Attach role from DB so RBAC checks are always fresh
-    const user = await User.findById(d.id).select('role');
-    req.userRole = user?.role || 'owner';
+    const user = await User.findById(d.id).select('role email');
+    req.userRole  = user?.role  || 'owner';
+    req.userEmail = user?.email || '';
+    req.isAdmin   = isAdminUser(req.userEmail); // true = all gates bypassed
     next();
   } catch { res.status(401).json({ error: 'Invalid token' }); }
 };
@@ -259,25 +255,39 @@ const requireOrg = async (req, res, next) => {
   req.org = org; next();
 };
 
-// Require owner or admin role — blocks staff from write operations
+// Require owner or admin role — bypassed for developer accounts
 const requireEditor = (req, res, next) => {
+  if (req.isAdmin) return next();
   if (!['owner','admin'].includes(req.userRole)) {
     return res.status(403).json({ error: 'You do not have permission to perform this action. Contact your workspace owner.' });
   }
   next();
 };
 
-// Require owner role only — for destructive / billing actions
+// Require owner role — bypassed for developer accounts
 const requireOwner = (req, res, next) => {
+  if (req.isAdmin) return next();
   if (req.userRole !== 'owner') {
     return res.status(403).json({ error: 'Only the workspace owner can perform this action.' });
   }
   next();
 };
 
-async function logActivity(orgId, userId, userName, companyId, companyName, action, detail) {
-  try { await Activity.create({ orgId, userId, userName, companyId, companyName, action, detail }); }
-  catch(e) { console.warn('Activity log:', e.message); }
+// requireFeature — bypassed entirely for developer accounts
+function requireFeature(feature) {
+  return (req, res, next) => {
+    if (req.isAdmin) return next();
+    const tier = req.org?.tier || 'starter';
+    if (!tierHasFeature(tier, feature)) {
+      return res.status(403).json({
+        error: `This feature requires a higher plan. "${FEATURES[feature]?.[0] || 'Pro'}" plan or above needed.`,
+        upgradeRequired: true,
+        feature,
+        currentTier: tier,
+      });
+    }
+    next();
+  };
 }
 
 // ══════════════════════════════════════════════
@@ -436,8 +446,9 @@ app.get('/org', authenticate, requireOrg, async (req, res) => {
     ...req.org.toObject(),
     seats,
     tierConfig,
-    features: tierConfig.features || [],
-    userRole: currentUser?.role || 'staff',
+    features: req.isAdmin ? Object.keys(FEATURES) : (tierConfig.features || []),
+    userRole: req.isAdmin ? 'owner' : (currentUser?.role || 'staff'),
+    isAdmin:  req.isAdmin || false,
     subscription: {
       status:      req.org.subscriptionStatus || '',
       code:        req.org.subscriptionCode   || '',
@@ -460,6 +471,9 @@ app.get('/paystack/config', (req, res) => {
     },
   });
 });
+
+// Public endpoint — what each tier includes (for pricing page / upgrade modal)
+app.get('/tier-features', (req, res) => {
   res.json({
     tiers: TIERS,
     features: FEATURES,
