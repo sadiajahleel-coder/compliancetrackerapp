@@ -657,10 +657,10 @@ function syncUserRole() {
 }
 
 const TIERS = {
-  starter:    { name:'Starter',    companies:1,  seats:1,  label:'Free',          monthlyPrice:0,       yearlyPrice:0 },
-  pro:        { name:'Pro',        companies:3,  seats:4,  label:'₦100,000/mo',   monthlyPrice:100000,  yearlyPrice:960000,  yearlyLabel:'₦960,000/yr' },
-  business:   { name:'Business',   companies:8,  seats:10, label:'₦250,000/mo',   monthlyPrice:250000,  yearlyPrice:2400000, yearlyLabel:'₦2,400,000/yr' },
-  enterprise: { name:'Enterprise', companies:999,seats:999,label:'Custom' },
+  starter:    { name:'Starter',    companies:1,  seats:1,  label:'Free',         monthlyPrice:0,      yearlyPrice:0,       yearlyLabel:'Free' },
+  pro:        { name:'Pro',        companies:3,  seats:4,  label:'₦12,000/mo',   monthlyPrice:12000,  yearlyPrice:115200,  yearlyLabel:'₦9,600/mo' },
+  business:   { name:'Business',   companies:8,  seats:10, label:'₦20,000/mo',   monthlyPrice:20000,  yearlyPrice:192000,  yearlyLabel:'₦16,000/mo' },
+  enterprise: { name:'Enterprise', companies:999,seats:999,label:'₦50,000/mo',   monthlyPrice:50000,  yearlyPrice:480000,  yearlyLabel:'₦40,000/mo' },
 };
 
 const DOC_LIBRARY = {
@@ -1816,9 +1816,11 @@ function setBilling(cycle) {
   });
 }
 
-function openUpgradeModal(targetTier) {
+function openUpgradeModal(targetTier, forceCycle) {
   const t = targetTier ? TIERS[targetTier] : null;
   if (!t) return;
+  // Allow pricing modal to force a billing cycle
+  if (forceCycle) _billingCycle = forceCycle;
   const isEnterprise = targetTier === 'enterprise';
   if (isEnterprise) {
     openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
@@ -1836,7 +1838,7 @@ function openUpgradeModal(targetTier) {
   const cycle = _billingCycle;
   const isYearly = cycle === 'yearly';
   const amount = isYearly ? t.yearlyPrice : t.monthlyPrice;
-  const label = isYearly ? t.yearlyLabel : t.label;
+  const label  = isYearly ? (t.yearlyLabel + '/mo') : t.label;
   const userEmail = JSON.parse(localStorage.getItem('ciq_user')||'{}').email || '';
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:420px">
@@ -2308,6 +2310,144 @@ function previewAuthLogo(input) {
   reader.readAsDataURL(file);
 }
 
+// ══════════════════════════════════════════════
+// PRICING MODAL (shown to new signups)
+// ══════════════════════════════════════════════
+function showPricingModal(onContinue) {
+  let billing = 'monthly';
+
+  const plans = [
+    {
+      key: 'starter', name: 'Starter', badge: '',
+      monthly: 0, yearly: 0,
+      monthlyLabel: 'Free', yearlyLabel: 'Free',
+      companies: 1, seats: 1,
+      color: '#3a3935', bg: '#f0ede6',
+      cta: 'Start Free',
+      ctaStyle: 'background:#f0ede6;color:#3a3935;border:1.5px solid #ccc9bf',
+      features: ['✓ 1 company', '✓ Document tracker', '✓ Expiry alerts & reminders', '✓ File uploads', '— No bid tracker', '— No agents', '— No shared links'],
+    },
+    {
+      key: 'pro', name: 'Pro', badge: '',
+      monthly: 12000, yearly: 9600,
+      monthlyLabel: '₦12,000/mo', yearlyLabel: '₦9,600/mo',
+      companies: 3, seats: 4,
+      color: '#1a4a8a', bg: '#e8eef8',
+      cta: 'Start Pro',
+      ctaStyle: 'background:#1a4a8a;color:#fff;border:none',
+      features: ['✓ 3 companies · 4 seats', '✓ Everything in Starter', '✓ Bid & tender tracker', '✓ Agents & contacts', '✓ Shareable doc links', '✓ Compliance report PDF', '✓ Calendar view'],
+    },
+    {
+      key: 'business', name: 'Business', badge: 'POPULAR',
+      monthly: 20000, yearly: 16000,
+      monthlyLabel: '₦20,000/mo', yearlyLabel: '₦16,000/mo',
+      companies: 8, seats: 10,
+      color: '#9a5a00', bg: '#fdf3e0',
+      cta: 'Start Business',
+      ctaStyle: 'background:#c9a227;color:#fff;border:none',
+      features: ['✓ 8 companies · 10 seats', '✓ Everything in Pro', '✓ Activity log & audit', '✓ Team collaboration', '✓ Priority document alerts', '✓ Bulk status updates', '✓ Advanced reporting'],
+    },
+    {
+      key: 'enterprise', name: 'Enterprise', badge: '',
+      monthly: 50000, yearly: 40000,
+      monthlyLabel: '₦50,000/mo', yearlyLabel: '₦40,000/mo',
+      companies: 999, seats: 999,
+      color: '#5a2d8a', bg: '#f0e8f8',
+      cta: 'Contact Us',
+      ctaStyle: 'background:#5a2d8a;color:#fff;border:none',
+      features: ['✓ Unlimited companies', '✓ Unlimited seats', '✓ Everything in Business', '✓ Priority support', '✓ Custom onboarding', '✓ Dedicated account manager', '✓ Custom integrations'],
+    },
+  ];
+
+  function renderModal() {
+    const isYearly = billing === 'yearly';
+    const el = document.getElementById('pricing-overlay');
+    if (!el) return;
+    el.innerHTML = `
+    <div style="min-height:100vh;background:#0e0e0c;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:'DM Sans',sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)">
+      <!-- Header -->
+      <div style="text-align:center;padding:36px 20px 24px">
+        <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:16px">
+          <div style="width:32px;height:32px;background:#1a472a;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px">📋</div>
+          <span style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff">ComplianceHQ</span>
+        </div>
+        <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#fff;margin-bottom:8px;line-height:1.2">Choose Your Plan</div>
+        <div style="font-size:14px;color:rgba(255,255,255,.5);margin-bottom:24px">Start free. Upgrade when you need more. Cancel anytime.</div>
+
+        <!-- Billing toggle -->
+        <div style="display:inline-flex;background:rgba(255,255,255,.08);border-radius:8px;padding:3px;gap:3px">
+          <button onclick="window._pricingBilling='monthly';window._renderPricing()" style="padding:8px 20px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all .15s;${!isYearly?'background:#fff;color:#0e0e0c':'background:transparent;color:rgba(255,255,255,.5)'}">Monthly</button>
+          <button onclick="window._pricingBilling='yearly';window._renderPricing()" style="padding:8px 20px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all .15s;display:flex;align-items:center;gap:6px;${isYearly?'background:#fff;color:#0e0e0c':'background:transparent;color:rgba(255,255,255,.5)'}">
+            Yearly <span style="font-size:10px;background:#1a472a;color:#6fcf8f;padding:2px 6px;border-radius:20px;font-weight:700">−20%</span>
+          </button>
+        </div>
+        ${isYearly ? '<div style="font-size:12px;color:#6fcf8f;margin-top:8px">✓ Billed annually — save up to ₦120,000/yr</div>' : ''}
+      </div>
+
+      <!-- Plans grid -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:1040px;margin:0 auto;padding:0 16px 40px">
+        ${plans.map(p => {
+          const price = isYearly ? p.yearly : p.monthly;
+          const priceLabel = isYearly ? p.yearlyLabel : p.monthlyLabel;
+          const isEnterprise = p.key === 'enterprise';
+          return `<div style="background:#1a1a18;border:1.5px solid ${p.key==='business'?'#c9a227':'rgba(255,255,255,.1)'};border-radius:14px;padding:22px;display:flex;flex-direction:column;position:relative;${p.key==='business'?'box-shadow:0 0 0 1px rgba(201,162,39,.3)':''}">
+            ${p.badge ? `<div style="position:absolute;top:-1px;right:16px;background:#c9a227;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:0 0 8px 8px;letter-spacing:.5px">${p.badge}</div>` : ''}
+            <div style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;background:${p.bg};color:${p.color};font-size:12px;font-weight:700;margin-bottom:12px;width:fit-content">${p.name}</div>
+            <div style="font-family:'Syne',sans-serif;font-size:${p.monthly===0?'28px':'32px'};font-weight:800;color:#fff;line-height:1;margin-bottom:4px">${p.monthly===0?'Free':priceLabel}</div>
+            ${p.monthly>0 ? `<div style="font-size:11px;color:rgba(255,255,255,.35);margin-bottom:4px">${isYearly?'billed ₦'+((p.yearly*12)/1000).toFixed(0)+'k/yr':'billed monthly'}</div>` : '<div style="height:16px;margin-bottom:4px"></div>'}
+            ${isYearly && p.monthly>0 ? `<div style="font-size:11px;color:#6fcf8f;margin-bottom:14px;font-weight:600">Save ₦${((p.monthly-p.yearly)*12).toLocaleString()}/yr</div>` : '<div style="height:18px;margin-bottom:14px"></div>'}
+            <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-bottom:20px">
+              ${p.features.map(f => `<div style="font-size:12px;color:${f.startsWith('✓')?'rgba(255,255,255,.8)':'rgba(255,255,255,.25)'};display:flex;align-items:center;gap:6px">${f}</div>`).join('')}
+            </div>
+            ${p.key === 'starter'
+              ? `<button onclick="window._choosePlan('starter')" style="width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;${p.ctaStyle}">${p.cta} →</button>`
+              : p.key === 'enterprise'
+              ? `<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20learn%20more%20about%20the%20Enterprise%20plan." style="display:block;width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;text-align:center;text-decoration:none;box-sizing:border-box;${p.ctaStyle}">✉️ Contact Sales</a>`
+              : `<button onclick="window._choosePlan('${p.key}','${priceLabel}',${price},${isYearly?1:0})" style="width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;${p.ctaStyle}">${p.cta} →</button>`
+            }
+          </div>`;
+        }).join('')}
+      </div>
+
+      <!-- Footer note -->
+      <div style="text-align:center;padding:0 20px 32px;color:rgba(255,255,255,.25);font-size:12px">
+        All plans include a 14-day free trial on paid features · No credit card required to start · Cancel anytime
+      </div>
+    </div>`;
+  }
+
+  // Mount overlay
+  let overlay = document.getElementById('pricing-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'pricing-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9998;overflow-y:auto';
+    document.body.appendChild(overlay);
+  }
+
+  // Global state for billing toggle re-render
+  window._pricingBilling = 'monthly';
+  window._renderPricing = () => {
+    billing = window._pricingBilling;
+    renderModal();
+  };
+
+  window._choosePlan = async (planKey, label, amount, yearly) => {
+    const el = document.getElementById('pricing-overlay');
+    if (el) el.remove();
+    if (planKey === 'starter') {
+      if (onContinue) onContinue();
+      return;
+    }
+    // Show payment modal then boot app
+    await onContinue();
+    // Small delay to let app load before opening upgrade modal
+    setTimeout(() => openUpgradeModal(planKey, yearly ? 'yearly' : 'monthly'), 600);
+  };
+
+  renderModal();
+}
+
 async function doAuth(mode) {
   const email = document.getElementById('auth-email').value.trim();
   const pass = document.getElementById('auth-pass').value;
@@ -2333,7 +2473,12 @@ async function doAuth(mode) {
     if (overlay) overlay.remove();
     const topbarBtn = document.getElementById('topbar-signin-btn');
     if (topbarBtn) topbarBtn.style.display = 'none';
-    initApp();
+    // New signups see pricing modal first; returning users go straight in
+    if (mode === 'signup') {
+      showPricingModal(() => initApp());
+    } else {
+      initApp();
+    }
   } catch(e) {
     const errEl = document.getElementById('auth-error');
     if (errEl) { errEl.textContent=e.message||'Authentication failed'; errEl.style.display='block'; }
