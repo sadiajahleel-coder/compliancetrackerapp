@@ -1,4 +1,4 @@
-// server.js — ComplianceHQ v2 — Multi-company, Tiers, Shared Views, Push
+// server.js — ComplianceHQ v3 — Full Feature Build
 import express from 'express';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
@@ -14,14 +14,35 @@ const __dirname = dirname(__filename);
 
 dotenv.config();
 const app = express();
-app.use(express.json({ limit: '10mb' }));
+app.use('/webhooks/paystack', express.raw({ type: 'application/json' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(cors());
 app.use(express.static(join(__dirname, 'public')));
 
 mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker');
 
 // ══════════════════════════════════════════════
-// TIER CONFIG
+// EMAIL HELPER
+// ══════════════════════════════════════════════
+async function sendEmail({ to, subject, html }) {
+  if (!process.env.SMTP_USER) {
+    console.log(`[EMAIL - dev mode] To: ${to} | Subject: ${subject}`);
+    return;
+  }
+  try {
+    const nodemailer = await import('nodemailer');
+    const t = nodemailer.default.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.SMTP_PORT || '587'),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    });
+    await t.sendMail({ from: `"ComplianceHQ" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`, to, subject, html });
+  } catch(e) { console.error('[EMAIL]', e.message); }
+}
+
+// ══════════════════════════════════════════════
+// TIERS
 // ══════════════════════════════════════════════
 const TIERS = {
   starter:    { name: 'Starter',    price: 0,      companies: 1,   seats: 1,   label: 'Free' },
@@ -47,93 +68,93 @@ const OrgSchema = new mongoose.Schema({
   name:      String,
   tier:      { type: String, enum: Object.keys(TIERS), default: 'starter' },
   logoUrl:   String,
-  seats:     [{ userId: mongoose.Schema.Types.ObjectId, email: String, role: String, invitedAt: Date }],
+  seats:     [{ userId: mongoose.Schema.Types.ObjectId, email: String, role: String, invitedAt: Date, accepted: { type: Boolean, default: false } }],
   createdAt: { type: Date, default: Date.now },
 });
 
 const DocumentSchema = new mongoose.Schema({
-  name:      String,
-  category:  String,
-  status:    { type: String, enum: ['missing','available','expired','in-progress','submitted'], default: 'missing' },
-  required:  Boolean,
+  name:       String,
+  category:   String,
+  status:     { type: String, enum: ['missing','available','expired','in-progress','submitted'], default: 'missing' },
+  required:   Boolean,
   expiryDate: Date,
   issueDate:  Date,
-  files:     [{ id: String, name: String, uploadedAt: Date, size: Number, url: String }],
-  notes:     String,
-  agentId:   String,
-  owner:     String,
+  files:      [{ id: String, name: String, uploadedAt: Date, size: Number, url: String }],
+  notes:      String,
+  agentId:    String,
+  owner:      String,
 });
 
 const AgentSchema = new mongoose.Schema({
-  name:     { type: String, required: true },
-  role:     String,
-  agency:   String,
-  phone:    String,
-  email:    String,
-  whatsapp: String,
-  notes:    String,
+  name: { type: String, required: true },
+  role: String, agency: String, phone: String,
+  email: String, whatsapp: String, notes: String,
   industries: [String],
 });
 
 const SharedViewSchema = new mongoose.Schema({
-  companyId:   { type: mongoose.Schema.Types.ObjectId, ref: 'Company', required: true },
-  token:       { type: String, unique: true, required: true },
-  label:       String,
-  agentId:     String,
-  docIds:      [String],
-  industries:  [String],
-  canComment:  { type: Boolean, default: false },
-  expiresAt:   Date,
-  createdAt:   { type: Date, default: Date.now },
+  companyId:  { type: mongoose.Schema.Types.ObjectId, ref: 'Company', required: true },
+  token:      { type: String, unique: true, required: true },
+  label: String, agentId: String, docIds: [String], industries: [String],
+  canComment: { type: Boolean, default: false },
+  expiresAt: Date, createdAt: { type: Date, default: Date.now },
 });
 
 const CompanySchema = new mongoose.Schema({
-  orgId:       { type: mongoose.Schema.Types.ObjectId, ref: 'Org', required: true },
-  userId:      { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  name:        { type: String, required: true },
-  rcNumber:    String,
-  industry:    String,
-  taxId:       String,
-  businessType:String,
-  age:         Number,
-  contact:     String,
-  address:     String,
-  pensionId:   String,
-  itfId:       String,
-  nsitfId:     String,
-  logoUrl:     String,
-  notes:       String,
-  documents:   [DocumentSchema],
-  agents:      [AgentSchema],
-  createdAt:   { type: Date, default: Date.now },
+  orgId:        { type: mongoose.Schema.Types.ObjectId, ref: 'Org', required: true },
+  userId:       { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  name:         { type: String, required: true },
+  rcNumber:     String, industry: String, taxId: String, businessType: String,
+  age: Number, contact: String, address: String,
+  pensionId: String, itfId: String, nsitfId: String, logoUrl: String, notes: String,
+  documents: [DocumentSchema], agents: [AgentSchema],
+  createdAt: { type: Date, default: Date.now },
 });
 
 const OpportunitySchema = new mongoose.Schema({
   companyId:     { type: mongoose.Schema.Types.ObjectId, ref: 'Company', required: true },
-  title:         String,
-  client:        String,
+  title: String, client: String,
   type:          { type: String, enum: ['government','private'], default: 'government' },
-  deadline:      Date,
-  requiredDocs:  [String],
-  submittedDocs: [String],
+  deadline: Date, requiredDocs: [String], submittedDocs: [String],
   status:        { type: String, enum: ['drafting','ready','submitted','won','lost'], default: 'drafting' },
-  completionPercent: Number,
-  notes:         String,
-  createdAt:     { type: Date, default: Date.now },
+  completionPercent: Number, notes: String,
+  createdAt: { type: Date, default: Date.now },
 });
 
-// Stores dismissed alert fingerprints per user
 const DismissedAlertSchema = new mongoose.Schema({
-  userId:      { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  fingerprint: String, // e.g. "expired:docId" or "expiring:docId:30"
-  dismissedAt: { type: Date, default: Date.now },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  fingerprint: String, dismissedAt: { type: Date, default: Date.now },
 });
 
-// Web Push subscriptions
 const PushSubSchema = new mongoose.Schema({
-  userId:       { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  subscription: Object, // PushSubscription JSON
-  createdAt:    { type: Date, default: Date.now },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  subscription: Object, createdAt: { type: Date, default: Date.now },
+});
+
+const ResetTokenSchema = new mongoose.Schema({
+  userId:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  token:     { type: String, required: true },
+  expiresAt: { type: Date, required: true },
+  used:      { type: Boolean, default: false },
+});
+
+const InviteTokenSchema = new mongoose.Schema({
+  orgId:     { type: mongoose.Schema.Types.ObjectId, ref: 'Org', required: true },
+  email: String, role: String,
+  token:     { type: String, required: true, unique: true },
+  expiresAt: { type: Date, required: true },
+  accepted:  { type: Boolean, default: false },
+});
+
+const ActivitySchema = new mongoose.Schema({
+  orgId:       { type: mongoose.Schema.Types.ObjectId, ref: 'Org' },
+  userId:      { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  userName:    String,
+  companyId:   mongoose.Schema.Types.ObjectId,
+  companyName: String,
+  action:      String,
+  detail:      String,
+  createdAt:   { type: Date, default: Date.now },
 });
 
 const User           = mongoose.model('User', UserSchema);
@@ -143,6 +164,9 @@ const Opportunity    = mongoose.model('Opportunity', OpportunitySchema);
 const SharedView     = mongoose.model('SharedView', SharedViewSchema);
 const DismissedAlert = mongoose.model('DismissedAlert', DismissedAlertSchema);
 const PushSub        = mongoose.model('PushSub', PushSubSchema);
+const ResetToken     = mongoose.model('ResetToken', ResetTokenSchema);
+const InviteToken    = mongoose.model('InviteToken', InviteTokenSchema);
+const Activity       = mongoose.model('Activity', ActivitySchema);
 
 // ══════════════════════════════════════════════
 // MIDDLEWARE
@@ -151,22 +175,22 @@ const authenticate = (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'No token' });
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
-    req.userId = decoded.id;
-    req.orgId  = decoded.orgId;
-    next();
-  } catch {
-    res.status(401).json({ error: 'Invalid token' });
-  }
+    const d = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+    req.userId = d.id; req.orgId = d.orgId; next();
+  } catch { res.status(401).json({ error: 'Invalid token' }); }
 };
 
 const requireOrg = async (req, res, next) => {
-  if (!req.orgId) return res.status(403).json({ error: 'No organisation on token — please log out and sign in again.' });
+  if (!req.orgId) return res.status(403).json({ error: 'No organisation — please sign in again.' });
   const org = await Org.findById(req.orgId);
-  if (!org) return res.status(403).json({ error: 'Organisation not found — please log out and sign in again.' });
-  req.org = org;
-  next();
+  if (!org) return res.status(403).json({ error: 'Organisation not found.' });
+  req.org = org; next();
 };
+
+async function logActivity(orgId, userId, userName, companyId, companyName, action, detail) {
+  try { await Activity.create({ orgId, userId, userName, companyId, companyName, action, detail }); }
+  catch(e) { console.warn('Activity log:', e.message); }
+}
 
 // ══════════════════════════════════════════════
 // AUTH
@@ -174,36 +198,103 @@ const requireOrg = async (req, res, next) => {
 app.post('/auth/signup', async (req, res) => {
   try {
     const { email, password, name, orgName, logoUrl } = req.body;
+    if (!email || !password) return res.status(400).json({ error: 'Email and password are required.' });
+    const existing = await User.findOne({ email: email.toLowerCase() });
+    if (existing) return res.status(400).json({ error: 'An account with this email already exists.' });
     const hashed = await bcrypt.hash(password, 10);
-    const user   = await User.create({ email, password: hashed, name, role: 'owner' });
-    const org    = await Org.create({ ownerId: user._id, name: orgName || (name || email) + "'s Workspace", tier: 'starter', logoUrl: logoUrl || '' });
-    user.orgId   = org._id;
-    await user.save();
-    // Verify org was saved correctly before issuing token
-    const savedUser = await User.findById(user._id);
-    if (!savedUser.orgId) throw new Error('Failed to link organisation — please try again.');
-    const token = jwt.sign({ id: savedUser._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
-    res.json({ token, user: { id: savedUser._id, email, name, role: savedUser.role }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    const user   = await User.create({ email: email.toLowerCase(), password: hashed, name, role: 'owner' });
+    const org    = await Org.create({ ownerId: user._id, name: orgName || `${name || email}'s Workspace`, tier: 'starter', logoUrl: logoUrl || '' });
+    user.orgId   = org._id; await user.save();
+    const token  = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
+    res.json({ token, user: { id: user._id, email, name, role: 'owner' }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.post('/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email });
-    if (!user || !(await bcrypt.compare(password, user.password))) return res.status(401).json({ error: 'Invalid credentials' });
-
-    // Auto-heal: if user has no org (e.g. old/broken account), create one now
+    const user = await User.findOne({ email: email?.toLowerCase() });
+    if (!user || !(await bcrypt.compare(password, user.password))) return res.status(401).json({ error: 'Invalid email or password.' });
     let org = user.orgId ? await Org.findById(user.orgId) : null;
-    if (!org) {
-      org = await Org.create({ ownerId: user._id, name: (user.name || email) + "'s Workspace", tier: 'starter' });
-      user.orgId = org._id;
-      await user.save();
-    }
-
+    if (!org) { org = await Org.create({ ownerId: user._id, name: `${user.name || email}'s Workspace`, tier: 'starter' }); user.orgId = org._id; await user.save(); }
     const token = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
     res.json({ token, user: { id: user._id, email: user.email, name: user.name, role: user.role }, org: { id: org._id, name: org.name, tier: org.tier, logoUrl: org.logoUrl } });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+app.post('/auth/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email: email?.toLowerCase() });
+    if (user) {
+      const token = crypto.randomBytes(32).toString('hex');
+      await ResetToken.create({ userId: user._id, token, expiresAt: new Date(Date.now() + 3600000) });
+      const url = `${process.env.APP_URL || 'https://compliancetrackerapp.onrender.com'}/reset-password?token=${token}`;
+      await sendEmail({ to: user.email, subject: 'Reset your ComplianceHQ password', html: `
+        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px">
+          <h2 style="color:#1a472a">Reset your password</h2>
+          <p>Hi ${user.name || 'there'},</p>
+          <p>Click the button below to reset your password. This link expires in <strong>1 hour</strong>.</p>
+          <a href="${url}" style="display:inline-block;background:#1a472a;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin:16px 0">Reset Password →</a>
+          <p style="color:#999;font-size:12px">If you didn't request this, ignore this email. Your password won't change.</p>
+        </div>` });
+    }
+    res.json({ sent: true }); // always return success to prevent email enumeration
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+app.post('/auth/reset-password', async (req, res) => {
+  try {
+    const { token, password } = req.body;
+    if (!password || password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    const reset = await ResetToken.findOne({ token, used: false, expiresAt: { $gt: new Date() } });
+    if (!reset) return res.status(400).json({ error: 'Reset link is invalid or has expired.' });
+    await User.findByIdAndUpdate(reset.userId, { password: await bcrypt.hash(password, 10) });
+    reset.used = true; await reset.save();
+    res.json({ reset: true });
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+app.post('/auth/change-password', authenticate, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!newPassword || newPassword.length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    const user = await User.findById(req.userId);
+    if (!(await bcrypt.compare(currentPassword, user.password))) return res.status(400).json({ error: 'Current password is incorrect.' });
+    user.password = await bcrypt.hash(newPassword, 10); await user.save();
+    res.json({ changed: true });
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+// ══════════════════════════════════════════════
+// TEAM INVITES
+// ══════════════════════════════════════════════
+app.get('/auth/invite/:token', async (req, res) => {
+  try {
+    const invite = await InviteToken.findOne({ token: req.params.token, accepted: false, expiresAt: { $gt: new Date() } });
+    if (!invite) return res.status(400).json({ error: 'Invite link is invalid or has expired.' });
+    const org = await Org.findById(invite.orgId);
+    res.json({ email: invite.email, role: invite.role, orgName: org?.name });
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+app.post('/auth/accept-invite', async (req, res) => {
+  try {
+    const { token, password, name } = req.body;
+    const invite = await InviteToken.findOne({ token, accepted: false, expiresAt: { $gt: new Date() } });
+    if (!invite) return res.status(400).json({ error: 'Invite link is invalid or has expired.' });
+    const org = await Org.findById(invite.orgId);
+    if (!org) return res.status(400).json({ error: 'Workspace not found.' });
+    let user = await User.findOne({ email: invite.email.toLowerCase() });
+    if (user) { user.orgId = org._id; user.role = invite.role || 'staff'; await user.save(); }
+    else { user = await User.create({ email: invite.email.toLowerCase(), password: await bcrypt.hash(password, 10), name: name || invite.email, role: invite.role || 'staff', orgId: org._id }); }
+    const seat = org.seats.find(s => s.email === invite.email);
+    if (seat) { seat.userId = user._id; seat.accepted = true; }
+    await org.save();
+    invite.accepted = true; await invite.save();
+    const jwtToken = jwt.sign({ id: user._id, orgId: org._id }, process.env.JWT_SECRET || 'secret');
+    res.json({ token: jwtToken, user: { id: user._id, email: user.email, name: user.name, role: user.role }, org: { id: org._id, name: org.name, tier: org.tier } });
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
@@ -219,54 +310,74 @@ app.get('/org', authenticate, requireOrg, async (req, res) => {
 
 app.patch('/org', authenticate, requireOrg, async (req, res) => {
   try {
-    const org = req.org;
-    if (org.ownerId.toString() !== req.userId) return res.status(403).json({ error: 'Only owner can edit org' });
-    ['name','logoUrl'].forEach(k => { if (req.body[k] !== undefined) org[k] = req.body[k]; });
-    await org.save();
-    res.json(org);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    if (req.org.ownerId.toString() !== req.userId) return res.status(403).json({ error: 'Only owner can edit org' });
+    ['name','logoUrl','tier'].forEach(k => { if (req.body[k] !== undefined) req.org[k] = req.body[k]; });
+    await req.org.save(); res.json(req.org);
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-// Invite seat
 app.post('/org/seats', authenticate, requireOrg, async (req, res) => {
   try {
     const { email, role } = req.body;
     const tier = TIERS[req.org.tier];
     if ((req.org.seats || []).length >= tier.seats - 1) return res.status(400).json({ error: `Seat limit reached for ${tier.name} plan` });
-    const existing = req.org.seats.find(s => s.email === email);
-    if (existing) return res.status(400).json({ error: 'Already invited' });
-    req.org.seats.push({ email, role: role || 'staff', invitedAt: new Date() });
+    if (req.org.seats.find(s => s.email === email)) return res.status(400).json({ error: 'Already invited' });
+    req.org.seats.push({ email, role: role || 'staff', invitedAt: new Date(), accepted: false });
     await req.org.save();
+    const inviteToken = crypto.randomBytes(24).toString('hex');
+    await InviteToken.create({ orgId: req.org._id, email, role: role || 'staff', token: inviteToken, expiresAt: new Date(Date.now() + 7 * 86400000) });
+    const inviteUrl = `${process.env.APP_URL || 'https://compliancetrackerapp.onrender.com'}/accept-invite?token=${inviteToken}`;
+    const inviter = await User.findById(req.userId).select('name');
+    await sendEmail({ to: email, subject: `You're invited to join ${req.org.name} on ComplianceHQ`, html: `
+      <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px">
+        <h2 style="color:#1a472a">You've been invited!</h2>
+        <p><strong>${inviter?.name || 'Someone'}</strong> has invited you to join <strong>${req.org.name}</strong> on ComplianceHQ as a <strong>${role || 'staff'}</strong> member.</p>
+        <a href="${inviteUrl}" style="display:inline-block;background:#1a472a;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin:16px 0">Accept Invitation →</a>
+        <p style="color:#999;font-size:12px">This invite expires in 7 days. If you didn't expect this, you can ignore it.</p>
+      </div>` });
     res.json(req.org.seats);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.delete('/org/seats/:email', authenticate, requireOrg, async (req, res) => {
   try {
     req.org.seats = req.org.seats.filter(s => s.email !== req.params.email);
-    await req.org.save();
-    res.json({ deleted: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    await req.org.save(); res.json({ deleted: true });
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
-// COMPANIES — scoped to org
+// ACTIVITY LOG
+// ══════════════════════════════════════════════
+app.get('/activity', authenticate, requireOrg, async (req, res) => {
+  try {
+    const logs = await Activity.find({ orgId: req.org._id }).sort({ createdAt: -1 }).limit(50);
+    res.json(logs);
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+// ══════════════════════════════════════════════
+// COMPANIES
 // ══════════════════════════════════════════════
 app.post('/companies', authenticate, requireOrg, async (req, res) => {
   try {
-    const tier = TIERS[req.org.tier];
+    const tier  = TIERS[req.org.tier];
     const count = await Company.countDocuments({ orgId: req.org._id });
     if (count >= tier.companies) return res.status(400).json({ error: `Company limit reached for ${tier.name} plan (${tier.companies} max)` });
-    const company = await Company.create({ ...req.body, orgId: req.org._id, userId: req.userId, documents: getDefaultDocuments() });
+    if (req.body.rcNumber) {
+      const dup = await Company.findOne({ orgId: req.org._id, rcNumber: req.body.rcNumber });
+      if (dup) return res.status(400).json({ error: `RC Number already registered under "${dup.name}"` });
+    }
+    const company = await Company.create({ ...req.body, orgId: req.org._id, userId: req.userId, documents: req.body.documents || getDefaultDocuments() });
+    const user = await User.findById(req.userId).select('name');
+    await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'company_created', `Added company "${company.name}"`);
     res.json(company);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.get('/companies', authenticate, requireOrg, async (req, res) => {
-  try {
-    const companies = await Company.find({ orgId: req.org._id });
-    res.json(companies);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  try { res.json(await Company.find({ orgId: req.org._id })); }
+  catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.get('/companies/:id', authenticate, requireOrg, async (req, res) => {
@@ -274,18 +385,19 @@ app.get('/companies/:id', authenticate, requireOrg, async (req, res) => {
     const company = await Company.findOne({ _id: req.params.id, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     res.json(company);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.patch('/companies/:id', authenticate, requireOrg, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.id, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    const allowed = ['name','rcNumber','industry','businessType','contact','address','taxId','pensionId','itfId','nsitfId','notes','logoUrl'];
-    allowed.forEach(k => { if (req.body[k] !== undefined) company[k] = req.body[k]; });
+    ['name','rcNumber','industry','businessType','contact','address','taxId','pensionId','itfId','nsitfId','notes','logoUrl'].forEach(k => { if (req.body[k] !== undefined) company[k] = req.body[k]; });
     await company.save();
+    const user = await User.findById(req.userId).select('name');
+    await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'company_updated', `Updated "${company.name}"`);
     res.json(company);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.delete('/companies/:id', authenticate, requireOrg, async (req, res) => {
@@ -295,7 +407,7 @@ app.delete('/companies/:id', authenticate, requireOrg, async (req, res) => {
     await Opportunity.deleteMany({ companyId: req.params.id });
     await SharedView.deleteMany({ companyId: req.params.id });
     res.json({ deleted: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
@@ -307,33 +419,41 @@ app.patch('/companies/:companyId/documents/:docId', authenticate, requireOrg, as
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     const doc = company.documents.id(req.params.docId);
     if (!doc) return res.status(404).json({ error: 'Document not found' });
-    const allowed = ['name','category','status','required','expiryDate','issueDate','notes','owner','agentId'];
-    allowed.forEach(k => { if (req.body[k] !== undefined) doc[k] = req.body[k]; });
+    const prevStatus = doc.status;
+    ['name','category','status','required','expiryDate','issueDate','notes','owner','agentId'].forEach(k => { if (req.body[k] !== undefined) doc[k] = req.body[k]; });
     await company.save();
+    if (req.body.status && req.body.status !== prevStatus) {
+      const user = await User.findById(req.userId).select('name');
+      await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'doc_updated', `"${doc.name}" → ${req.body.status}`);
+    }
     res.json(doc);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.post('/companies/:companyId/documents', authenticate, requireOrg, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    company.documents.push(req.body);
-    await company.save();
+    company.documents.push(req.body); await company.save();
+    const user = await User.findById(req.userId).select('name');
+    await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'doc_added', `Added "${req.body.name}"`);
     res.json(company);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.delete('/companies/:companyId/documents/:docId', authenticate, requireOrg, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    company.documents.id(req.params.docId).deleteOne();
-    await company.save();
+    const doc = company.documents.id(req.params.docId);
+    const docName = doc?.name; doc.deleteOne(); await company.save();
+    const user = await User.findById(req.userId).select('name');
+    await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'doc_deleted', `Removed "${docName}"`);
     res.json({ deleted: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
+// File upload
 app.post('/companies/:companyId/documents/:docId/files', authenticate, requireOrg, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
@@ -341,11 +461,26 @@ app.post('/companies/:companyId/documents/:docId/files', authenticate, requireOr
     const doc = company.documents.id(req.params.docId);
     if (!doc) return res.status(404).json({ error: 'Document not found' });
     const { name, data, size } = req.body;
-    doc.files.push({ id: Date.now().toString(), name, uploadedAt: new Date(), size, url: data });
-    doc.status = 'available';
+    if (!data) return res.status(400).json({ error: 'No file data' });
+    if (data.length > 7_000_000) return res.status(400).json({ error: 'File too large (max 5MB)' });
+    doc.files.push({ id: crypto.randomBytes(8).toString('hex'), name, uploadedAt: new Date(), size, url: data });
+    if (doc.status === 'missing') doc.status = 'available';
     await company.save();
+    const user = await User.findById(req.userId).select('name');
+    await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'doc_uploaded', `Uploaded "${name}" to "${doc.name}"`);
     res.json(doc);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+app.delete('/companies/:companyId/documents/:docId/files/:fileId', authenticate, requireOrg, async (req, res) => {
+  try {
+    const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
+    if (!company) return res.status(403).json({ error: 'Unauthorized' });
+    const doc = company.documents.id(req.params.docId);
+    if (!doc) return res.status(404).json({ error: 'Document not found' });
+    doc.files = doc.files.filter(f => f.id !== req.params.fileId);
+    await company.save(); res.json(doc);
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
@@ -356,17 +491,18 @@ app.get('/companies/:companyId/agents', authenticate, requireOrg, async (req, re
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     res.json(company.agents || []);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.post('/companies/:companyId/agents', authenticate, requireOrg, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    company.agents.push(req.body);
-    await company.save();
+    company.agents.push(req.body); await company.save();
+    const user = await User.findById(req.userId).select('name');
+    await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'agent_added', `Added agent "${req.body.name}"`);
     res.json(company.agents[company.agents.length - 1]);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, async (req, res) => {
@@ -375,20 +511,16 @@ app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, asy
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     const agent = company.agents.id(req.params.agentId);
     if (!agent) return res.status(404).json({ error: 'Agent not found' });
-    Object.assign(agent, req.body);
-    await company.save();
-    res.json(agent);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    Object.assign(agent, req.body); await company.save(); res.json(agent);
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.delete('/companies/:companyId/agents/:agentId', authenticate, requireOrg, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    company.agents.id(req.params.agentId).deleteOne();
-    await company.save();
-    res.json({ deleted: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    company.agents.id(req.params.agentId).deleteOne(); await company.save(); res.json({ deleted: true });
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
@@ -398,41 +530,39 @@ app.post('/companies/:companyId/opportunities', authenticate, requireOrg, async 
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    const opportunity = await Opportunity.create({ ...req.body, companyId: req.params.companyId });
-    res.json(opportunity);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    const opp = await Opportunity.create({ ...req.body, companyId: req.params.companyId });
+    const user = await User.findById(req.userId).select('name');
+    await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'bid_created', `Added bid "${opp.title}"`);
+    res.json(opp);
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.get('/companies/:companyId/opportunities', authenticate, requireOrg, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    const opportunities = await Opportunity.find({ companyId: req.params.companyId });
-    res.json(opportunities);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    res.json(await Opportunity.find({ companyId: req.params.companyId }));
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.patch('/opportunities/:id', authenticate, requireOrg, async (req, res) => {
   try {
-    const opportunity = await Opportunity.findById(req.params.id);
-    if (!opportunity) return res.status(404).json({ error: 'Not found' });
-    const company = await Company.findOne({ _id: opportunity.companyId, orgId: req.org._id });
+    const opp = await Opportunity.findById(req.params.id);
+    if (!opp) return res.status(404).json({ error: 'Not found' });
+    const company = await Company.findOne({ _id: opp.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    Object.assign(opportunity, req.body);
-    await opportunity.save();
-    res.json(opportunity);
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    Object.assign(opp, req.body); await opp.save(); res.json(opp);
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.delete('/opportunities/:id', authenticate, requireOrg, async (req, res) => {
   try {
-    const opportunity = await Opportunity.findById(req.params.id);
-    if (!opportunity) return res.status(404).json({ error: 'Not found' });
-    const company = await Company.findOne({ _id: opportunity.companyId, orgId: req.org._id });
+    const opp = await Opportunity.findById(req.params.id);
+    if (!opp) return res.status(404).json({ error: 'Not found' });
+    const company = await Company.findOne({ _id: opp.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    await opportunity.deleteOne();
-    res.json({ deleted: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    await opp.deleteOne(); res.json({ deleted: true });
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
@@ -443,18 +573,9 @@ app.post('/companies/:companyId/shared-views', authenticate, requireOrg, async (
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     const token = crypto.randomBytes(20).toString('hex');
-    const view = await SharedView.create({
-      companyId: req.params.companyId,
-      token,
-      label: req.body.label || 'Shared View',
-      agentId: req.body.agentId || '',
-      docIds: req.body.docIds || [],
-      industries: req.body.industries || [],
-      canComment: req.body.canComment || false,
-      expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
-    });
+    const view = await SharedView.create({ companyId: req.params.companyId, token, label: req.body.label || 'Shared View', agentId: req.body.agentId || '', docIds: req.body.docIds || [], industries: req.body.industries || [], canComment: req.body.canComment || false, expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null });
     res.json({ ...view.toObject(), url: `/share/${token}` });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.get('/companies/:companyId/shared-views', authenticate, requireOrg, async (req, res) => {
@@ -463,7 +584,7 @@ app.get('/companies/:companyId/shared-views', authenticate, requireOrg, async (r
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     const views = await SharedView.find({ companyId: req.params.companyId });
     res.json(views.map(v => ({ ...v.toObject(), url: `/share/${v.token}` })));
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 app.delete('/shared-views/:id', authenticate, requireOrg, async (req, res) => {
@@ -472,161 +593,135 @@ app.delete('/shared-views/:id', authenticate, requireOrg, async (req, res) => {
     if (!view) return res.status(404).json({ error: 'Not found' });
     const company = await Company.findOne({ _id: view.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    await view.deleteOne();
-    res.json({ deleted: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    await view.deleteOne(); res.json({ deleted: true });
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-// Public shared view endpoint
 app.get('/share/:token', async (req, res) => {
-  // Browser navigation — serve the SPA which detects the /share/ path and renders the view
-  const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
-  if (acceptsHtml) return res.sendFile(join(__dirname, 'public', 'index.html'));
-
-  // API / fetch call — return JSON data
+  if (req.headers.accept?.includes('text/html')) return res.sendFile(join(__dirname, 'public', 'index.html'));
   try {
     const view = await SharedView.findOne({ token: req.params.token });
     if (!view) return res.status(404).json({ error: 'Share link not found or expired' });
     if (view.expiresAt && view.expiresAt < new Date()) return res.status(410).json({ error: 'This share link has expired' });
     const company = await Company.findById(view.companyId);
     if (!company) return res.status(404).json({ error: 'Company not found' });
-
     let docs = company.documents;
-    if (view.docIds && view.docIds.length > 0) {
-      docs = docs.filter(d => view.docIds.includes(d._id.toString()));
-    }
-    if (view.industries && view.industries.length > 0) {
-      docs = docs.filter(d => view.industries.includes(d.category));
-    }
-
+    if (view.docIds?.length) docs = docs.filter(d => view.docIds.includes(d._id.toString()));
+    if (view.industries?.length) docs = docs.filter(d => view.industries.includes(d.category));
     const agent = view.agentId ? company.agents.id(view.agentId) : null;
-
-    res.json({
-      label: view.label,
-      companyName: company.name,
-      industry: company.industry,
-      documents: docs.map(d => ({
-        id: d._id, name: d.name, category: d.category,
-        status: d.status, required: d.required,
-        expiryDate: d.expiryDate, issueDate: d.issueDate, notes: d.notes,
-      })),
-      agent: agent ? { name: agent.name, role: agent.role, agency: agent.agency, phone: agent.phone, email: agent.email, whatsapp: agent.whatsapp } : null,
-      canComment: view.canComment,
-      createdAt: view.createdAt,
-    });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+    res.json({ label: view.label, companyName: company.name, industry: company.industry, documents: docs.map(d => ({ id: d._id, name: d.name, category: d.category, status: d.status, required: d.required, expiryDate: d.expiryDate, issueDate: d.issueDate, notes: d.notes })), agent: agent ? { name: agent.name, role: agent.role, agency: agent.agency, phone: agent.phone, email: agent.email, whatsapp: agent.whatsapp } : null, canComment: view.canComment, createdAt: view.createdAt });
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-// Serve shared view page
-app.get('/share/:token/view', (req, res) => {
-  res.sendFile(join(__dirname, 'public', 'index.html'));
-});
+app.get('/share/:token/view', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
 
 // ══════════════════════════════════════════════
 // DISMISSED ALERTS
 // ══════════════════════════════════════════════
 app.get('/alerts/dismissed', authenticate, async (req, res) => {
-  try {
-    const dismissed = await DismissedAlert.find({ userId: req.userId });
-    res.json(dismissed.map(d => d.fingerprint));
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  try { res.json((await DismissedAlert.find({ userId: req.userId })).map(d => d.fingerprint)); }
+  catch(err) { res.status(400).json({ error: err.message }); }
 });
-
 app.post('/alerts/dismiss', authenticate, async (req, res) => {
   try {
-    const { fingerprint } = req.body;
-    await DismissedAlert.findOneAndUpdate(
-      { userId: req.userId, fingerprint },
-      { userId: req.userId, fingerprint, dismissedAt: new Date() },
-      { upsert: true }
-    );
+    await DismissedAlert.findOneAndUpdate({ userId: req.userId, fingerprint: req.body.fingerprint }, { userId: req.userId, fingerprint: req.body.fingerprint, dismissedAt: new Date() }, { upsert: true });
     res.json({ dismissed: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
-
 app.delete('/alerts/dismissed', authenticate, async (req, res) => {
-  try {
-    await DismissedAlert.deleteMany({ userId: req.userId });
-    res.json({ cleared: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  try { await DismissedAlert.deleteMany({ userId: req.userId }); res.json({ cleared: true }); }
+  catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
-// PUSH NOTIFICATIONS (Web Push)
+// PUSH
 // ══════════════════════════════════════════════
 app.post('/push/subscribe', authenticate, async (req, res) => {
   try {
-    const { subscription } = req.body;
-    await PushSub.findOneAndUpdate(
-      { userId: req.userId },
-      { userId: req.userId, subscription },
-      { upsert: true }
-    );
+    await PushSub.findOneAndUpdate({ userId: req.userId }, { userId: req.userId, subscription: req.body.subscription }, { upsert: true });
     res.json({ subscribed: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
-
 app.delete('/push/unsubscribe', authenticate, async (req, res) => {
-  try {
-    await PushSub.deleteMany({ userId: req.userId });
-    res.json({ unsubscribed: true });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  try { await PushSub.deleteMany({ userId: req.userId }); res.json({ unsubscribed: true }); }
+  catch(err) { res.status(400).json({ error: err.message }); }
 });
-
-// VAPID public key endpoint (for frontend subscription)
-app.get('/push/vapid-public-key', (req, res) => {
-  res.json({ key: process.env.VAPID_PUBLIC_KEY || null });
-});
-
-// Internal: send a push to a user (called by scheduled jobs or triggers)
-// To enable real push: npm install web-push, then set VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY + VAPID_EMAIL in .env
-// Generate keys with: npx web-push generate-vapid-keys
+app.get('/push/vapid-public-key', (req, res) => res.json({ key: process.env.VAPID_PUBLIC_KEY || null }));
 app.post('/push/send', authenticate, async (req, res) => {
   try {
-    const { title, body, url, urgent } = req.body;
     const subs = await PushSub.find({ userId: req.userId });
     if (!subs.length) return res.json({ sent: 0 });
-
-    // Only attempt real push if web-push is configured
     if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
       try {
-        const webpush = await import('web-push');
-        webpush.default.setVapidDetails(
-          process.env.VAPID_EMAIL || 'mailto:compliancetracker@gmail.com',
-          process.env.VAPID_PUBLIC_KEY,
-          process.env.VAPID_PRIVATE_KEY
-        );
-        const payload = JSON.stringify({ title: title || 'ComplianceHQ', body, url: url || '/', urgent: !!urgent });
-        await Promise.allSettled(subs.map(s => webpush.default.sendNotification(s.subscription, payload)));
-      } catch(e) { console.warn('web-push not available:', e.message); }
+        const wp = await import('web-push');
+        wp.default.setVapidDetails(process.env.VAPID_EMAIL || 'mailto:compliancetracker@gmail.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+        const payload = JSON.stringify({ title: req.body.title || 'ComplianceHQ', body: req.body.body, url: req.body.url || '/', urgent: !!req.body.urgent });
+        await Promise.allSettled(subs.map(s => wp.default.sendNotification(s.subscription, payload)));
+      } catch(e) { console.warn('web-push:', e.message); }
     }
     res.json({ sent: subs.length });
-  } catch (err) { res.status(400).json({ error: err.message }); }
+  } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
 // ══════════════════════════════════════════════
-// HELPER
+// PAYSTACK WEBHOOK
+// ══════════════════════════════════════════════
+app.post('/webhooks/paystack', async (req, res) => {
+  try {
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (secret) {
+      const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
+      if (hash !== req.headers['x-paystack-signature']) return res.status(401).json({ error: 'Invalid signature' });
+    }
+    const event = JSON.parse(req.body);
+    if (event.event === 'charge.success') {
+      const { metadata } = event.data;
+      if (metadata?.orgId && metadata?.tier) {
+        await Org.findByIdAndUpdate(metadata.orgId, { tier: metadata.tier });
+        console.log(`[PAYSTACK] Upgraded org ${metadata.orgId} to ${metadata.tier}`);
+      }
+    }
+    res.json({ received: true });
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+// ══════════════════════════════════════════════
+// SPA ROUTES
+// ══════════════════════════════════════════════
+app.get('/accept-invite', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
+app.get('/reset-password', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
+
+// ══════════════════════════════════════════════
+// DEFAULT DOCUMENTS
 // ══════════════════════════════════════════════
 function getDefaultDocuments() {
   return [
-    { name: 'Certificate of Incorporation',       category: 'Legal',      status: 'missing', required: true },
-    { name: 'CAC Form / Status Report',            category: 'Legal',      status: 'missing', required: true },
-    { name: 'Memorandum of Association',           category: 'Legal',      status: 'missing', required: true },
-    { name: 'Articles of Association',             category: 'Legal',      status: 'missing', required: true },
-    { name: 'Annual Returns (NK1)',                category: 'Compliance', status: 'missing', required: true },
-    { name: 'Tax Clearance Certificate (TCC)',     category: 'Tax',        status: 'missing', required: true },
-    { name: 'VAT Registration',                    category: 'Tax',        status: 'missing', required: false },
-    { name: 'ITF Compliance Certificate',          category: 'Compliance', status: 'missing', required: false },
-    { name: 'NSITF Certificate',                   category: 'Compliance', status: 'missing', required: false },
-    { name: 'Audited Financial Statements (3 yrs)',category: 'Financial',  status: 'missing', required: true },
-    { name: 'Bank Reference Letter',               category: 'Financial',  status: 'missing', required: false },
-    { name: 'Company Profile',                     category: 'Business',   status: 'missing', required: true },
-    { name: 'Business Plan',                       category: 'Business',   status: 'missing', required: false },
+    { name: 'Certificate of Incorporation',        category: 'Legal',       status: 'missing', required: true },
+    { name: 'CAC Form / Status Report',             category: 'Legal',       status: 'missing', required: true },
+    { name: 'Memorandum of Association',            category: 'Legal',       status: 'missing', required: true },
+    { name: 'Articles of Association',              category: 'Legal',       status: 'missing', required: true },
+    { name: 'Annual Returns (NK1)',                 category: 'Compliance',  status: 'missing', required: true },
+    { name: 'Tax Clearance Certificate (TCC)',      category: 'Tax',         status: 'missing', required: true },
+    { name: 'VAT Registration',                     category: 'Tax',         status: 'missing', required: false },
+    { name: 'ITF Compliance Certificate',           category: 'Compliance',  status: 'missing', required: false },
+    { name: 'NSITF Certificate',                    category: 'Compliance',  status: 'missing', required: false },
+    { name: 'Pension Compliance Certificate',       category: 'Compliance',  status: 'missing', required: false },
+    { name: 'Audited Financial Statements (3 yrs)', category: 'Financial',   status: 'missing', required: true },
+    { name: 'Bank Reference Letter',                category: 'Financial',   status: 'missing', required: false },
+    { name: 'Company Profile',                      category: 'Business',    status: 'missing', required: true },
+    { name: 'Business Plan',                        category: 'Business',    status: 'missing', required: false },
+    { name: 'BPP Registration',                     category: 'Procurement', status: 'missing', required: false },
   ];
 }
 
-// Catch-all
-app.get('*', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
+// Catch-all — serve SPA for browser navigation only, never for API paths
+const API_PATHS = ['/auth','/org','/companies','/opportunities','/share','/activity','/alerts','/push','/webhooks','/shared-views'];
+app.get('*', (req, res) => {
+  if (API_PATHS.some(p => req.path.startsWith(p))) {
+    return res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
+  }
+  res.sendFile(join(__dirname, 'public', 'index.html'));
+});
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`ComplianceHQ running on port ${PORT}`));
