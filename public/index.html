@@ -604,7 +604,7 @@ function openUpgradePrompt(message, feature) {
   const label = featureLabels[feature] || feature;
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:420px">
-    <div class="modal-header"><span class="modal-title">🔒 Upgrade Required</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-header"><span class="modal-title">Upgrade Required</span><button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="modal-body" style="text-align:center;padding:28px 24px">
       <div style="font-size:48px;margin-bottom:14px">⭐</div>
       <div style="font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:8px">${label}</div>
@@ -876,8 +876,8 @@ function updateNavFeatureGates() {
     if (locked && !existingLock) {
       const lock = document.createElement('span');
       lock.className = 'nav-lock';
-      lock.textContent = '🔒';
-      lock.style.cssText = 'font-size:10px;margin-left:auto;opacity:.6';
+      lock.textContent = 'PRO';
+      lock.style.cssText = 'font-size:9px;margin-left:auto;background:rgba(201,162,39,.25);color:#c9a227;padding:1px 5px;border-radius:3px;font-weight:700;letter-spacing:.3px';
       btn.appendChild(lock);
       // Override click to show upgrade prompt instead
       btn._origOnclick = btn.getAttribute('onclick');
@@ -910,7 +910,7 @@ function renderCompanyDropdown() {
     </div>`;
   }).join('');
   if (canAdd) dd.innerHTML += `<div class="co-drop-item co-drop-add" onclick="openAddCompany()">+ Add Company</div>`;
-  else dd.innerHTML += `<div class="co-drop-item co-drop-add" onclick="openUpgradeModal()">🔒 Upgrade to add more</div>`;
+  else dd.innerHTML += `<div class="co-drop-item co-drop-add" onclick="openUpgradeModal()">Upgrade to add more</div>`;
 }
 
 async function switchCompany(cid) {
@@ -1543,16 +1543,15 @@ function renderWorkspace() {
           const isEnterprise = k==='enterprise';
           const isStarter = k==='starter';
           const featureLabels = {
-            shared_views:'🔗 Shareable document links',
-            bid_tracker:'🎯 Bid & tender tracker',
-            compliance_report:'📊 Compliance report PDF',
-            calendar:'📅 Calendar view',
-            agent_management:'👥 Agents & contacts',
-            team_seats:'👤 Team collaboration seats',
-            activity_log:'📋 Activity log & audit trail',
-            priority_support:'⭐ Priority support',
+            shared_views:'Shareable document links',
+            bid_tracker:'Bid & tender tracker',
+            compliance_report:'Compliance report PDF',
+            calendar:'Calendar view',
+            agent_management:'Agents & contacts',
+            team_seats:'Team collaboration seats',
+            activity_log:'Activity log & audit trail',
+            priority_support:'Priority support',
           };
-          // Show only differentiating features (not base features all tiers have)
           const baseFeatures = ['document_tracker','document_upload','alerts','reminders'];
           const tierFeatures = (TIER_FEATURES[k]||[]).filter(f => !baseFeatures.includes(f));
           return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':k==='business'?'var(--gold)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light);':''}position:relative;display:flex;flex-direction:column;">
@@ -1561,20 +1560,20 @@ function renderWorkspace() {
               <div class="tier-badge ${k}" style="margin-bottom:10px">${t.name}</div>
               <div id="price-display-${k}" style="font-family:var(--font-d);font-size:18px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:2px">${isStarter?'Free':isEnterprise?'Custom':t.label}</div>
               <div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:10px;min-height:14px">${!isStarter&&!isEnterprise?'billed monthly':''}</div>
-              <div style="font-size:11px;color:var(--ink2);margin-bottom:4px;display:flex;align-items:center;gap:5px"><span>🏢</span><span>${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</span></div>
-              <div style="font-size:11px;color:var(--ink2);margin-bottom:10px;display:flex;align-items:center;gap:5px"><span>👥</span><span>${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</span></div>
+              <div style="font-size:11px;color:var(--ink2);margin-bottom:4px">${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</div>
+              <div style="font-size:11px;color:var(--ink2);margin-bottom:10px">${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</div>
               <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:4px">
                 <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);margin-bottom:2px">Includes</div>
-                <div style="font-size:11px;color:var(--accent)">✓ Document tracker + alerts</div>
-                ${tierFeatures.map(f => featureLabels[f]?`<div style="font-size:11px;color:var(--accent)">✓ ${featureLabels[f]}</div>`:'').join('')}
-                ${isEnterprise?'<div style="font-size:11px;color:var(--accent)">✓ Everything in Business</div>':''}
+                <div style="font-size:11px;color:var(--accent)">Document tracker + alerts</div>
+                ${tierFeatures.map(f => featureLabels[f]?`<div style="font-size:11px;color:var(--accent)">${featureLabels[f]}</div>`:'').join('')}
+                ${isEnterprise?'<div style="font-size:11px;color:var(--accent)">Everything in Business</div>':''}
               </div>
             </div>
             <div style="margin-top:12px">
               ${active
-                ?`<div style="font-size:11px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:4px">✓ Current plan</div>`
+                ?`<div style="font-size:11px;font-weight:600;color:var(--accent)">Current plan</div>`
                 :isEnterprise
-                  ?`<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">✉️ Mail Us</a>`
+                  ?`<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Mail Us</a>`
                   :`<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`
               }
             </div>
@@ -1597,7 +1596,7 @@ function renderWorkspace() {
           <div class="seat-avatar">${(s.email||'?')[0].toUpperCase()}</div>
           <div class="seat-info">
             <div class="seat-email">${s.email}</div>
-            <div class="seat-role">${s.role||'staff'} · ${s.accepted?`<span style="color:var(--accent);font-weight:600">✓ Active</span>`:`<span style="color:var(--amber)">⏳ Invite pending</span>`} · Invited ${fmt(s.invitedAt)}</div>
+            <div class="seat-role">${s.role||'staff'} · ${s.accepted?`<span style="color:var(--accent);font-weight:600">✓ Active</span>`:`<span style="color:var(--amber)">Pending</span>`} · Invited ${fmt(s.invitedAt)}</div>
           </div>
           <div style="display:flex;gap:5px;flex-shrink:0">
             ${!s.accepted?`<button class="btn btn-sm" onclick="resendInvite('${s.email}')">Resend</button>`:''}
@@ -1851,7 +1850,7 @@ function openUpgradeModal(targetTier, forceCycle) {
         <div style="background:var(--paper);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px"><div style="font-weight:600;margin-bottom:1px">🏢 Companies</div><div style="color:var(--ink3)">Up to ${t.companies}</div></div>
         <div style="background:var(--paper);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px"><div style="font-weight:600;margin-bottom:1px">👥 Seats</div><div style="color:var(--ink3)">Up to ${t.seats}</div></div>
       </div>
-      <button onclick="launchPaystack('${targetTier}',${amount},'${userEmail}')" class="btn btn-accent" style="width:100%;padding:12px;font-size:14px;font-weight:700">Pay with Paystack 🔒</button>
+      <button onclick="launchPaystack('${targetTier}',${amount},'${userEmail}')" class="btn btn-accent" style="width:100%;padding:12px;font-size:14px;font-weight:700">Pay with Paystack</button>
       <div style="font-size:11px;color:var(--ink3);margin-top:10px">Secured by Paystack · Cancel anytime</div>
     </div>
   </div></div>`);
@@ -1869,7 +1868,7 @@ function launchPaystack(tierKey, amount, email) {
       <div style="font-size:44px;margin-bottom:12px">💳</div>
       <div style="font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:6px">${t.name} — ${label}</div>
       <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Online payment is being set up. To upgrade now, send us a message and we'll activate your plan immediately.</p>
-      <a href="mailto:compliancetracker@gmail.com?subject=Upgrade%20to%20${encodeURIComponent(t.name)}%20Plan&body=Hi%2C%0A%0AI%27d%20like%20to%20upgrade%20to%20the%20${encodeURIComponent(t.name)}%20plan%20(${encodeURIComponent(label)}%2C%20billed%20${cycle}).%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent(email||'')}%0A%0APlease%20confirm%20payment%20details.%0A%0AThank%20you." class="btn btn-accent" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-bottom:10px;width:100%;justify-content:center">✉️ Email Us to Upgrade</a>
+      <a href="mailto:compliancetracker@gmail.com?subject=Upgrade%20to%20${encodeURIComponent(t.name)}%20Plan&body=Hi%2C%0A%0AI%27d%20like%20to%20upgrade%20to%20the%20${encodeURIComponent(t.name)}%20plan%20(${encodeURIComponent(label)}%2C%20billed%20${cycle}).%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent(email||'')}%0A%0APlease%20confirm%20payment%20details.%0A%0AThank%20you." class="btn btn-accent" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;margin-bottom:10px;width:100%;justify-content:center">Email Us to Upgrade</a>
       <div style="font-size:11px;color:var(--ink3)">We'll respond within 24 hours and activate your plan.</div>
     </div>
   </div></div>`);
@@ -2325,7 +2324,7 @@ function showPricingModal(onContinue) {
       color: '#3a3935', bg: '#f0ede6',
       cta: 'Start Free',
       ctaStyle: 'background:#f0ede6;color:#3a3935;border:1.5px solid #ccc9bf',
-      features: ['✓ 1 company', '✓ Document tracker', '✓ Expiry alerts & reminders', '✓ File uploads', '— No bid tracker', '— No agents', '— No shared links'],
+      features: ['1 company', 'Document tracker', 'Expiry alerts & reminders', 'File uploads', 'No bid tracker', 'No agents', 'No shared links'],
     },
     {
       key: 'pro', name: 'Pro', badge: '',
@@ -2335,7 +2334,7 @@ function showPricingModal(onContinue) {
       color: '#1a4a8a', bg: '#e8eef8',
       cta: 'Start Pro',
       ctaStyle: 'background:#1a4a8a;color:#fff;border:none',
-      features: ['✓ 3 companies · 4 seats', '✓ Everything in Starter', '✓ Bid & tender tracker', '✓ Agents & contacts', '✓ Shareable doc links', '✓ Compliance report PDF', '✓ Calendar view'],
+      features: ['3 companies · 4 seats', 'Everything in Starter', 'Bid & tender tracker', 'Agents & contacts', 'Shareable document links', 'Compliance report PDF', 'Calendar view'],
     },
     {
       key: 'business', name: 'Business', badge: 'POPULAR',
@@ -2345,7 +2344,7 @@ function showPricingModal(onContinue) {
       color: '#9a5a00', bg: '#fdf3e0',
       cta: 'Start Business',
       ctaStyle: 'background:#c9a227;color:#fff;border:none',
-      features: ['✓ 8 companies · 10 seats', '✓ Everything in Pro', '✓ Activity log & audit', '✓ Team collaboration', '✓ Priority document alerts', '✓ Bulk status updates', '✓ Advanced reporting'],
+      features: ['8 companies · 10 seats', 'Everything in Pro', 'Activity log & audit trail', 'Team collaboration', 'Priority document alerts', 'Bulk status updates', 'Advanced reporting'],
     },
     {
       key: 'enterprise', name: 'Enterprise', badge: '',
@@ -2355,7 +2354,7 @@ function showPricingModal(onContinue) {
       color: '#5a2d8a', bg: '#f0e8f8',
       cta: 'Contact Us',
       ctaStyle: 'background:#5a2d8a;color:#fff;border:none',
-      features: ['✓ Unlimited companies', '✓ Unlimited seats', '✓ Everything in Business', '✓ Priority support', '✓ Custom onboarding', '✓ Dedicated account manager', '✓ Custom integrations'],
+      features: ['Unlimited companies', 'Unlimited seats', 'Everything in Business', 'Priority support', 'Custom onboarding', 'Dedicated account manager', 'Custom integrations'],
     },
   ];
 
@@ -2368,7 +2367,7 @@ function showPricingModal(onContinue) {
       <!-- Header -->
       <div style="text-align:center;padding:36px 20px 24px">
         <div style="display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:16px">
-          <div style="width:32px;height:32px;background:#1a472a;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px">📋</div>
+          <div style="width:32px;height:32px;background:#1a472a;border-radius:7px"></div>
           <span style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff">ComplianceHQ</span>
         </div>
         <div style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#fff;margin-bottom:8px;line-height:1.2">Choose Your Plan</div>
@@ -2378,10 +2377,10 @@ function showPricingModal(onContinue) {
         <div style="display:inline-flex;background:rgba(255,255,255,.08);border-radius:8px;padding:3px;gap:3px">
           <button onclick="window._pricingBilling='monthly';window._renderPricing()" style="padding:8px 20px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all .15s;${!isYearly?'background:#fff;color:#0e0e0c':'background:transparent;color:rgba(255,255,255,.5)'}">Monthly</button>
           <button onclick="window._pricingBilling='yearly';window._renderPricing()" style="padding:8px 20px;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;transition:all .15s;display:flex;align-items:center;gap:6px;${isYearly?'background:#fff;color:#0e0e0c':'background:transparent;color:rgba(255,255,255,.5)'}">
-            Yearly <span style="font-size:10px;background:#1a472a;color:#6fcf8f;padding:2px 6px;border-radius:20px;font-weight:700">−20%</span>
+            Yearly <span style="font-size:10px;background:#1a472a;color:#6fcf8f;padding:2px 6px;border-radius:20px;font-weight:700">-20%</span>
           </button>
         </div>
-        ${isYearly ? '<div style="font-size:12px;color:#6fcf8f;margin-top:8px">✓ Billed annually — save up to ₦120,000/yr</div>' : ''}
+        ${isYearly ? '<div style="font-size:12px;color:#6fcf8f;margin-top:8px">Billed annually — save up to &#x20A6;120,000/yr</div>' : ''}
       </div>
 
       <!-- Plans grid -->
@@ -2397,12 +2396,18 @@ function showPricingModal(onContinue) {
             ${p.monthly>0 ? `<div style="font-size:11px;color:rgba(255,255,255,.35);margin-bottom:4px">${isYearly?'billed ₦'+((p.yearly*12)/1000).toFixed(0)+'k/yr':'billed monthly'}</div>` : '<div style="height:16px;margin-bottom:4px"></div>'}
             ${isYearly && p.monthly>0 ? `<div style="font-size:11px;color:#6fcf8f;margin-bottom:14px;font-weight:600">Save ₦${((p.monthly-p.yearly)*12).toLocaleString()}/yr</div>` : '<div style="height:18px;margin-bottom:14px"></div>'}
             <div style="flex:1;display:flex;flex-direction:column;gap:7px;margin-bottom:20px">
-              ${p.features.map(f => `<div style="font-size:12px;color:${f.startsWith('✓')?'rgba(255,255,255,.8)':'rgba(255,255,255,.25)'};display:flex;align-items:center;gap:6px">${f}</div>`).join('')}
+              ${p.features.map((f,fi) => {
+                const excluded = p.key==='starter' && fi >= 4;
+                return `<div style="font-size:12px;color:${excluded?'rgba(255,255,255,.22)':'rgba(255,255,255,.82)'};display:flex;align-items:center;gap:7px">
+                  <span style="width:14px;height:14px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;background:${excluded?'rgba(255,255,255,.08)':'rgba(255,255,255,.15)'};color:${excluded?'rgba(255,255,255,.3)':'rgba(255,255,255,.9)'};">${excluded?'×':'+'}</span>
+                  ${f}
+                </div>`;
+              }).join('')}
             </div>
             ${p.key === 'starter'
               ? `<button onclick="window._choosePlan('starter')" style="width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;${p.ctaStyle}">${p.cta} →</button>`
               : p.key === 'enterprise'
-              ? `<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20learn%20more%20about%20the%20Enterprise%20plan." style="display:block;width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;text-align:center;text-decoration:none;box-sizing:border-box;${p.ctaStyle}">✉️ Contact Sales</a>`
+              ? `<a href="mailto:compliancetracker@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20learn%20more%20about%20the%20Enterprise%20plan." style="display:block;width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;text-align:center;text-decoration:none;box-sizing:border-box;${p.ctaStyle}">Contact Sales</a>`
               : `<button onclick="window._choosePlan('${p.key}','${priceLabel}',${price},${isYearly?1:0})" style="width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;${p.ctaStyle}">${p.cta} →</button>`
             }
           </div>`;
