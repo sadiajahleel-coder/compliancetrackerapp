@@ -42,14 +42,48 @@ async function sendEmail({ to, subject, html }) {
 }
 
 // ══════════════════════════════════════════════
-// TIERS
+// TIERS + FEATURE FLAGS
 // ══════════════════════════════════════════════
-const TIERS = {
-  starter:    { name: 'Starter',    price: 0,      companies: 1,   seats: 1,   label: 'Free' },
-  pro:        { name: 'Pro',        price: 100000,  companies: 3,   seats: 4,   label: '₦100,000/mo' },
-  business:   { name: 'Business',   price: 250000,  companies: 8,   seats: 10,  label: '₦250,000/mo' },
-  enterprise: { name: 'Enterprise', price: 0,       companies: 999, seats: 999, label: 'Custom' },
+const FEATURES = {
+  document_tracker:  ['starter','pro','business','enterprise'],
+  document_upload:   ['starter','pro','business','enterprise'],
+  alerts:            ['starter','pro','business','enterprise'],
+  reminders:         ['starter','pro','business','enterprise'],
+  shared_views:      ['pro','business','enterprise'],
+  bid_tracker:       ['pro','business','enterprise'],
+  compliance_report: ['pro','business','enterprise'],
+  calendar:          ['pro','business','enterprise'],
+  agent_management:  ['pro','business','enterprise'],
+  team_seats:        ['pro','business','enterprise'],
+  activity_log:      ['business','enterprise'],
+  priority_support:  ['enterprise'],
 };
+
+const TIERS = {
+  starter:    { name:'Starter',    price:0,       companies:1,   seats:1,   label:'Free',         features:['document_tracker','document_upload','alerts','reminders'] },
+  pro:        { name:'Pro',        price:100000,   companies:3,   seats:4,   label:'₦100,000/mo',  features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'] },
+  business:   { name:'Business',   price:250000,   companies:8,   seats:10,  label:'₦250,000/mo',  features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log'] },
+  enterprise: { name:'Enterprise', price:0,        companies:999, seats:999, label:'Custom',       features:Object.keys(FEATURES) },
+};
+
+function tierHasFeature(tier, feature) {
+  return (FEATURES[feature] || []).includes(tier || 'starter');
+}
+
+function requireFeature(feature) {
+  return (req, res, next) => {
+    const tier = req.org?.tier || 'starter';
+    if (!tierHasFeature(tier, feature)) {
+      return res.status(403).json({
+        error: `This feature requires a higher plan. "${FEATURES[feature]?.[0] || 'Pro'}" plan or above needed.`,
+        upgradeRequired: true,
+        feature,
+        currentTier: tier,
+      });
+    }
+    next();
+  };
+}
 
 // ══════════════════════════════════════════════
 // SCHEMAS
@@ -171,12 +205,16 @@ const Activity       = mongoose.model('Activity', ActivitySchema);
 // ══════════════════════════════════════════════
 // MIDDLEWARE
 // ══════════════════════════════════════════════
-const authenticate = (req, res, next) => {
+const authenticate = async (req, res, next) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ error: 'No token' });
   try {
     const d = jwt.verify(token, process.env.JWT_SECRET || 'secret');
-    req.userId = d.id; req.orgId = d.orgId; next();
+    req.userId = d.id; req.orgId = d.orgId;
+    // Attach role from DB so RBAC checks are always fresh
+    const user = await User.findById(d.id).select('role');
+    req.userRole = user?.role || 'owner';
+    next();
   } catch { res.status(401).json({ error: 'Invalid token' }); }
 };
 
@@ -185,6 +223,22 @@ const requireOrg = async (req, res, next) => {
   const org = await Org.findById(req.orgId);
   if (!org) return res.status(403).json({ error: 'Organisation not found.' });
   req.org = org; next();
+};
+
+// Require owner or admin role — blocks staff from write operations
+const requireEditor = (req, res, next) => {
+  if (!['owner','admin'].includes(req.userRole)) {
+    return res.status(403).json({ error: 'You do not have permission to perform this action. Contact your workspace owner.' });
+  }
+  next();
+};
+
+// Require owner role only — for destructive / billing actions
+const requireOwner = (req, res, next) => {
+  if (req.userRole !== 'owner') {
+    return res.status(403).json({ error: 'Only the workspace owner can perform this action.' });
+  }
+  next();
 };
 
 async function logActivity(orgId, userId, userName, companyId, companyName, action, detail) {
@@ -305,7 +359,38 @@ app.get('/org', authenticate, requireOrg, async (req, res) => {
     const u = s.userId ? await User.findById(s.userId).select('email name role') : null;
     return { ...s.toObject(), user: u };
   }));
-  res.json({ ...req.org.toObject(), seats, tierConfig: TIERS[req.org.tier] });
+  const tierConfig = TIERS[req.org.tier] || TIERS.starter;
+  // Send the user's own role so the frontend has it from one source of truth
+  const currentUser = await User.findById(req.userId).select('role');
+  res.json({
+    ...req.org.toObject(),
+    seats,
+    tierConfig,
+    features: tierConfig.features || [],  // array of enabled feature keys
+    userRole: currentUser?.role || 'staff',
+  });
+});
+
+// Public endpoint — what each tier includes (for pricing page / upgrade modal)
+app.get('/tier-features', (req, res) => {
+  res.json({
+    tiers: TIERS,
+    features: FEATURES,
+    featureLabels: {
+      document_tracker:  'Document Tracker & Status Management',
+      document_upload:   'File Uploads (PDF / Images)',
+      alerts:            'Expiry Alerts & Notifications',
+      reminders:         'Document Reminders',
+      shared_views:      'Shareable Document Links',
+      bid_tracker:       'Bid & Tender Tracker',
+      compliance_report: 'Compliance Report (Print to PDF)',
+      calendar:          'Calendar View',
+      agent_management:  'Agents & Contacts Management',
+      team_seats:        'Team Collaboration Seats',
+      activity_log:      'Activity Log & Audit Trail',
+      priority_support:  'Priority Support',
+    }
+  });
 });
 
 app.patch('/org', authenticate, requireOrg, async (req, res) => {
@@ -349,7 +434,7 @@ app.delete('/org/seats/:email', authenticate, requireOrg, async (req, res) => {
 // ══════════════════════════════════════════════
 // ACTIVITY LOG
 // ══════════════════════════════════════════════
-app.get('/activity', authenticate, requireOrg, async (req, res) => {
+app.get('/activity', authenticate, requireOrg, requireFeature('activity_log'), async (req, res) => {
   try {
     const logs = await Activity.find({ orgId: req.org._id }).sort({ createdAt: -1 }).limit(50);
     res.json(logs);
@@ -359,7 +444,7 @@ app.get('/activity', authenticate, requireOrg, async (req, res) => {
 // ══════════════════════════════════════════════
 // COMPANIES
 // ══════════════════════════════════════════════
-app.post('/companies', authenticate, requireOrg, async (req, res) => {
+app.post('/companies', authenticate, requireOrg, requireOwner, async (req, res) => {
   try {
     const tier  = TIERS[req.org.tier];
     const count = await Company.countDocuments({ orgId: req.org._id });
@@ -388,7 +473,7 @@ app.get('/companies/:id', authenticate, requireOrg, async (req, res) => {
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.patch('/companies/:id', authenticate, requireOrg, async (req, res) => {
+app.patch('/companies/:id', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.id, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -400,7 +485,7 @@ app.patch('/companies/:id', authenticate, requireOrg, async (req, res) => {
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.delete('/companies/:id', authenticate, requireOrg, async (req, res) => {
+app.delete('/companies/:id', authenticate, requireOrg, requireOwner, async (req, res) => {
   try {
     const company = await Company.findOneAndDelete({ _id: req.params.id, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -413,7 +498,7 @@ app.delete('/companies/:id', authenticate, requireOrg, async (req, res) => {
 // ══════════════════════════════════════════════
 // DOCUMENTS
 // ══════════════════════════════════════════════
-app.patch('/companies/:companyId/documents/:docId', authenticate, requireOrg, async (req, res) => {
+app.patch('/companies/:companyId/documents/:docId', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -430,7 +515,7 @@ app.patch('/companies/:companyId/documents/:docId', authenticate, requireOrg, as
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.post('/companies/:companyId/documents', authenticate, requireOrg, async (req, res) => {
+app.post('/companies/:companyId/documents', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -441,7 +526,7 @@ app.post('/companies/:companyId/documents', authenticate, requireOrg, async (req
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.delete('/companies/:companyId/documents/:docId', authenticate, requireOrg, async (req, res) => {
+app.delete('/companies/:companyId/documents/:docId', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -453,8 +538,8 @@ app.delete('/companies/:companyId/documents/:docId', authenticate, requireOrg, a
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-// File upload
-app.post('/companies/:companyId/documents/:docId/files', authenticate, requireOrg, async (req, res) => {
+// File upload — requires pro+ (document_upload is on all tiers but files feature is gated)
+app.post('/companies/:companyId/documents/:docId/files', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -472,7 +557,7 @@ app.post('/companies/:companyId/documents/:docId/files', authenticate, requireOr
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.delete('/companies/:companyId/documents/:docId/files/:fileId', authenticate, requireOrg, async (req, res) => {
+app.delete('/companies/:companyId/documents/:docId/files/:fileId', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -494,7 +579,7 @@ app.get('/companies/:companyId/agents', authenticate, requireOrg, async (req, re
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.post('/companies/:companyId/agents', authenticate, requireOrg, async (req, res) => {
+app.post('/companies/:companyId/agents', authenticate, requireOrg, requireEditor, requireFeature('agent_management'), async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -505,7 +590,7 @@ app.post('/companies/:companyId/agents', authenticate, requireOrg, async (req, r
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, async (req, res) => {
+app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, requireEditor, requireFeature('agent_management'), async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -515,7 +600,7 @@ app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, asy
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.delete('/companies/:companyId/agents/:agentId', authenticate, requireOrg, async (req, res) => {
+app.delete('/companies/:companyId/agents/:agentId', authenticate, requireOrg, requireOwner, requireFeature('agent_management'), async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -526,7 +611,7 @@ app.delete('/companies/:companyId/agents/:agentId', authenticate, requireOrg, as
 // ══════════════════════════════════════════════
 // OPPORTUNITIES
 // ══════════════════════════════════════════════
-app.post('/companies/:companyId/opportunities', authenticate, requireOrg, async (req, res) => {
+app.post('/companies/:companyId/opportunities', authenticate, requireOrg, requireEditor, requireFeature('bid_tracker'), async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -545,7 +630,7 @@ app.get('/companies/:companyId/opportunities', authenticate, requireOrg, async (
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.patch('/opportunities/:id', authenticate, requireOrg, async (req, res) => {
+app.patch('/opportunities/:id', authenticate, requireOrg, requireEditor, requireFeature('bid_tracker'), async (req, res) => {
   try {
     const opp = await Opportunity.findById(req.params.id);
     if (!opp) return res.status(404).json({ error: 'Not found' });
@@ -555,7 +640,7 @@ app.patch('/opportunities/:id', authenticate, requireOrg, async (req, res) => {
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.delete('/opportunities/:id', authenticate, requireOrg, async (req, res) => {
+app.delete('/opportunities/:id', authenticate, requireOrg, requireOwner, requireFeature('bid_tracker'), async (req, res) => {
   try {
     const opp = await Opportunity.findById(req.params.id);
     if (!opp) return res.status(404).json({ error: 'Not found' });
@@ -568,7 +653,7 @@ app.delete('/opportunities/:id', authenticate, requireOrg, async (req, res) => {
 // ══════════════════════════════════════════════
 // SHARED VIEWS
 // ══════════════════════════════════════════════
-app.post('/companies/:companyId/shared-views', authenticate, requireOrg, async (req, res) => {
+app.post('/companies/:companyId/shared-views', authenticate, requireOrg, requireEditor, requireFeature('shared_views'), async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -578,7 +663,7 @@ app.post('/companies/:companyId/shared-views', authenticate, requireOrg, async (
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.get('/companies/:companyId/shared-views', authenticate, requireOrg, async (req, res) => {
+app.get('/companies/:companyId/shared-views', authenticate, requireOrg, requireFeature('shared_views'), async (req, res) => {
   try {
     const company = await Company.findOne({ _id: req.params.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
@@ -587,7 +672,7 @@ app.get('/companies/:companyId/shared-views', authenticate, requireOrg, async (r
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.delete('/shared-views/:id', authenticate, requireOrg, async (req, res) => {
+app.delete('/shared-views/:id', authenticate, requireOrg, requireEditor, requireFeature('shared_views'), async (req, res) => {
   try {
     const view = await SharedView.findById(req.params.id);
     if (!view) return res.status(404).json({ error: 'Not found' });
