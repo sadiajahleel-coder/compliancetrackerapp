@@ -11,6 +11,15 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <title>ComplianceHQ — SME Document Tracker</title>
 <script src="https://js.paystack.co/v1/inline.js"></script>
+<script>
+// ── Dev mode — always defined first, isolated from any app errors ─────────────
+// In browser console: devMode(true) to unlock all features, devMode(false) to restore
+window.devMode = function(on) {
+  if (on) { localStorage.setItem('ciq_dev','1'); console.log('%c DEV MODE ON — all features unlocked ','background:#1a472a;color:#6fcf8f;font-weight:bold;font-size:13px'); }
+  else    { localStorage.removeItem('ciq_dev');   console.log('%c DEV MODE OFF — tier restrictions restored ','background:#c0392b;color:#fff;font-weight:bold;font-size:13px'); }
+  location.reload();
+};
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <style>
@@ -685,21 +694,6 @@ const hasFeature = (f) => {
   if (localStorage.getItem('ciq_dev') === '1') return true; // dev bypass — all features unlocked
   if (S.org.features && S.org.features.length) return S.org.features.includes(f);
   return (TIER_FEATURES[S.org.tier||'starter'] || []).includes(f);
-};
-
-// ── Dev mode ─────────────────────────────────────────────────────────────────
-// Open browser DevTools console and run:
-//   devMode(true)    → unlocks all features, shows DEV badge in sidebar
-//   devMode(false)   → restores normal tier restrictions
-window.devMode = (on) => {
-  if (on) {
-    localStorage.setItem('ciq_dev', '1');
-    console.log('%c DEV MODE ON — all features unlocked ', 'background:#1a472a;color:#6fcf8f;font-weight:bold;font-size:13px');
-  } else {
-    localStorage.removeItem('ciq_dev');
-    console.log('%c DEV MODE OFF — normal tier restrictions restored ', 'background:#c0392b;color:#fff;font-weight:bold;font-size:13px');
-  }
-  location.reload();
 };
 
 // Call after login to set role
