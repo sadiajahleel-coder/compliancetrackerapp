@@ -821,13 +821,18 @@ async function loadAllCompanies() {
 async function apiSaveDoc(docId, updates) {
   if (!S._companyId) return;
   const m = {};
-  if (updates.status !== undefined) m.status = updates.status;
-  if (updates.expiry !== undefined) m.expiryDate = updates.expiry;
-  if (updates.issue !== undefined) m.issueDate = updates.issue;
-  if (updates.owner !== undefined) m.owner = updates.owner;
-  if (updates.notes !== undefined) m.notes = updates.notes;
-  if (updates.req !== undefined) m.required = updates.req;
-  if (updates.agentId !== undefined) m.agentId = updates.agentId;
+  if (updates.status    !== undefined) m.status    = updates.status;
+  if (updates.expiryDate!== undefined) m.expiryDate= updates.expiryDate;
+  if (updates.expiry    !== undefined) m.expiryDate= updates.expiry;
+  if (updates.issueDate !== undefined) m.issueDate = updates.issueDate;
+  if (updates.issue     !== undefined) m.issueDate = updates.issue;
+  if (updates.owner     !== undefined) m.owner     = updates.owner;
+  if (updates.notes     !== undefined) m.notes     = updates.notes;
+  if (updates.required  !== undefined) m.required  = updates.required;
+  if (updates.req       !== undefined) m.required  = updates.req;
+  if (updates.agentId   !== undefined) m.agentId   = updates.agentId;
+  if (updates.name      !== undefined) m.name      = updates.name;
+  if (updates.category  !== undefined) m.category  = updates.category;
   await apiFetch('/companies/'+S._companyId+'/documents/'+docId, { method:'PATCH', body:JSON.stringify(m) });
 }
 
@@ -1371,6 +1376,7 @@ function renderBids() {
         <div class="bid-doc-progress"><div class="bid-doc-label">${b.subDocs.length}/${b.reqDocs.length} docs ready</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--accent-mid)':'var(--blue)'}"></div></div></div>
         <div class="bid-footer-actions">
           <button class="btn btn-sm" onclick="openViewBid('${b.id}')">View</button>
+          ${canEdit()?`<button class="btn btn-sm" onclick="openEditBid('${b.id}')">Edit</button>`:''}
           ${canEdit()?`<button class="btn btn-sm btn-primary" onclick="openManageDocs('${b.id}')">Manage</button>`:''}
           ${canAdmin()?`<button class="btn btn-sm btn-danger" onclick="deleteBid('${b.id}')">Delete</button>`:''}
         </div>
@@ -3309,6 +3315,72 @@ async function deleteDocFile(docId, fileId) {
     if (d) { d.files = updated.files || []; d.status = updated.status; }
     openEditDoc(docId);
   } catch(e) { showToast('Could not remove file: '+(e.error||e.message), true); }
+}
+
+// ── Save document edits ──────────────────────────────────────────────────────
+async function saveDoc(id) {
+  const d = S.documents.find(x => x.id === id);
+  if (!d) return;
+  const status  = document.getElementById('dd-status')?.value;
+  const req     = document.getElementById('dd-req')?.value === '1';
+  const issue   = document.getElementById('dd-issue')?.value || '';
+  const expiry  = document.getElementById('dd-expiry')?.value || '';
+  const agentId = document.getElementById('dd-agentId')?.value || '';
+  const owner   = document.getElementById('dd-owner')?.value || '';
+  const notes   = document.getElementById('dd-notes')?.value || '';
+  // Update local state immediately for snappy UI
+  Object.assign(d, { status, req, issue, expiry, agentId, owner, notes });
+  closeModal();
+  showPage('documents');
+  // Persist to server
+  apiSaveDoc(id, { status, required: req, issueDate: issue||undefined, expiryDate: expiry||undefined, agentId: agentId||undefined, owner, notes }).catch(e => showToast('Save failed: '+(e.error||e.message), true));
+}
+
+// ── Edit bid ──────────────────────────────────────────────────────────────────
+function openEditBid(id) {
+  const b = S.bids.find(x => x.id === id);
+  if (!b) return;
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title">Edit Bid</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label>Opportunity Title *</label><input id="eb-title" value="${b.title||''}"></div>
+      <div class="form-grid-2">
+        <div class="form-row"><label>Client / Agency</label><input id="eb-client" value="${b.client||''}"></div>
+        <div class="form-row"><label>Contract Value</label><input id="eb-value" value="${b.value||''}" placeholder="e.g. ₦5,000,000"></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label>Submission Deadline</label><input type="date" id="eb-deadline" value="${b.deadline||''}"></div>
+        <div class="form-row"><label>Status</label><select id="eb-status">${['drafting','ready','submitted','won','lost'].map(s=>`<option value="${s}" ${b.status===s?'selected':''}>${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row"><label>Sector</label><select id="eb-sector"><option value="government" ${b.sector==='government'?'selected':''}>Government</option><option value="private" ${b.sector==='private'?'selected':''}>Private</option></select></div>
+        <div class="form-row"><label>Assigned Staff</label><input id="eb-assignee" value="${b.assignee||''}"></div>
+      </div>
+      <div class="form-row"><label>Notes</label><textarea id="eb-notes">${b.notes||''}</textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveEditBid('${id}')">Save Changes</button></div>
+  </div></div>`);
+}
+
+async function saveEditBid(id) {
+  const b = S.bids.find(x => x.id === id);
+  if (!b) return;
+  const title = document.getElementById('eb-title')?.value.trim();
+  if (!title) { showToast('Please enter a title', true); return; }
+  Object.assign(b, {
+    title,
+    client:   document.getElementById('eb-client')?.value || '',
+    value:    document.getElementById('eb-value')?.value || '',
+    deadline: document.getElementById('eb-deadline')?.value || '',
+    status:   document.getElementById('eb-status')?.value || 'drafting',
+    sector:   document.getElementById('eb-sector')?.value || 'government',
+    assignee: document.getElementById('eb-assignee')?.value || '',
+    notes:    document.getElementById('eb-notes')?.value || '',
+  });
+  closeModal();
+  showPage('bids');
+  apiSaveBid(b).catch(e => showToast('Save failed: '+(e.error||e.message), true));
 }
 
 // ══════════════════════════════════════════════
