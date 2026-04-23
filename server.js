@@ -88,9 +88,9 @@ const FEATURES = {
 };
 
 const TIERS = {
-  starter:    { name:'Starter',    price:0,      companies:1,   seats:1,   label:'Free',         features:['document_tracker','document_upload','alerts','reminders'] },
-  pro:        { name:'Pro',        price:12000,   companies:3,   seats:4,   label:'₦12,000/mo',   features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'] },
-  business:   { name:'Business',   price:20000,   companies:8,   seats:10,  label:'₦20,000/mo',   features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log'] },
+  starter:    { name:'Starter',    price:0,      companies:3,   seats:1,   label:'Free',         features:['document_tracker','document_upload','alerts','reminders'] },
+  pro:        { name:'Pro',        price:12000,   companies:5,   seats:4,   label:'₦12,000/mo',   features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'] },
+  business:   { name:'Business',   price:20000,   companies:15,  seats:10,  label:'₦20,000/mo',   features:['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log'] },
   enterprise: { name:'Enterprise', price:50000,   companies:999, seats:999, label:'₦50,000/mo',   features:Object.keys(FEATURES) },
 };
 
@@ -556,13 +556,20 @@ app.get('/activity', authenticate, requireOrg, requireFeature('activity_log'), a
 // ══════════════════════════════════════════════
 app.post('/companies', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
-    const tier  = TIERS[req.org.tier];
+    const tier  = TIERS[req.org.tier] || TIERS.starter;
     const count = await Company.countDocuments({ orgId: req.org._id });
-    if (count >= tier.companies) return res.status(400).json({ error: `Company limit reached for ${tier.name} plan (${tier.companies} max)` });
-    if (req.body.rcNumber) {
-      const dup = await Company.findOne({ orgId: req.org._id, rcNumber: req.body.rcNumber });
-      if (dup) return res.status(400).json({ error: `RC Number already registered under "${dup.name}"` });
+
+    // First company is always allowed — new signups must be able to complete onboarding
+    if (count > 0 && count >= tier.companies) {
+      return res.status(400).json({ error: `Company limit reached for ${tier.name} plan (${tier.companies} max). Upgrade to add more.` });
     }
+
+    // Idempotent — if same RC was already created (e.g. double-tap), return existing company
+    if (req.body.rcNumber) {
+      const existing = await Company.findOne({ orgId: req.org._id, rcNumber: req.body.rcNumber });
+      if (existing) return res.json(existing);
+    }
+
     const company = await Company.create({ ...req.body, orgId: req.org._id, userId: req.userId, documents: req.body.documents || getDefaultDocuments() });
     const user = await User.findById(req.userId).select('name');
     await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'company_created', `Added company "${company.name}"`);
