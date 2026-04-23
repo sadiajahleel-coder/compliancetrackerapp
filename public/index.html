@@ -1841,21 +1841,33 @@ async function deleteCurrentCompany() {
 }
 
 function openDeleteAccount() {
-  openModal(`<div class="modal-overlay">
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:420px">
-    <div class="modal-header" style="background:var(--red-light)"><span class="modal-title" style="color:var(--red)">Delete Account</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-header" style="background:var(--red-light)">
+      <span class="modal-title" style="color:var(--red)">Delete Account</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
     <div class="modal-body">
-      <p style="font-size:13px;color:var(--ink2);margin-bottom:16px">This will permanently delete your workspace, all companies, documents, bids, and agents. <strong>This action cannot be undone.</strong></p>
-      <div class="form-row"><label>Type <strong>DELETE</strong> to confirm</label><input id="del-confirm" placeholder="DELETE" autocomplete="off"></div>
-      <div class="form-row"><label>Your Password</label><input type="password" id="del-pass" placeholder="Enter your password"></div>
+      <p style="font-size:13px;color:var(--ink2);margin-bottom:16px">This will permanently delete your workspace, all companies, documents, bids, and agents. <strong style="color:var(--red)">This action cannot be undone.</strong></p>
+      <div class="form-row">
+        <label>Type <strong>DELETE</strong> to confirm</label>
+        <input id="del-confirm" placeholder="" autocomplete="off" oninput="
+          const v=this.value.trim();
+          const btn=document.getElementById('del-btn');
+          if(btn){btn.disabled=v!=='DELETE';btn.style.opacity=v==='DELETE'?'1':'0.4';}
+        " style="font-weight:600;letter-spacing:1px">
+      </div>
+      <div class="form-row">
+        <label>Your Password</label>
+        <input type="password" id="del-pass" placeholder="Enter your password" onkeydown="if(event.key==='Enter')submitDeleteAccount()">
+      </div>
       <div id="del-msg" style="font-size:13px;color:var(--red);margin-top:8px;display:none;padding:8px 10px;background:var(--red-light);border-radius:6px;border:1px solid var(--red-border)"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-danger" id="del-btn" onclick="submitDeleteAccount()">Delete Everything</button>
+      <button class="btn btn-danger" id="del-btn" onclick="submitDeleteAccount()" disabled style="opacity:0.4">Delete Everything</button>
     </div>
   </div></div>`);
-  // Focus the confirm field
   setTimeout(() => document.getElementById('del-confirm')?.focus(), 100);
 }
 
