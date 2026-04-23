@@ -2169,12 +2169,17 @@ function previewCompanyLogo(input) {
 }
 
 async function saveProfile() {
-  ['name','rc','industry','type','contact','address','taxId','pensionId','itfId','nsitfId'].forEach(k => { S.company[k] = document.getElementById('ep-'+k).value; });
-  S.company.notes = document.getElementById('ep-notes').value;
+  ['name','rc','industry','type','contact','address','taxId','pensionId','itfId','nsitfId'].forEach(k => {
+    const el = document.getElementById('ep-'+k);
+    if (el) S.company[k] = el.value;
+  });
+  const notesEl = document.getElementById('ep-notes');
+  if (notesEl) S.company.notes = notesEl.value;
   if (S.company._pendingLogo) { S.company.logoUrl = S.company._pendingLogo; delete S.company._pendingLogo; }
   closeModal();
   showPage('profile');
-  apiSaveProfile().catch(console.error);
+  showToast('Company profile saved');
+  apiSaveProfile().catch(e => showToast('Sync failed: '+(e.error||e.message), true));
 }
 
 function openAddDoc() {
@@ -2391,11 +2396,17 @@ function openEditAgent(id) {
 
 async function saveAgent(id) {
   const data = getAgentFormData();
-  if (!data.name) { alert('Please enter the agent name'); return; }
-  const a = S.agents.find(x=>x.id===id);
+  if (!data.name) { showToast('Please enter the agent name', true); return; }
+  const a = S.agents.find(x => String(x.id) === String(id));
+  if (!a) { showToast('Agent not found. Please close and try again.', true); return; }
   Object.assign(a, data);
-  closeModal(); showPage('agents');
-  if (id.length===24) apiFetch('/companies/'+S._companyId+'/agents/'+id, { method:'PATCH', body:JSON.stringify(data) }).catch(console.error);
+  closeModal();
+  showPage('agents');
+  showToast('Agent saved');
+  if (String(id).length === 24) {
+    apiFetch('/companies/'+S._companyId+'/agents/'+id, { method:'PATCH', body:JSON.stringify(data) })
+      .catch(e => showToast('Sync failed: '+(e.error||e.message), true));
+  }
 }
 
 async function deleteAgent(id) {
@@ -3319,21 +3330,47 @@ async function deleteDocFile(docId, fileId) {
 
 // ── Save document edits ──────────────────────────────────────────────────────
 async function saveDoc(id) {
-  const d = S.documents.find(x => x.id === id);
-  if (!d) return;
-  const status  = document.getElementById('dd-status')?.value;
-  const req     = document.getElementById('dd-req')?.value === '1';
-  const issue   = document.getElementById('dd-issue')?.value || '';
-  const expiry  = document.getElementById('dd-expiry')?.value || '';
-  const agentId = document.getElementById('dd-agentId')?.value || '';
-  const owner   = document.getElementById('dd-owner')?.value || '';
-  const notes   = document.getElementById('dd-notes')?.value || '';
-  // Update local state immediately for snappy UI
+  const d = S.documents.find(x => String(x.id) === String(id));
+  if (!d) {
+    showToast('Document not found. Please close and reopen the edit form.', true);
+    return;
+  }
+  const statusEl  = document.getElementById('dd-status');
+  const reqEl     = document.getElementById('dd-req');
+  const issueEl   = document.getElementById('dd-issue');
+  const expiryEl  = document.getElementById('dd-expiry');
+  const agentIdEl = document.getElementById('dd-agentId');
+  const ownerEl   = document.getElementById('dd-owner');
+  const notesEl   = document.getElementById('dd-notes');
+
+  const status  = statusEl?.value  || d.status;
+  const req     = reqEl     ? reqEl.value === '1' : d.req;
+  const issue   = issueEl?.value   || '';
+  const expiry  = expiryEl?.value  || '';
+  const agentId = agentIdEl?.value || '';
+  const owner   = ownerEl?.value   || '';
+  const notes   = notesEl?.value   || '';
+
+  // Update local state immediately
   Object.assign(d, { status, req, issue, expiry, agentId, owner, notes });
   closeModal();
   showPage('documents');
-  // Persist to server
-  apiSaveDoc(id, { status, required: req, issueDate: issue||undefined, expiryDate: expiry||undefined, agentId: agentId||undefined, owner, notes }).catch(e => showToast('Save failed: '+(e.error||e.message), true));
+  showToast('Document saved');
+
+  // Persist to server in background
+  try {
+    await apiSaveDoc(id, {
+      status,
+      required:   req,
+      issueDate:  issue  || undefined,
+      expiryDate: expiry || undefined,
+      agentId:    agentId || undefined,
+      owner,
+      notes,
+    });
+  } catch(e) {
+    showToast('Saved locally but server sync failed: ' + (e.error || e.message || 'Unknown error'), true);
+  }
 }
 
 // ── Edit bid ──────────────────────────────────────────────────────────────────
@@ -3364,23 +3401,24 @@ function openEditBid(id) {
 }
 
 async function saveEditBid(id) {
-  const b = S.bids.find(x => x.id === id);
-  if (!b) return;
+  const b = S.bids.find(x => String(x.id) === String(id));
+  if (!b) { showToast('Bid not found. Please close and try again.', true); return; }
   const title = document.getElementById('eb-title')?.value.trim();
   if (!title) { showToast('Please enter a title', true); return; }
   Object.assign(b, {
     title,
-    client:   document.getElementById('eb-client')?.value || '',
-    value:    document.getElementById('eb-value')?.value || '',
+    client:   document.getElementById('eb-client')?.value   || '',
+    value:    document.getElementById('eb-value')?.value    || '',
     deadline: document.getElementById('eb-deadline')?.value || '',
-    status:   document.getElementById('eb-status')?.value || 'drafting',
-    sector:   document.getElementById('eb-sector')?.value || 'government',
+    status:   document.getElementById('eb-status')?.value   || 'drafting',
+    sector:   document.getElementById('eb-sector')?.value   || 'government',
     assignee: document.getElementById('eb-assignee')?.value || '',
-    notes:    document.getElementById('eb-notes')?.value || '',
+    notes:    document.getElementById('eb-notes')?.value    || '',
   });
   closeModal();
   showPage('bids');
-  apiSaveBid(b).catch(e => showToast('Save failed: '+(e.error||e.message), true));
+  showToast('Bid saved');
+  apiSaveBid(b).catch(e => showToast('Sync failed: '+(e.error||e.message), true));
 }
 
 // ══════════════════════════════════════════════

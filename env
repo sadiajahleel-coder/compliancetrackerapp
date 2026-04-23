@@ -1,0 +1,10 @@
+MONGO_URI=mongodb+srv://sadiajahleel_db_user:zB9AvMXyp8NfTeeo@cluster0.qvjmwik.mongodb.net/compliance-tracker?retryWrites=true&w=majority
+JWT_SECRET=compliancetracker2024xK9mNpQr
+PORT=5000
+NODE_ENV=development
+VITE_API_URL=https://compliancetrackerapp.onrender.com
+
+# Web Push / VAPID — generated for ComplianceHQ
+VAPID_PUBLIC_KEY=BKsaIaZGC7M5wp_nuPUmhxWQmu0q2BAFHahGCAmKbwnLvpLbRq3V_sNq37-7VbjY5ajfespGDFEayZavaTpfmeU
+VAPID_PRIVATE_KEY=9bve4YLYgPjBQdWtOBBjB3ZCDH5lwEarODyLFW8Mj24
+VAPID_EMAIL=mailto:compliancetracker@gmail.com
