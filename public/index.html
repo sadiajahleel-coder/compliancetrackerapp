@@ -2713,19 +2713,49 @@ function updateDocPreview() {
 }
 
 async function completeOnboarding() {
-  const name=document.getElementById('ob-name').value.trim(), rc=document.getElementById('ob-rc').value.trim();
-  if (!name||!rc) { alert('Please enter Company Name and RC Number'); return; }
-  const selectedDocs = [...document.querySelectorAll('#ob-doc-preview input[type=checkbox]:checked')].map(cb=>({ name:cb.dataset.name, category:cb.dataset.cat, required:cb.dataset.req==='true', status:'missing' }));
+  const name = document.getElementById('ob-name').value.trim();
+  const rc   = document.getElementById('ob-rc').value.trim();
+  if (!name || !rc) { alert('Please enter Company Name and RC Number'); return; }
+
+  // Prevent double-submit
+  const btn = document.querySelector('#modal-root button.btn-accent');
+  if (btn) { btn.disabled = true; btn.textContent = 'Creating…'; }
+
+  const selectedDocs = [...document.querySelectorAll('#ob-doc-preview input[type=checkbox]:checked')]
+    .map(cb => ({ name: cb.dataset.name, category: cb.dataset.cat, required: cb.dataset.req === 'true', status: 'missing' }));
+
   try {
-    const company = await apiFetch('/companies', { method:'POST', body:JSON.stringify({ name, rcNumber:rc, industry:document.getElementById('ob-industry').value, businessType:document.getElementById('ob-type').value, contact:document.getElementById('ob-contact').value, taxId:document.getElementById('ob-taxid').value, logoUrl:_obLogoData||'', documents:selectedDocs }) });
-    _obLogoData='';
+    const company = await apiFetch('/companies', {
+      method: 'POST',
+      body: JSON.stringify({ name, rcNumber: rc, industry: document.getElementById('ob-industry').value, businessType: document.getElementById('ob-type').value, contact: document.getElementById('ob-contact').value, taxId: document.getElementById('ob-taxid').value, logoUrl: _obLogoData||'', documents: selectedDocs })
+    });
+    _obLogoData = '';
     localStorage.setItem('ciq_company', company._id);
-    document.getElementById('modal-root').innerHTML='';
+    document.getElementById('modal-root').innerHTML = '';
     await loadAllCompanies();
     await loadCompanyData(company._id);
     showPage('dashboard');
-    showToast(`✓ ${name} added to your workspace`);
-  } catch(e) { alert('Error: '+(e.error||e.message||'Unknown error')); }
+    showToast(`${name} added to your workspace`);
+  } catch(e) {
+    // If company was already created (double-submit or retry after partial failure),
+    // just load the existing company instead of showing an error
+    if ((e.error||'').includes('limit reached') || (e.error||'').includes('already')) {
+      try {
+        const companies = await loadAllCompanies();
+        if (companies.length > 0) {
+          const cid = companies[0]._id;
+          localStorage.setItem('ciq_company', cid);
+          document.getElementById('modal-root').innerHTML = '';
+          await loadCompanyData(cid);
+          showPage('dashboard');
+          return;
+        }
+      } catch {}
+    }
+    // Re-enable button so user can retry
+    if (btn) { btn.disabled = false; btn.textContent = 'Create Workspace →'; }
+    showToast((e.error || e.message || 'Something went wrong. Please try again.'), true);
+  }
 }
 
 // ══════════════════════════════════════════════
@@ -2748,13 +2778,15 @@ async function initApp() {
     await loadOrgData();
     const companies = await loadAllCompanies();
     let cid = localStorage.getItem('ciq_company');
-    if (!cid || !companies.find(c=>c._id===cid)) {
-      if (companies.length > 0) { cid=companies[0]._id; localStorage.setItem('ciq_company', cid); }
-      else { 
-        // Authenticated but no company yet — show onboarding
-        showPage('dashboard'); 
-        showOnboarding(); 
-        return; 
+    if (!cid || !companies.find(c => c._id === cid)) {
+      if (companies.length > 0) {
+        cid = companies[0]._id;
+        localStorage.setItem('ciq_company', cid);
+      } else {
+        // No companies yet — show onboarding to create first one
+        showPage('dashboard');
+        showOnboarding();
+        return;
       }
     }
     await loadCompanyData(cid);

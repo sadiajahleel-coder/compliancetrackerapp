@@ -545,7 +545,7 @@ app.get('/activity', authenticate, requireOrg, requireFeature('activity_log'), a
 // ══════════════════════════════════════════════
 // COMPANIES
 // ══════════════════════════════════════════════
-app.post('/companies', authenticate, requireOrg, requireOwner, async (req, res) => {
+app.post('/companies', authenticate, requireOrg, requireEditor, async (req, res) => {
   try {
     const tier  = TIERS[req.org.tier];
     const count = await Company.countDocuments({ orgId: req.org._id });
