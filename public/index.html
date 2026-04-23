@@ -1331,7 +1331,7 @@ function renderDocuments() {
       const days=daysUntil(d.expiry);
       const expiryWarning=days!==null&&days>0&&days<=60?`<span class="expiry-${days<=30?'urgent':'soon'}">${days}d left</span>`:'';
       const expired=days!==null&&days<=0&&d.expiry?`<span class="expiry-urgent">Expired</span>`:'';
-      const agent=d.agentId?S.agents.find(a=>a.id===d.agentId):null;
+      const agent=d.agentId?S.agents.find(a=>String(a.id)===String(d.agentId)):null;
       return`<div class="doc-card">
         <div class="doc-card-main">
           <div class="doc-card-name">${d.name}</div>
@@ -1394,7 +1394,7 @@ function renderSubmissions() {
   return`
   <div class="tab-bar">${['all','drafting','ready','submitted','won','lost'].map(s=>`<button class="tab-btn ${subFilter===s?'active':''}" onclick="subFilter='${s}';renderPage('submissions',document.getElementById('page-content'))">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`).join('')}</div>
   <div>${filtered.map(b=>{
-    const reqDocs=b.reqDocs.map(id=>S.documents.find(d=>d.id===id)).filter(Boolean);
+    const reqDocs=b.reqDocs.map(id=>S.documents.find(d=>String(d.id)===String(id))).filter(Boolean);
     const pct=reqDocs.length?Math.round(b.subDocs.length/reqDocs.length*100):100;
     return`<div class="sub-card">
       <div class="sub-card-header"><div><div style="font-family:var(--font-d);font-size:14px;font-weight:700;margin-bottom:2px">${b.title}</div><div style="font-size:12px;color:var(--ink3)">${b.client||'—'} · ${b.sector==='government'?'🏛 Govt':'🏢 Private'} · ${fmt(b.deadline)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${badge(b.status)}<span style="font-size:11px;color:var(--ink3)">${pct}% complete</span></div></div>
@@ -1494,15 +1494,15 @@ function renderReminders() {
   reminders.forEach(r=>{if(r.urgency<=1)groups.critical.push(r);else if(r.urgency<=2)groups.soon.push(r);else groups.upcoming.push(r);});
   // Reminders that have an assigned agent with a WhatsApp number
   const urgentWithAgents = [...groups.critical, ...groups.soon].filter(r => {
-    const agent = r.agentId ? S.agents.find(a=>a.id===r.agentId) : null;
+    const agent = r.agentId ? S.agents.find(a=>String(a.id)===String(r.agentId)) : null;
     return agent && agent.whatsapp;
   });
   const bc=u=>u<=1?'var(--red)':u<=2?'var(--gold)':'var(--blue)';
   const renderGroup=(label,items)=>{
     if(!items.length)return'';
     return`<div class="alert-section"><div class="alert-section-title">${label} (${items.length})</div>${items.map(r=>{
-      const agent=r.agentId?S.agents.find(a=>a.id===r.agentId):null;
-      const doc=S.documents.find(d=>d.id===r.docId);
+      const agent=r.agentId?S.agents.find(a=>String(a.id)===String(r.agentId)):null;
+      const doc=S.documents.find(d=>String(d.id)===String(r.docId));
       return`<div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${bc(r.urgency)};border-radius:var(--radius);padding:14px 16px;margin-bottom:8px">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:0">
@@ -1537,7 +1537,7 @@ function sendWhatsAppBulk() {
   // Group by agent
   const byAgent = {};
   reminders.forEach(r => {
-    const agent = r.agentId ? S.agents.find(a=>a.id===r.agentId) : null;
+    const agent = r.agentId ? S.agents.find(a=>String(a.id)===String(r.agentId)) : null;
     if (!agent || !agent.whatsapp) return;
     const wa = agent.whatsapp.replace(/\D/g,'');
     if (!byAgent[wa]) byAgent[wa] = { agent, docs: [] };
@@ -1841,41 +1841,52 @@ async function deleteCurrentCompany() {
 }
 
 function openDeleteAccount() {
-  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  openModal(`<div class="modal-overlay">
   <div class="modal" style="max-width:420px">
-    <div class="modal-header" style="background:var(--red-light)"><span class="modal-title" style="color:var(--red)">⚠️ Delete Account</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-header" style="background:var(--red-light)"><span class="modal-title" style="color:var(--red)">Delete Account</span><button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="modal-body">
-      <p style="font-size:13px;color:var(--ink2);margin-bottom:14px">This will permanently delete your workspace, all companies, documents, bids, and agents. <strong>This action cannot be undone.</strong></p>
-      <div class="form-row"><label>Type <strong>DELETE</strong> to confirm</label><input id="del-confirm" placeholder="DELETE"></div>
+      <p style="font-size:13px;color:var(--ink2);margin-bottom:16px">This will permanently delete your workspace, all companies, documents, bids, and agents. <strong>This action cannot be undone.</strong></p>
+      <div class="form-row"><label>Type <strong>DELETE</strong> to confirm</label><input id="del-confirm" placeholder="DELETE" autocomplete="off"></div>
       <div class="form-row"><label>Your Password</label><input type="password" id="del-pass" placeholder="Enter your password"></div>
-      <div id="del-msg" style="font-size:13px;color:var(--red);display:none"></div>
+      <div id="del-msg" style="font-size:13px;color:var(--red);margin-top:8px;display:none;padding:8px 10px;background:var(--red-light);border-radius:6px;border:1px solid var(--red-border)"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-danger" onclick="submitDeleteAccount()">Delete Everything</button>
+      <button class="btn btn-danger" id="del-btn" onclick="submitDeleteAccount()">Delete Everything</button>
     </div>
   </div></div>`);
+  // Focus the confirm field
+  setTimeout(() => document.getElementById('del-confirm')?.focus(), 100);
 }
 
 async function submitDeleteAccount() {
-  const confirm_ = document.getElementById('del-confirm')?.value;
-  const pass = document.getElementById('del-pass')?.value;
-  const msg = document.getElementById('del-msg');
-  const show = t => { if(msg){msg.textContent=t;msg.style.display='block';} };
-  if (confirm_ !== 'DELETE') { show('Please type DELETE to confirm.'); return; }
-  if (!pass) { show('Please enter your password.'); return; }
+  const confirmVal = (document.getElementById('del-confirm')?.value || '').trim();
+  const pass       = (document.getElementById('del-pass')?.value   || '').trim();
+  const msg        = document.getElementById('del-msg');
+  const btn        = document.getElementById('del-btn');
+
+  const showErr = t => {
+    if (!msg) return;
+    msg.textContent = t;
+    msg.style.display = 'block';
+    if (btn) { btn.disabled = false; btn.textContent = 'Delete Everything'; }
+  };
+
+  if (confirmVal !== 'DELETE') { showErr('You must type DELETE (all caps) to confirm.'); return; }
+  if (!pass)                    { showErr('Please enter your password.'); return; }
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
+  if (msg) msg.style.display = 'none';
+
   try {
-    // Verify password first via change-password (wrong pass → 400)
-    await apiFetch('/auth/change-password', { method:'POST', body:JSON.stringify({ currentPassword:pass, newPassword:pass }) });
-    // Delete all companies in org
-    for (const co of S.companies) {
-      await apiFetch('/companies/'+co._id, { method:'DELETE' }).catch(()=>{});
-    }
-    showToast('Your account and all data have been deleted.');
+    await apiFetch('/account/delete', { method: 'POST', body: JSON.stringify({ password: pass }) });
     closeModal();
     clearToken();
-    showAuthScreen('login');
-  } catch(e) { show(e.error||'Incorrect password or deletion failed.'); }
+    showToast('Your account and all data have been permanently deleted.');
+    setTimeout(() => showAuthScreen('login'), 1200);
+  } catch(e) {
+    showErr(e.error || 'Incorrect password or deletion failed. Please try again.');
+  }
 }
 
 let _billingCycle = 'monthly';
@@ -2300,9 +2311,9 @@ async function deleteBid(id) {
 }
 
 function openViewBid(id) {
-  const b = S.bids.find(x=>x.id===id);
+  const b = S.bids.find(x=>String(x.id)===String(id));
   if (!b) return;
-  const reqDocs = b.reqDocs.map(rid=>S.documents.find(d=>d.id===rid)).filter(Boolean);
+  const reqDocs = b.reqDocs.map(rid=>S.documents.find(d=>String(d.id)===String(rid))).filter(Boolean);
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:620px">
     <div class="modal-header"><span class="modal-title">${b.title}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
@@ -2319,9 +2330,9 @@ function openViewBid(id) {
 }
 
 function openManageDocs(id) {
-  const b = S.bids.find(x=>x.id===id);
+  const b = S.bids.find(x=>String(x.id)===String(id));
   if (!b) return;
-  const reqDocs = b.reqDocs.map(rid=>S.documents.find(d=>d.id===rid)).filter(Boolean);
+  const reqDocs = b.reqDocs.map(rid=>S.documents.find(d=>String(d.id)===String(rid))).filter(Boolean);
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:580px">
     <div class="modal-header"><span class="modal-title">Submission Docs</span><button class="modal-close" onclick="closeModal()">✕</button></div>
@@ -2334,7 +2345,7 @@ function openManageDocs(id) {
 }
 
 async function saveSubmission(id) {
-  const b = S.bids.find(x=>x.id===id);
+  const b = S.bids.find(x=>String(x.id)===String(id));
   b.subDocs = [...document.querySelectorAll('#modal-root input[type=checkbox]:checked')].map(i=>i.value);
   if (b.subDocs.length===b.reqDocs.length&&b.status==='drafting') b.status='ready';
   closeModal();
@@ -2384,7 +2395,7 @@ async function addAgent() {
 }
 
 function openEditAgent(id) {
-  const a = S.agents.find(x=>x.id===id);
+  const a = S.agents.find(x=>String(x.id)===String(id));
   if (!a) return;
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal">
@@ -3197,7 +3208,7 @@ async function applyBulkStatus() {
   if(msg){msg.textContent=`Updating ${selected.length} document${selected.length>1?'s':''}…`;msg.style.display='block';}
   let updated = 0;
   for (const id of selected) {
-    const d = S.documents.find(x=>x.id===id);
+    const d = S.documents.find(x=>String(x.id)===String(id));
     if (!d) continue;
     d.status = status;
     try { await apiSaveDoc(id, { status }); updated++; } catch(e) { console.warn('Bulk update error:', e); }
@@ -3238,8 +3249,8 @@ function previewFile(url, name) {
 let _editDocFiles = [];
 
 function openEditDoc(id) {
-  const d = S.documents.find(x=>x.id===id);
-  if (!d) return;
+  const d = S.documents.find(x => String(x.id) === String(id));
+  if (!d) { showToast('Document not found — try refreshing.', true); return; }
   _editDocFiles = d.files || [];
   // Escape values that go into HTML attributes/content to prevent modal breakage
   const esc = v => (v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -3311,7 +3322,7 @@ async function handleDocFileUpload(input, docId) {
       body: JSON.stringify({ name: file.name, data, size: file.size }),
     });
     // Update local state
-    const d = S.documents.find(x=>x.id===docId);
+    const d = S.documents.find(x=>String(x.id)===String(docId));
     if (d) { d.files = updated.files || []; d.status = updated.status; }
     if (prog) prog.textContent = '✓ Uploaded!';
     setTimeout(() => openEditDoc(docId), 800);
@@ -3324,7 +3335,7 @@ async function deleteDocFile(docId, fileId) {
   if (!confirm('Remove this file?')) return;
   try {
     const updated = await apiFetch(`/companies/${S._companyId}/documents/${docId}/files/${fileId}`, { method: 'DELETE' });
-    const d = S.documents.find(x=>x.id===docId);
+    const d = S.documents.find(x=>String(x.id)===String(docId));
     if (d) { d.files = updated.files || []; d.status = updated.status; }
     openEditDoc(docId);
   } catch(e) { showToast('Could not remove file: '+(e.error||e.message), true); }
@@ -3383,7 +3394,7 @@ async function saveDoc(id) {
 
 // ── Edit bid ──────────────────────────────────────────────────────────────────
 function openEditBid(id) {
-  const b = S.bids.find(x => x.id === id);
+  const b = S.bids.find(x => String(x.id) === String(id));
   if (!b) return;
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:560px">

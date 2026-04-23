@@ -373,6 +373,62 @@ app.post('/auth/change-password', authenticate, async (req, res) => {
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
+// ── Delete account ────────────────────────────────────────────────────────────
+// Verifies password then wipes the org, all companies, opportunities, shared views,
+// activity, push subs, dismissed alerts, invite tokens, reset tokens, and the user.
+app.post('/account/delete', authenticate, requireOrg, async (req, res) => {
+  try {
+    const { password } = req.body;
+    if (!password) return res.status(400).json({ error: 'Password is required.' });
+
+    // Verify password
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) return res.status(400).json({ error: 'Incorrect password.' });
+
+    // Only the org owner can delete the whole account
+    if (req.org.ownerId.toString() !== req.userId) {
+      return res.status(403).json({ error: 'Only the workspace owner can delete the account.' });
+    }
+
+    const orgId = req.org._id;
+
+    // Delete everything belonging to this org
+    const companies = await Company.find({ orgId });
+    const companyIds = companies.map(c => c._id);
+
+    await Opportunity.deleteMany({ companyId: { $in: companyIds } });
+    await SharedView.deleteMany({ companyId: { $in: companyIds } });
+    await Company.deleteMany({ orgId });
+    await Activity.deleteMany({ orgId });
+    await DismissedAlert.deleteMany({ userId: req.userId });
+    await PushSub.deleteMany({ userId: req.userId });
+    await ResetToken.deleteMany({ userId: req.userId });
+    await InviteToken.deleteMany({ orgId });
+
+    // Delete all seat users (team members) who only belong to this org
+    const seatEmails = (req.org.seats || []).map(s => s.email).filter(Boolean);
+    for (const email of seatEmails) {
+      const seatUser = await User.findOne({ email: email.toLowerCase() });
+      if (seatUser && seatUser.orgId?.toString() === orgId.toString()) {
+        await PushSub.deleteMany({ userId: seatUser._id });
+        await DismissedAlert.deleteMany({ userId: seatUser._id });
+        await seatUser.deleteOne();
+      }
+    }
+
+    await req.org.deleteOne();
+    await user.deleteOne();
+
+    console.log(`[ACCOUNT DELETE] Org ${orgId} and user ${req.userId} permanently deleted`);
+    res.json({ deleted: true });
+  } catch(err) {
+    console.error('[ACCOUNT DELETE]', err.message);
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // ── Refresh token ────────────────────────────────────────────────────────────
 // Called by the frontend when a 401 is received on an authenticated request.
 // Verifies the existing (possibly about-to-expire) token and issues a fresh 7d one.
@@ -1025,7 +1081,7 @@ function getDefaultDocuments() {
 }
 
 // Catch-all — serve SPA for browser navigation only, never for API paths
-const API_PATHS = ['/auth','/org','/companies','/opportunities','/share','/activity','/alerts','/push','/webhooks','/shared-views'];
+const API_PATHS = ['/auth','/org','/companies','/opportunities','/share','/activity','/alerts','/push','/webhooks','/shared-views','/paystack','/tier-features','/account'];
 app.get('*', (req, res) => {
   if (API_PATHS.some(p => req.path.startsWith(p))) {
     return res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
