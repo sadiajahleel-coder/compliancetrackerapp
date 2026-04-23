@@ -728,9 +728,9 @@ function syncUserRole() {
 }
 
 const TIERS = {
-  starter:    { name:'Starter',    companies:1,  seats:1,  label:'Free',         monthlyPrice:0,      yearlyPrice:0,       yearlyLabel:'Free' },
-  pro:        { name:'Pro',        companies:3,  seats:4,  label:'₦12,000/mo',   monthlyPrice:12000,  yearlyPrice:115200,  yearlyLabel:'₦9,600/mo' },
-  business:   { name:'Business',   companies:8,  seats:10, label:'₦20,000/mo',   monthlyPrice:20000,  yearlyPrice:192000,  yearlyLabel:'₦16,000/mo' },
+  starter:    { name:'Starter',    companies:3,  seats:1,  label:'Free',         monthlyPrice:0,      yearlyPrice:0,       yearlyLabel:'Free' },
+  pro:        { name:'Pro',        companies:5,  seats:4,  label:'₦12,000/mo',   monthlyPrice:12000,  yearlyPrice:115200,  yearlyLabel:'₦9,600/mo' },
+  business:   { name:'Business',   companies:15, seats:10, label:'₦20,000/mo',   monthlyPrice:20000,  yearlyPrice:192000,  yearlyLabel:'₦16,000/mo' },
   enterprise: { name:'Enterprise', companies:999,seats:999,label:'₦50,000/mo',   monthlyPrice:50000,  yearlyPrice:480000,  yearlyLabel:'₦40,000/mo' },
 };
 
@@ -3331,10 +3331,8 @@ async function deleteDocFile(docId, fileId) {
 // ── Save document edits ──────────────────────────────────────────────────────
 async function saveDoc(id) {
   const d = S.documents.find(x => String(x.id) === String(id));
-  if (!d) {
-    showToast('Document not found. Please close and reopen the edit form.', true);
-    return;
-  }
+  if (!d) { showToast('Document not found. Please close and reopen.', true); return; }
+
   const statusEl  = document.getElementById('dd-status');
   const reqEl     = document.getElementById('dd-req');
   const issueEl   = document.getElementById('dd-issue');
@@ -3344,32 +3342,38 @@ async function saveDoc(id) {
   const notesEl   = document.getElementById('dd-notes');
 
   const status  = statusEl?.value  || d.status;
-  const req     = reqEl     ? reqEl.value === '1' : d.req;
+  const req     = reqEl ? reqEl.value === '1' : d.req;
   const issue   = issueEl?.value   || '';
   const expiry  = expiryEl?.value  || '';
   const agentId = agentIdEl?.value || '';
   const owner   = ownerEl?.value   || '';
   const notes   = notesEl?.value   || '';
 
-  // Update local state immediately
-  Object.assign(d, { status, req, issue, expiry, agentId, owner, notes });
-  closeModal();
-  showPage('documents');
-  showToast('Document saved');
+  // Disable save button while request is in flight
+  const saveBtn = document.querySelector('#modal-root .btn-accent');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
 
-  // Persist to server in background
   try {
-    await apiSaveDoc(id, {
-      status,
-      required:   req,
-      issueDate:  issue  || undefined,
-      expiryDate: expiry || undefined,
-      agentId:    agentId || undefined,
-      owner,
-      notes,
+    await apiFetch('/companies/' + S._companyId + '/documents/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status,
+        required:   req,
+        issueDate:  issue  || null,
+        expiryDate: expiry || null,
+        agentId:    agentId || null,
+        owner,
+        notes,
+      })
     });
+    // Only update local state after server confirms
+    Object.assign(d, { status, req, issue, expiry, agentId, owner, notes });
+    closeModal();
+    showPage('documents');
+    showToast('Document saved');
   } catch(e) {
-    showToast('Saved locally but server sync failed: ' + (e.error || e.message || 'Unknown error'), true);
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save Changes'; }
+    showToast('Save failed: ' + (e.error || e.message || 'Unknown error'), true);
   }
 }
 
