@@ -291,6 +291,15 @@ function requireFeature(feature) {
 }
 
 // ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+async function logActivity(orgId, userId, userName, companyId, companyName, action, detail) {
+  try {
+    await Activity.create({ orgId, userId, userName, companyId, companyName, action, detail });
+  } catch(e) { console.warn('[Activity]', e.message); }
+}
+
+// ══════════════════════════════════════════════
 // AUTH
 // ══════════════════════════════════════════════
 app.post('/auth/signup', authLimiter, async (req, res) => {
