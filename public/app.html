@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>(function(){if(localStorage.getItem('chq-theme')==='dark')document.documentElement.classList.add('dark');})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -512,6 +513,76 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
   .pricing-grid{grid-template-columns:1fr 1fr!important;gap:7px}
   .topbar-title{font-size:14px}
 }
+
+/* ── DARK MODE ── */
+html.dark {
+  --ink:#f0ede6;
+  --ink2:#c8c4bc;
+  --ink3:#9a9890;
+  --paper:#111110;
+  --surface:#1c1c1a;
+  --surface2:#242422;
+  --border:#2e2e2c;
+  --accent:#2d6a41;
+  --accent-mid:#4a9a61;
+  --accent-light:#1a2e20;
+  --blue-light:#101828;
+  --red-light:#2a1010;
+  --amber-light:#2a2010;
+  color-scheme:dark;
+}
+html.dark body{background:var(--paper);color:var(--ink)}
+html.dark .sidebar{background:#0d0d0c;border-color:#222220}
+html.dark .topbar{background:#141412;border-color:#222220}
+html.dark .panel{background:var(--surface);border-color:var(--border)}
+html.dark .panel-header{background:var(--surface2);border-color:var(--border)}
+html.dark .panel-title{color:var(--ink)}
+html.dark .modal{background:var(--surface)}
+html.dark .modal-header{background:var(--surface2);border-color:var(--border)}
+html.dark .modal-footer{background:var(--surface2);border-color:var(--border)}
+html.dark .modal-title{color:var(--ink)}
+html.dark input,html.dark select,html.dark textarea{background:var(--surface2);border-color:var(--border);color:var(--ink)}
+html.dark input::placeholder,html.dark textarea::placeholder{color:var(--ink3)}
+html.dark .btn{background:var(--surface2);border-color:var(--border);color:var(--ink2)}
+html.dark .btn:hover{background:#2e2e2c}
+html.dark .btn-primary{background:var(--ink);color:#111110;border-color:var(--ink)}
+html.dark .btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+html.dark .nav-item{color:var(--ink3)}
+html.dark .nav-item:hover{background:var(--surface2);color:var(--ink)}
+html.dark .nav-item.active{background:var(--surface2);color:var(--ink)}
+html.dark .kpi{background:var(--surface);border-color:var(--border)}
+html.dark .kpi-label{color:var(--ink3)}
+html.dark .kpi-value{color:var(--ink)}
+html.dark .doc-cards{background:var(--surface);border-color:var(--border)}
+html.dark .doc-card{border-color:var(--border)}
+html.dark .doc-card:hover{background:var(--surface2)}
+html.dark .doc-card-name{color:var(--ink)}
+html.dark .doc-card-meta{color:var(--ink3)}
+html.dark .doc-card-actions{border-color:var(--border)}
+html.dark .cat-pill{background:var(--surface2);color:var(--ink3)}
+html.dark .filter-bar .search-wrap{background:var(--surface2)}
+html.dark .filter-bar input{background:var(--surface2);border-color:var(--border);color:var(--ink)}
+html.dark .filter-select{background:var(--surface2);border-color:var(--border);color:var(--ink)}
+html.dark .filter-count{color:var(--ink3)}
+html.dark .bid-card{background:var(--surface);border-color:var(--border)}
+html.dark .bid-title{color:var(--ink)}
+html.dark .bid-client{color:var(--ink3)}
+html.dark .bid-meta-label{color:var(--ink3)}
+html.dark .bid-meta-val{color:var(--ink2)}
+html.dark .bid-footer{background:var(--surface2);border-color:var(--border)}
+html.dark .sub-card{background:var(--surface);border-color:var(--border)}
+html.dark .sub-card-header{background:var(--surface2)}
+html.dark .section-label-sm{color:var(--ink3)}
+html.dark .empty-state{color:var(--ink2)}
+html.dark .empty-title{color:var(--ink)}
+html.dark .tab-bar{background:var(--surface2);border-color:var(--border)}
+html.dark .tab{color:var(--ink3)}
+html.dark .tab.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+html.dark .share-card{background:var(--surface2);border-color:var(--border)}
+html.dark [style*="color:var(--ink)"]{color:var(--ink)!important}
+html.dark [style*="background:var(--surface);"]{background:var(--surface)!important}
+html.dark [style*="background:var(--paper)"]{background:var(--paper)!important}
+html.dark [style*="border-color:var(--border)"]{border-color:var(--border)!important}
 </style>
 </head>
 <body>
@@ -595,6 +666,16 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 <div id="modal-root"></div>
 
 <script>
+// ══════════════════════════════════════════════
+// DARK MODE
+// ══════════════════════════════════════════════
+function toggleDark() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('chq-theme', isDark ? 'dark' : 'light');
+  const btn = document.getElementById('dark-mode-toggle');
+  if (btn) btn.textContent = isDark ? '☀ Light' : '🌙 Dark';
+}
+
 // ══════════════════════════════════════════════
 // API
 // ══════════════════════════════════════════════
@@ -1701,6 +1782,18 @@ function renderWorkspace() {
           </div>
         </div>`).join('')}
         ${!(S.org.seats||[]).length?'<div style="padding:16px 20px;font-size:13px;color:var(--ink3);text-align:center">No team members yet. Invite someone to collaborate.</div>':''}
+      </div>
+    </div>
+
+    <!-- Appearance -->
+    <div class="panel" style="margin-bottom:18px">
+      <div class="panel-header"><span class="panel-title">Appearance</span></div>
+      <div style="padding:16px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-size:13px;font-weight:500">Dark Mode</div>
+          <div style="font-size:12px;color:var(--ink3);margin-top:2px">Switch between light and dark interface</div>
+        </div>
+        <button id="dark-mode-toggle" class="btn btn-sm" onclick="toggleDark()" style="min-width:80px">${localStorage.getItem('chq-theme')==='dark'?'☀ Light':'🌙 Dark'}</button>
       </div>
     </div>
 
@@ -2982,10 +3075,10 @@ function renderCalendarForMonth(year, month) {
     const isTod   = isCurrentMonth && d === today.getDate();
     const hasExp  = dayEvs.some(e=>e.type==='expired');
     const hasUrg  = dayEvs.some(e=>e.type==='urgent');
-    cells.push(`<div style="min-height:60px;border:1px solid var(--border);border-radius:6px;padding:5px;background:${isTod?'var(--accent-light)':hasExp?'var(--red-light)':hasUrg?'var(--amber-light)':'var(--surface)'}">
-      <div style="font-size:11px;font-weight:${isTod?'700':'400'};color:${isTod?'var(--accent)':hasExp?'var(--red)':hasUrg?'var(--amber)':'var(--ink3)'};margin-bottom:3px">${d}</div>
-      ${dayEvs.slice(0,3).map(ev=>`<div onclick="${ev.tag==='doc'?`openEditDoc('${ev.id}')`:`openViewBid('${ev.id}')`}" style="font-size:9px;font-weight:600;padding:2px 4px;border-radius:2px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:${ev.type==='expired'?'rgba(192,57,43,.15)':ev.type==='urgent'?'rgba(201,162,39,.15)':'rgba(26,74,138,.1)'};color:${ev.type==='expired'?'var(--red)':ev.type==='urgent'?'var(--amber)':'var(--blue)'}">${ev.tag==='bid'?'🎯':'📄'} ${ev.label}</div>`).join('')}
-      ${dayEvs.length>3?`<div style="font-size:9px;color:var(--ink3)">+${dayEvs.length-3} more</div>`:''}
+    cells.push(`<div style="min-height:80px;border:1px solid var(--border);border-radius:6px;padding:6px 5px;background:${isTod?'var(--accent-light)':hasExp?'var(--red-light)':hasUrg?'var(--amber-light)':'var(--surface)'}">
+      <div style="font-size:12px;font-weight:${isTod?'700':'500'};color:${isTod?'var(--accent)':hasExp?'var(--red)':hasUrg?'var(--amber)':'var(--ink2)'};margin-bottom:4px">${d}</div>
+      ${dayEvs.slice(0,2).map(ev=>`<div onclick="${ev.tag==='doc'?`openEditDoc('${ev.id}')`:`openViewBid('${ev.id}')`}" title="${ev.label}" style="font-size:10px;font-weight:600;padding:2px 5px;border-radius:3px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:${ev.type==='expired'?'rgba(192,57,43,.18)':ev.type==='urgent'?'rgba(201,162,39,.18)':'rgba(26,74,138,.12)'};color:${ev.type==='expired'?'var(--red)':ev.type==='urgent'?'var(--amber)':'var(--blue)'}">${ev.tag==='bid'?'🎯':'📄'} ${ev.label}</div>`).join('')}
+      ${dayEvs.length>2?`<div style="font-size:10px;color:var(--ink3);padding:1px 4px">+${dayEvs.length-2} more</div>`:''}
     </div>`);
   }
 
@@ -3002,10 +3095,10 @@ function renderCalendarForMonth(year, month) {
     <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:var(--blue-light);border:1px solid var(--blue-border);display:inline-block"></span>Upcoming</span>
     <span style="margin-left:auto;font-size:11px;color:var(--ink3)">${thisMonthEvents.length} event${thisMonthEvents.length!==1?'s':''} this month</span>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px">
-    ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<div style="text-align:center;font-size:10px;font-weight:600;color:var(--ink3);padding:3px">${d}</div>`).join('')}
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px">
+    ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=>`<div style="text-align:center;font-size:11px;font-weight:700;color:var(--ink2);padding:5px 3px">${d}</div>`).join('')}
   </div>
-  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${cells.join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${cells.join('')}</div>
   ${thisMonthEvents.length===0?`<div style="text-align:center;padding:24px;font-size:13px;color:var(--ink3);margin-top:16px">No events this month. Add expiry dates to documents to see them here.</div>`:''}`;
 }
 

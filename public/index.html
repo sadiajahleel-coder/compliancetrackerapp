@@ -154,16 +154,6 @@ img{max-width:100%;display:block}
 .bar-fill{height:100%;border-radius:7px;position:relative;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;font-weight:700;color:#fff;transition:width 1s ease}
 .bar-fill.green{background:linear-gradient(90deg,var(--accent),var(--accent-mid))}
 .bar-fill.red{background:linear-gradient(90deg,#e74c3c,var(--red))}
-.comparison-table{display:flex;flex-direction:column;gap:0;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border)}
-.comp-header{display:grid;grid-template-columns:2fr 1fr 1fr;background:var(--ink);padding:14px 18px;font-size:12px;font-weight:700;color:rgba(255,255,255,.5);letter-spacing:.4px;text-transform:uppercase}
-.comp-header span:not(:first-child){text-align:center;color:rgba(255,255,255,.8)}
-.comp-row{display:grid;grid-template-columns:2fr 1fr 1fr;padding:13px 18px;border-bottom:1px solid var(--border);background:var(--surface);align-items:center;transition:background .12s}
-.comp-row:last-child{border-bottom:none}
-.comp-row:hover{background:var(--paper)}
-.comp-row-label{font-size:13px;font-weight:500;color:var(--ink2)}
-.comp-row span:not(:first-child){text-align:center;font-size:16px}
-.comp-yes{color:var(--accent)}
-.comp-no{color:var(--red)}
 
 /* ── STATS STRIP ── */
 .stats-strip{background:var(--accent);padding:56px 24px;position:relative;overflow:hidden}
@@ -305,12 +295,29 @@ html.dark .price-amt { color: var(--ink) !important; }
 html.dark .price-feature { color: var(--ink2) !important; }
 html.dark [style*="color:#0e0e0c"] { color: var(--ink) !important; }
 html.dark [style*="color:#1a472a"] { color: #6abf85 !important; }
+html.dark [style*="color:#1a4a8a"] { color: #7aabdf !important; }
 html.dark [style*="background:#fff8f8"] { background: #2a1818 !important; border-color: #4a2828 !important; }
 html.dark [style*="background:var(--accent-light)"] { background: #1a2e20 !important; border-color: #2d5038 !important; }
+html.dark [style*="background:#fff;"] { background: var(--surface) !important; }
+html.dark [style*="background:#ffffff"] { background: var(--surface) !important; }
 html.dark section[style*="background:#fff"],
+html.dark section[style*="background:white"],
 html.dark section[style*="background:var(--surface)"] { background: var(--paper) !important; }
+html.dark .chart-section * { color: var(--ink2); }
+html.dark .chart-section h3 { color: var(--ink) !important; }
+html.dark .bar-label span:first-child { color: var(--ink2) !important; }
+html.dark .bar-label span:last-child { color: var(--accent-mid) !important; }
+html.dark .bar-track { background: var(--surface2) !important; }
+html.dark .hero-eyebrow { background: var(--surface2) !important; color: var(--accent-mid) !important; }
+html.dark .audience-section { background: #0d1f13 !important; }
+html.dark .feature-title { color: var(--ink) !important; }
+html.dark .feature-desc { color: var(--ink2) !important; }
+html.dark .footer-col p { color: var(--ink3) !important; }
 html.dark .footer-link { color: var(--ink3) !important; }
 html.dark .footer-link:hover { color: var(--ink) !important; }
+html.dark .price-tier { color: var(--ink3) !important; }
+html.dark .price-period { color: var(--ink3) !important; }
+html.dark .section-label { color: var(--accent-mid) !important; background: var(--surface2) !important; border-color: var(--border) !important; }
 </style>
 </head>
 <body>
