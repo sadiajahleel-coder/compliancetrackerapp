@@ -420,10 +420,11 @@ html,body{max-width:100%;overflow-x:hidden}body{font-family:var(--font-b);backgr
 
   /* Documents page */
   .filter-bar{gap:6px;flex-wrap:wrap}
-  .filter-select{flex:1;min-width:120px;padding:8px}
-  .doc-card{padding:10px 14px;gap:10px;flex-wrap:nowrap}
-  .doc-card-name{font-size:12px}
-  .doc-card-meta{font-size:10px}
+  .filter-select{flex:1;min-width:100px;padding:7px}
+  .doc-card{padding:10px 12px;gap:8px;flex-wrap:nowrap;align-items:flex-start}
+  .doc-card-name{font-size:12px;white-space:normal;word-break:break-word}
+  .doc-card-meta{font-size:10px;flex-wrap:wrap;gap:4px}
+  .doc-card-actions{width:100%;border-top:1px solid var(--border);padding-top:6px;margin-top:4px}
 
   /* Bids page */
   .bid-card-top{padding:14px 14px 10px;gap:10px}
