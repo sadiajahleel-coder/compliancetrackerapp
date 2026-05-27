@@ -3649,9 +3649,9 @@ if (!navigator.onLine) showOfflineBanner();
 // ══════════════════════════════════════════════
 // Force-update any old service worker so stale caches are cleared
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(regs => {
-    regs.forEach(r => r.update());
-  });
+  navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    .then(reg => reg.update())
+    .catch(() => {});
 }
 
 // ══════════════════════════════════════════════
