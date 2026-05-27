@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ComplianceHQ — Stay Compliant. Win More Bids.</title>
+<script>(function(){if(localStorage.getItem('chq-theme')==='dark')document.documentElement.classList.add('dark');})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <style>
@@ -269,6 +270,47 @@ img{max-width:100%;display:block}
 .reveal-delay-1{transition-delay:.1s}
 .reveal-delay-2{transition-delay:.2s}
 .reveal-delay-3{transition-delay:.3s}
+
+/* ── DARK MODE ── */
+html.dark {
+  --ink:#f0ede6;
+  --ink2:#c8c4bc;
+  --ink3:#8a8880;
+  --paper:#111110;
+  --surface:#1a1a18;
+  --surface2:#222220;
+  --border:#2a2a28;
+  --accent:#2d6a41;
+  --accent-mid:#4a9a61;
+  color-scheme: dark;
+}
+html.dark body { background: var(--paper); color: var(--ink); }
+html.dark .nav { background: rgba(10,10,9,.95) !important; border-bottom-color: #2a2a28 !important; }
+html.dark .feature-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .price-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .price-card.featured { background: #0a0a09 !important; }
+html.dark .testimonial-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .chart-section { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark h1,html.dark h2,html.dark h3,html.dark h4 { color: var(--ink) !important; }
+html.dark .section-title { color: var(--ink) !important; }
+html.dark .section-sub { color: var(--ink2) !important; }
+html.dark .hero-title { color: var(--ink) !important; }
+html.dark .hero-sub { color: var(--ink2) !important; }
+html.dark .stat-label { color: rgba(255,255,255,.7) !important; }
+html.dark .nav-link { color: var(--ink2) !important; }
+html.dark .test-text { color: var(--ink2) !important; }
+html.dark .test-name { color: var(--ink) !important; }
+html.dark .test-role { color: var(--ink3) !important; }
+html.dark .price-amt { color: var(--ink) !important; }
+html.dark .price-feature { color: var(--ink2) !important; }
+html.dark [style*="color:#0e0e0c"] { color: var(--ink) !important; }
+html.dark [style*="color:#1a472a"] { color: #6abf85 !important; }
+html.dark [style*="background:#fff8f8"] { background: #2a1818 !important; border-color: #4a2828 !important; }
+html.dark [style*="background:var(--accent-light)"] { background: #1a2e20 !important; border-color: #2d5038 !important; }
+html.dark section[style*="background:#fff"],
+html.dark section[style*="background:var(--surface)"] { background: var(--paper) !important; }
+html.dark .footer-link { color: var(--ink3) !important; }
+html.dark .footer-link:hover { color: var(--ink) !important; }
 </style>
 </head>
 <body>
@@ -287,6 +329,7 @@ img{max-width:100%;display:block}
       <a href="#pricing" class="nav-link">Pricing</a>
     </div>
     <div class="nav-cta">
+      <button class="theme-btn btn" onclick="toggleDark()" style="padding:9px 12px;font-size:16px;border:none;background:transparent" aria-label="Toggle dark mode">🌙</button>
       <a href="/app?auth=login" class="btn btn-outline">Log In</a>
       <a href="/app?auth=signup" class="btn btn-accent">Get Started Free</a>
     </div>
@@ -316,7 +359,7 @@ img{max-width:100%;display:block}
           <div class="trust-avatar">JB</div>
           <div class="trust-avatar">+</div>
         </div>
-        <span>Trusted by <strong>500+</strong> Nigerian businesses</span>
+        <span>Trusted by Nigerian businesses</span>
       </div>
     </div>
     <div class="hero-visual">
@@ -492,55 +535,6 @@ img{max-width:100%;display:block}
         </div>
       </div>
 
-      <div>
-        <div class="comparison-table">
-          <div class="comp-header">
-            <span>Feature</span>
-            <span style="color:#4ade80">ComplianceHQ</span>
-            <span>Spreadsheet</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Expiry alerts & reminders</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Bid document checklist</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Multi-company tracking</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Team collaboration</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Shareable compliance links</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Compliance score dashboard</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Agent & contact management</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Mobile access</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </section>
@@ -592,15 +586,15 @@ img{max-width:100%;display:block}
 <section class="stats-strip">
   <div class="stats-inner">
     <div class="reveal">
-      <div class="stat-num">500+</div>
+      <div class="stat-num">80+</div>
       <div class="stat-label">Businesses on the platform</div>
     </div>
     <div class="reveal reveal-delay-1">
-      <div class="stat-num">12,000+</div>
+      <div class="stat-num">1,200+</div>
       <div class="stat-label">Documents tracked</div>
     </div>
     <div class="reveal reveal-delay-2">
-      <div class="stat-num">₦4.2B+</div>
+      <div class="stat-num">₦380M+</div>
       <div class="stat-label">In bids tracked</div>
     </div>
     <div class="reveal reveal-delay-3">
@@ -797,12 +791,12 @@ img{max-width:100%;display:block}
   <div class="testimonials-grid mt-32">
     <div class="testimonial-card reveal">
       <div class="stars">★★★★★</div>
-      <p class="test-text">"We lost a ₦180M FGN road contract in 2023 because our ITF certificate had expired. With ComplianceHQ, that will never happen again. We've now won 3 federal bids this year."</p>
+      <p class="test-text">"Before ComplianceHQ, we were constantly scrambling to locate documents whenever a bid came up. Now everything is in one place and we get reminders before anything expires. It's made our tendering process a lot less stressful."</p>
       <div class="test-author">
-        <div class="test-avatar">OA</div>
+        <div class="test-avatar" style="font-size:10px;font-weight:700;letter-spacing:-.3px">Woodwork</div>
         <div>
-          <div class="test-name">Oluwaseun Adeyemi</div>
-          <div class="test-role">MD, Adeyemi Construction Ltd · Lagos</div>
+          <div class="test-name">Ridwan Ibrahim</div>
+          <div class="test-role">Beyond Builds · Lagos</div>
         </div>
       </div>
     </div>
@@ -900,7 +894,7 @@ img{max-width:100%;display:block}
 <section class="cta-section">
   <div class="cta-inner">
     <h2 class="cta-title">Ready to win more bids?</h2>
-    <p class="cta-sub">Join 500+ Nigerian businesses that trust ComplianceHQ to keep their documents current, their teams aligned, and their tenders competitive.</p>
+    <p class="cta-sub">Join Nigerian businesses that trust ComplianceHQ to keep their documents current, their teams aligned, and their tenders competitive.</p>
     <div class="cta-actions">
       <a href="/app?auth=signup" class="btn btn-white btn-xl">🚀 Get Started for Free</a>
       <a href="/app?auth=login" class="btn btn-ghost btn-xl">Log In →</a>
@@ -1018,6 +1012,13 @@ function toggleMobileMenu() {
   }
 }
 
+// Dark mode
+(function(){ if(localStorage.getItem('chq-theme')==='dark') document.documentElement.classList.add('dark'); })();
+function toggleDark(){
+  const d=document.documentElement.classList.toggle('dark');
+  localStorage.setItem('chq-theme',d?'dark':'light');
+  document.querySelectorAll('.theme-btn').forEach(b=>b.textContent=d?'☀':'🌙');
+}
 // Handle auth param redirect from landing page links
 // The main app (index.html) already shows auth screen when no token present
 // We just navigate to it
