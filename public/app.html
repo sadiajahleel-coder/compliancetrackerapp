@@ -70,10 +70,10 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 .sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--ink);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;transition:transform .3s cubic-bezier(.4,0,.2,1)}
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:49}
 .logo-area{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
-.logo-mark{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.logo-mark{display:flex;align-items:center;gap:10px;margin-bottom:2px;overflow:hidden}
 .logo-icon{width:30px;height:30px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;overflow:hidden}
 .logo-icon img{width:100%;height:100%;object-fit:cover}
-.logo-text{font-family:var(--font-d);font-size:17px;font-weight:800;color:#fff}
+.logo-text{font-family:var(--font-d);font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo-sub{font-size:10px;color:rgba(255,255,255,.3);letter-spacing:.5px;text-transform:uppercase;padding-left:40px}
 
 /* Company switcher */
