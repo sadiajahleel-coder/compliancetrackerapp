@@ -66,25 +66,36 @@ const authLimiter = rateLimit({
 });
 
 // ══════════════════════════════════════════════
-// EMAIL HELPER
+// EMAIL HELPER — uses Brevo HTTP API (no SMTP ports needed)
 // ══════════════════════════════════════════════
 async function sendEmail({ to, subject, html }) {
-  if (!process.env.SMTP_USER) {
+  if (!process.env.BREVO_API_KEY) {
     console.log(`[EMAIL - dev mode] To: ${to} | Subject: ${subject}`);
     return;
   }
   try {
-    console.log(`[EMAIL] Attempting to send to: ${to} via ${process.env.SMTP_HOST}:${process.env.SMTP_PORT} as ${process.env.SMTP_USER}`);
-    const nodemailer = await import('nodemailer');
-    const t = nodemailer.default.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    console.log(`[EMAIL] Sending to: ${to} via Brevo API`);
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'api-key': process.env.BREVO_API_KEY,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'ComplianceHQ', email: process.env.SMTP_FROM || 'complianceheadquarters@gmail.com' },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+      }),
     });
-    const info = await t.sendMail({ from: `"ComplianceHQ" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`, to, subject, html });
-    console.log(`[EMAIL] Sent successfully. MessageId: ${info.messageId}`);
-  } catch(e) { console.error('[EMAIL] FAILED:', e.message, e.code || ''); }
+    const data = await res.json();
+    if (res.ok) {
+      console.log(`[EMAIL] Sent successfully. MessageId: ${data.messageId}`);
+    } else {
+      console.error('[EMAIL] FAILED:', JSON.stringify(data));
+    }
+  } catch(e) { console.error('[EMAIL] FAILED:', e.message); }
 }
 
 // ══════════════════════════════════════════════
