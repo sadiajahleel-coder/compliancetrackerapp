@@ -227,7 +227,7 @@ img{max-width:100%;display:block}
 /* ── RESPONSIVE — TABLET ── */
 @media(max-width:1000px){
   .hero{grid-template-columns:1fr;padding:120px 24px 60px;gap:40px}
-  .hero-visual{display:none}
+  .hero-visual{display:block}
   .features-grid{grid-template-columns:repeat(2,1fr)}
   .agencies-grid{grid-template-columns:repeat(4,1fr)}
   .aud-content.active{grid-template-columns:1fr}
@@ -249,7 +249,16 @@ img{max-width:100%;display:block}
 
   /* Hero */
   .hero{padding:90px 16px 40px;grid-template-columns:1fr}
-  .hero-visual{display:none}
+  /* Show the dashboard card on mobile — stacks below the headline */
+  .hero-visual{display:block;margin-top:8px}
+  .hero-card{padding:18px;border-radius:16px}
+  .hc-title{font-size:13px}
+  .hc-score{font-size:26px}
+  .hc-name{font-size:12px}
+  .hc-badge{font-size:9px;padding:2px 6px}
+  .hc-row{padding:8px 0}
+  /* Hide floating cards on mobile — they overflow off screen */
+  .float-card{display:none}
   .hero-eyebrow{font-size:11px;padding:4px 10px}
   .hero-title{font-size:32px;letter-spacing:-1px;line-height:1.1;margin-bottom:14px}
   .hero-sub{font-size:15px;line-height:1.6;margin-bottom:24px}
