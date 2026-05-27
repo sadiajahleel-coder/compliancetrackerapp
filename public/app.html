@@ -926,9 +926,9 @@ const canAdmin = () => S._isAdmin || S._userRole === 'owner';
 // Feature gate: admin users have everything; others check tier
 const TIER_FEATURES = {
   starter:    ['document_tracker','document_upload','alerts','reminders'],
-  pro:        ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats'],
-  business:   ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log'],
-  enterprise: ['document_tracker','document_upload','alerts','reminders','shared_views','bid_tracker','compliance_report','calendar','agent_management','team_seats','activity_log','priority_support'],
+  pro:        ['document_tracker','document_upload','alerts','reminders','bid_tracker','compliance_report','team_seats','shared_views'],
+  business:   ['document_tracker','document_upload','alerts','reminders','bid_tracker','compliance_report','team_seats','shared_views','activity_log','calendar'],
+  enterprise: ['document_tracker','document_upload','alerts','reminders','bid_tracker','compliance_report','team_seats','shared_views','activity_log','calendar','priority_support','dedicated_onboarding'],
 };
 const hasFeature = (f) => {
   // Dev bypass only works if server confirmed this account is an admin
@@ -946,9 +946,9 @@ function syncUserRole() {
 }
 
 const TIERS = {
-  starter:    { name:'Starter',    companies:3,  seats:1,  label:'Free',         monthlyPrice:0,      yearlyPrice:0,       yearlyLabel:'Free' },
-  pro:        { name:'Pro',        companies:5,  seats:4,  label:'₦12,000/mo',   monthlyPrice:12000,  yearlyPrice:115200,  yearlyLabel:'₦9,600/mo' },
-  business:   { name:'Business',   companies:15, seats:10, label:'₦20,000/mo',   monthlyPrice:20000,  yearlyPrice:192000,  yearlyLabel:'₦16,000/mo' },
+  starter:    { name:'Starter',    companies:1,  seats:1,  label:'Free',         monthlyPrice:0,      yearlyPrice:0,       yearlyLabel:'Free' },
+  pro:        { name:'Pro',        companies:2,  seats:4,  label:'₦12,000/mo',   monthlyPrice:12000,  yearlyPrice:115200,  yearlyLabel:'₦9,600/mo' },
+  business:   { name:'Business',   companies:4,  seats:10, label:'₦20,000/mo',   monthlyPrice:20000,  yearlyPrice:192000,  yearlyLabel:'₦16,000/mo' },
   enterprise: { name:'Enterprise', companies:999,seats:999,label:'₦50,000/mo',   monthlyPrice:50000,  yearlyPrice:480000,  yearlyLabel:'₦40,000/mo' },
 };
 
@@ -1857,31 +1857,21 @@ function renderWorkspace() {
           const active=k===(S.org.tier||'starter');
           const isEnterprise = k==='enterprise';
           const isStarter = k==='starter';
-          const featureLabels = {
-            shared_views:'Shareable document links',
-            bid_tracker:'Bid & tender tracker',
-            compliance_report:'Compliance report PDF',
-            calendar:'Calendar view',
-            agent_management:'Agents & contacts',
-            team_seats:'Team collaboration seats',
-            activity_log:'Activity log & audit trail',
-            priority_support:'Priority support',
+          const tierBullets = {
+            starter:    ['1 company','Document tracker','Expiry alerts','1 user seat'],
+            pro:        ['Up to 2 companies','Bid tracker','Compliance reports','4 team seats','Shareable links'],
+            business:   ['Up to 4 companies','Everything in Pro','Activity log','10 team seats','Calendar view'],
+            enterprise: ['6+ companies','Everything in Business','Unlimited seats','Priority support','Dedicated onboarding'],
           };
-          const baseFeatures = ['document_tracker','document_upload','alerts','reminders'];
-          const tierFeatures = (TIER_FEATURES[k]||[]).filter(f => !baseFeatures.includes(f));
+          const bullets = tierBullets[k] || [];
           return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':k==='business'?'var(--gold)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light);':''}position:relative;display:flex;flex-direction:column;">
-            ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px;letter-spacing:.3px">POPULAR</div>`:''}
+            ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px;letter-spacing:.3px">Most Popular</div>`:''}
             <div style="flex:1">
               <div class="tier-badge ${k}" style="margin-bottom:10px">${t.name}</div>
               <div id="price-display-${k}" style="font-family:var(--font-d);font-size:18px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:2px">${isStarter?'Free':isEnterprise?'Custom':t.label}</div>
-              <div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:10px;min-height:14px">${!isStarter&&!isEnterprise?'billed monthly':''}</div>
-              <div style="font-size:11px;color:var(--ink2);margin-bottom:4px">${isEnterprise?'Unlimited':t.companies} compan${t.companies===1?'y':'ies'}</div>
-              <div style="font-size:11px;color:var(--ink2);margin-bottom:10px">${isEnterprise?'Unlimited':t.seats} seat${t.seats===1?'':'s'}</div>
-              <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:4px">
-                <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);margin-bottom:2px">Includes</div>
-                <div style="font-size:11px;color:var(--accent)">Document tracker + alerts</div>
-                ${tierFeatures.map(f => featureLabels[f]?`<div style="font-size:11px;color:var(--accent)">${featureLabels[f]}</div>`:'').join('')}
-                ${isEnterprise?'<div style="font-size:11px;color:var(--accent)">Everything in Business</div>':''}
+              <div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:10px;min-height:14px">${!isStarter&&!isEnterprise?'per month':''}</div>
+              <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:5px">
+                ${bullets.map(b=>`<div style="font-size:11px;color:var(--ink2);display:flex;align-items:center;gap:5px"><span style="color:var(--accent);font-weight:700">✓</span>${b}</div>`).join('')}
               </div>
             </div>
             <div style="margin-top:12px">
@@ -1893,8 +1883,10 @@ function renderWorkspace() {
                   ${sub.code ? `<a href="https://paystack.com" target="_blank" style="font-size:10px;color:var(--blue);display:inline-block;margin-top:4px">Manage subscription →</a>` : ''}`;
               })()
               : isEnterprise
-                ? `<a href="mailto:complianceheadquarters@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Mail Us</a>`
-                : `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`
+                ? `<a href="mailto:complianceheadquarters@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Contact Sales</a>`
+                : isStarter
+                  ? `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Get Started Free</button>`
+                  : `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Start ${t.name} Trial</button>`
               }
             </div>
           </div>`;
