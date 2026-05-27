@@ -61,11 +61,11 @@ window._devTap = function() {
   --sidebar-w:256px;--topbar-h:60px;
 }
 html{font-size:15px;-webkit-text-size-adjust:100%}
-body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-height:1.6;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+html,body{max-width:100%;overflow-x:hidden}body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-height:1.6;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
 .app{display:flex;min-height:100vh}
 .nav{padding:8px 0;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.content{padding:28px;flex:1;animation:fadeIn .2s;-webkit-overflow-scrolling:touch}
+.content{padding:28px;flex:1;animation:fadeIn .2s;-webkit-overflow-scrolling:touch;overflow-x:hidden;max-width:100%;box-sizing:border-box}
 
 /* ── SIDEBAR ── */
 .sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--ink);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;transition:transform .3s cubic-bezier(.4,0,.2,1)}
@@ -113,7 +113,7 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 .logout-btn:hover{background:rgba(255,255,255,.1);color:rgba(255,255,255,.6)}
 
 /* ── MAIN ── */
-.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh}
+.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden;max-width:100%;box-sizing:border-box}
 .topbar{height:var(--topbar-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 28px;position:sticky;top:0;z-index:40;gap:14px}
 .topbar-title{font-family:var(--font-d);font-size:19px;font-weight:700;flex:1}
 .topbar-actions{display:flex;gap:7px;align-items:center}
