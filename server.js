@@ -856,7 +856,7 @@ app.delete('/shared-views/:id', authenticate, requireOrg, requireEditor, require
 });
 
 app.get('/share/:token', async (req, res) => {
-  if (req.headers.accept?.includes('text/html')) return res.sendFile(join(__dirname, 'public', 'index.html'));
+  if (req.headers.accept?.includes('text/html')) return res.sendFile(join(__dirname, 'public', 'app.html'));
   try {
     const view = await SharedView.findOne({ token: req.params.token });
     if (!view) return res.status(404).json({ error: 'Share link not found or expired' });
@@ -871,7 +871,7 @@ app.get('/share/:token', async (req, res) => {
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
-app.get('/share/:token/view', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
+app.get('/share/:token/view', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 
 // ══════════════════════════════════════════════
 // DISMISSED ALERTS
@@ -1054,8 +1054,9 @@ app.post('/webhooks/paystack', async (req, res) => {
 // ══════════════════════════════════════════════
 // SPA ROUTES
 // ══════════════════════════════════════════════
-app.get('/accept-invite', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
-app.get('/reset-password', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
+app.get('/app', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
+app.get('/accept-invite', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
+app.get('/reset-password', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 
 // ══════════════════════════════════════════════
 // DEFAULT DOCUMENTS
@@ -1086,7 +1087,7 @@ app.get('*', (req, res) => {
   if (API_PATHS.some(p => req.path.startsWith(p))) {
     return res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
   }
-  res.sendFile(join(__dirname, 'public', 'index.html'));
+  res.sendFile(join(__dirname, 'public', 'app.html'));
 });
 
 const PORT = process.env.PORT || 5000;
