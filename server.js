@@ -75,6 +75,7 @@ async function sendEmail({ to, subject, html }) {
   }
   try {
     console.log(`[EMAIL] Sending to: ${to} via Brevo API`);
+    console.log(`[EMAIL] API key starts with: ${(process.env.BREVO_API_KEY||'').substring(0,12)}...`);
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
