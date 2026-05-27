@@ -75,7 +75,6 @@ async function sendEmail({ to, subject, html }) {
   }
   try {
     console.log(`[EMAIL] Sending to: ${to} via Brevo API`);
-    console.log(`[EMAIL] API key starts with: ${(process.env.BREVO_API_KEY||'').substring(0,12)}...`);
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
@@ -362,9 +361,7 @@ app.post('/auth/login', loginLimiter, async (req, res) => {
 app.post('/auth/forgot-password', forgotPasswordLimiter, async (req, res) => {
   try {
     const { email } = req.body;
-    console.log('[FP] Request received for:', email);
     const user = await User.findOne({ email: email?.toLowerCase() });
-    console.log('[FP] User found:', !!user);
     if (user) {
       const token = crypto.randomBytes(32).toString('hex');
       await ResetToken.create({ userId: user._id, token, expiresAt: new Date(Date.now() + 3600000) });
