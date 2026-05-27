@@ -503,6 +503,7 @@ html,body{max-width:100%;overflow-x:hidden}body{font-family:var(--font-b);backgr
 
   /* Topbar actions — shrink */
   .topbar-actions .btn-sm{padding:5px 8px;font-size:11px}
+  .page, .content, .main { max-width: 100vw; overflow-x: hidden; }
 }
 
 /* ── EXTRA SMALL (320px) ── */
@@ -3952,12 +3953,53 @@ function toggleTheme() {
   const isDark = document.documentElement.classList.toggle('dark');
   localStorage.setItem('chq-theme', isDark ? 'dark' : 'light');
   const btn = document.getElementById('theme-toggle-app');
-  if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+  if (btn) btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
 }
 (function(){
   const btn = document.getElementById('theme-toggle-app');
-  if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+  if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ Light' : '🌙 Dark';
 })();
+
+function togglePanel(id) {
+  const panel = document.getElementById(id);
+  if (!panel) return;
+  panel.classList.toggle('collapsed');
+  const key = 'panel_' + id;
+  localStorage.setItem(key, panel.classList.contains('collapsed') ? '1' : '0');
+}
+function restorePanels() {
+  ['panel-docs','panel-score','panel-bids','panel-alerts'].forEach(id => {
+    const panel = document.getElementById(id);
+    if (panel && localStorage.getItem('panel_' + id) === '1') panel.classList.add('collapsed');
+  });
+}
+
+function toggleSelectAll(checked) {
+  document.querySelectorAll('.doc-select-cb').forEach(cb => cb.checked = checked);
+  updateBulkToolbar();
+}
+function updateBulkToolbar() {
+  const all = document.querySelectorAll('.doc-select-cb');
+  const selected = [...all].filter(cb => cb.checked);
+  const countEl = document.getElementById('selected-count');
+  const btn = document.getElementById('delete-selected-btn');
+  const selectAll = document.getElementById('select-all-docs');
+  if (countEl) countEl.textContent = selected.length ? `${selected.length} selected` : '';
+  if (btn) btn.disabled = selected.length === 0;
+  if (selectAll) selectAll.indeterminate = selected.length > 0 && selected.length < all.length;
+  if (selectAll && selected.length === all.length && all.length > 0) selectAll.checked = true;
+}
+async function deleteSelected() {
+  const selected = [...document.querySelectorAll('.doc-select-cb:checked')].map(cb => cb.dataset.id);
+  if (!selected.length) return;
+  if (!confirm(`Delete ${selected.length} document${selected.length>1?'s':''}? This cannot be undone.`)) return;
+  try {
+    await Promise.all(selected.map(id => apiFetch('/companies/'+S._companyId+'/documents/'+id, { method:'DELETE' })));
+    S.documents = S.documents.filter(d => !selected.includes(d.id));
+    showPage('documents');
+    showToast(`${selected.length} document${selected.length>1?'s':''} deleted.`);
+  } catch(e) { showToast('Failed to delete some documents.', true); }
+}
 </script>
 </body>
 </html>
