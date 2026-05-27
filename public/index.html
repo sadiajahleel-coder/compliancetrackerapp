@@ -137,9 +137,6 @@ img{max-width:100%;display:block}
 .aud-wrap{position:relative;min-height:400px}
 .aud-content{position:absolute;top:0;left:0;width:100%;opacity:0;pointer-events:none;transition:opacity .4s ease;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
 .aud-content.active{opacity:1;pointer-events:auto;position:relative}
-/* Progress bar under tabs */
-.aud-progress{height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-bottom:36px;width:fit-content;min-width:320px;overflow:hidden}
-.aud-progress-fill{height:100%;background:var(--accent-mid);border-radius:2px;width:0%;transition:width linear}
 .aud-text-label{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:10px}
 .aud-title{font-family:var(--font-d);font-size:clamp(26px,3vw,40px);font-weight:900;color:#fff;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
 .aud-desc{font-size:16px;color:rgba(255,255,255,.6);line-height:1.7;margin-bottom:28px}
@@ -806,12 +803,10 @@ img{max-width:100%;display:block}
       <h2 style="font-family:var(--font-d);font-size:clamp(30px,4vw,46px);font-weight:900;color:#fff;letter-spacing:-1.5px;line-height:1.1">Who ComplianceHQ is for</h2>
     </div>
     <div class="audience-tabs" role="tablist" id="aud-tabs">
-      <button class="aud-tab active" onclick="setAudience('owners',true)">🏢 Business Owners</button>
-      <button class="aud-tab" onclick="setAudience('lawyers',true)">⚖️ Lawyers & Consultants</button>
-      <button class="aud-tab" onclick="setAudience('govt',true)">🏛 Govt. Agency Officers</button>
+      <button class="aud-tab active" onclick="setAudience('owners')">🏢 Business Owners</button>
+      <button class="aud-tab" onclick="setAudience('lawyers')">⚖️ Lawyers & Consultants</button>
+      <button class="aud-tab" onclick="setAudience('govt')">🏛 Govt. Agency Officers</button>
     </div>
-    <div class="aud-progress" id="aud-progress"><div class="aud-progress-fill" id="aud-progress-fill"></div></div>
-
     <div class="aud-wrap">
     <!-- Business Owners -->
     <div class="aud-content active" id="aud-owners">
@@ -1008,12 +1003,12 @@ img{max-width:100%;display:block}
     </div>
     <div class="testimonial-card reveal reveal-delay-2">
       <div class="stars">★★★★★</div>
-      <p class="test-text">"Our Finance and BD teams were constantly out of sync. Now everyone knows exactly what's current, what's missing, and who owns each document. Bid preparation time halved."</p>
+      <p class="test-text">"As a COO, I needed a better way for my assistant to track compliance documents, deadlines, and follow-ups across different agencies and third-party agents. ComplianceHQ made that process much easier. The reminders and tracking system helped us stay organised, reduce missed deadlines, and keep visibility on what had been submitted and what was still pending."</p>
       <div class="test-author">
-        <div class="test-avatar">EM</div>
+        <div class="test-avatar">BU</div>
         <div>
-          <div class="test-name">Emeka Okafor</div>
-          <div class="test-role">Head of Business Development · Port Harcourt</div>
+          <div class="test-name">Bello Umar</div>
+          <div class="test-role">COO, Pico-Bello Projekte Ltd</div>
         </div>
       </div>
     </div>
@@ -1157,55 +1152,16 @@ window.addEventListener('scroll', () => {
   else navbar.classList.remove('scrolled');
 });
 
-// Audience tabs auto-cycle
-const AUD_KEYS = ['owners','lawyers','govt'];
-let audTimer = null, audProgress = null, audCurrent = 0;
-const AUD_INTERVAL = 4000;
-
-function setAudience(key, manual) {
-  audCurrent = AUD_KEYS.indexOf(key);
+// Audience tabs (manual only — no auto-cycling)
+function setAudience(key) {
   document.querySelectorAll('.aud-tab').forEach((t, i) => {
-    t.classList.toggle('active', AUD_KEYS[i] === key);
+    const keys = ['owners','lawyers','govt'];
+    t.classList.toggle('active', keys[i] === key);
   });
   document.querySelectorAll('.aud-content').forEach(c => c.classList.remove('active'));
   const el = document.getElementById('aud-' + key);
   if (el) el.classList.add('active');
-  // Scroll active tab into view on mobile
-  const activeTab = document.querySelector('.aud-tab.active');
-  if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  // Restart progress bar
-  const fill = document.getElementById('aud-progress-fill');
-  if (fill) {
-    fill.style.transition = 'none';
-    fill.style.width = '0%';
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        fill.style.transition = 'width ' + AUD_INTERVAL + 'ms linear';
-        fill.style.width = '100%';
-      });
-    });
-  }
-  if (manual) {
-    clearInterval(audTimer);
-    audTimer = setInterval(audAdvance, AUD_INTERVAL);
-  }
 }
-
-function audAdvance() {
-  audCurrent = (audCurrent + 1) % AUD_KEYS.length;
-  setAudience(AUD_KEYS[audCurrent], false);
-}
-
-// Start auto-cycle
-audTimer = setInterval(audAdvance, AUD_INTERVAL);
-// Kick off progress bar for first tab
-(function initProgress() {
-  const fill = document.getElementById('aud-progress-fill');
-  if (fill) {
-    fill.style.transition = 'width ' + AUD_INTERVAL + 'ms linear';
-    fill.style.width = '100%';
-  }
-})();
 
 // Scroll reveal
 const observer = new IntersectionObserver((entries) => {
