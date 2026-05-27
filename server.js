@@ -1,4 +1,4 @@
-// server.js — ComplianceHQ v3 — Full Feature Build
+// server.js — ComplianceHQ v4 — Full Feature Build
 import express from 'express';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
