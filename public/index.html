@@ -956,6 +956,11 @@ img{max-width:100%;display:block}
 </footer>
 
 <script>
+// Force-update any stale service worker (clears old chq-v3 cache)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.update()));
+}
+
 // Navbar scroll effect
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
