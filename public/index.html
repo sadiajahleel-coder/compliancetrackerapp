@@ -224,7 +224,7 @@ img{max-width:100%;display:block}
 .footer-link:hover{color:rgba(255,255,255,.8)}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.07);padding-top:20px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:rgba(255,255,255,.25)}
 
-/* ── RESPONSIVE ── */
+/* ── RESPONSIVE — TABLET ── */
 @media(max-width:1000px){
   .hero{grid-template-columns:1fr;padding:120px 24px 60px;gap:40px}
   .hero-visual{display:none}
@@ -238,27 +238,84 @@ img{max-width:100%;display:block}
   .pricing-grid{grid-template-columns:repeat(2,1fr)}
   .footer-top{grid-template-columns:1fr 1fr;gap:28px}
 }
+
+/* ── RESPONSIVE — MOBILE ── */
 @media(max-width:680px){
+  /* Navbar: hide links AND CTA buttons, show only logo + hamburger */
+  .nav-inner{padding:0 16px;height:60px;gap:0}
   .nav-links{display:none}
-  .hamburger{display:block}
-  .hero{padding:100px 16px 48px}
-  .hero-title{font-size:34px}
-  .hero-sub{font-size:16px}
-  .hero-trust{font-size:12px;text-align:center}
-  .features-grid{grid-template-columns:1fr!important}
-  .agencies-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}
-  .agency-emblem{width:36px;height:36px;font-size:16px}
-  .audience-tabs{overflow-x:auto;width:100%}
-  .stats-inner{grid-template-columns:1fr 1fr!important;gap:20px}
-  .testimonials-grid{grid-template-columns:1fr!important}
-  .pricing-grid{grid-template-columns:1fr!important}
-  .chart-grid{grid-template-columns:1fr!important}
-  .chart-section{padding:20px 16px}
-  .comp-header{grid-template-columns:2fr 1fr!important}.comp-row{grid-template-columns:2fr 1fr!important}
+  .nav-cta{display:none}
+  .hamburger{display:flex;align-items:center;justify-content:center;margin-left:auto;width:40px;height:40px;font-size:20px}
+
+  /* Hero */
+  .hero{padding:90px 16px 40px;grid-template-columns:1fr}
+  .hero-visual{display:none}
+  .hero-eyebrow{font-size:11px;padding:4px 10px}
+  .hero-title{font-size:32px;letter-spacing:-1px;line-height:1.1;margin-bottom:14px}
+  .hero-sub{font-size:15px;line-height:1.6;margin-bottom:24px}
+  .hero-actions{flex-direction:column;gap:10px;margin-bottom:24px}
+  .hero-actions .btn{width:100%;justify-content:center;padding:14px 20px;font-size:15px;border-radius:10px}
+  .hero-trust{font-size:12px;text-align:center;justify-content:center}
+
+  /* Section headings */
+  .section{padding:48px 16px}
+  .section-title{font-size:26px;letter-spacing:-.8px}
+  .section-sub{font-size:15px}
+
+  /* Agencies */
+  .agencies-strip{padding:36px 16px}
+  .agencies-grid{grid-template-columns:repeat(4,1fr)!important;gap:8px}
+  .agency-logo{padding:10px 6px;gap:5px}
+  .agency-emblem{width:32px;height:32px;font-size:11px;border-radius:7px}
+  .agency-name{font-size:9px}
+  .agency-full{display:none}
+
+  /* Chart */
+  .chart-section{padding:20px 14px}
+  .chart-grid{grid-template-columns:1fr!important;gap:20px}
+  .comp-header{grid-template-columns:1fr auto!important}
+  .comp-row{grid-template-columns:1fr auto!important}
   .comp-header span:last-child,.comp-row span:last-child{display:none}
-  .footer-top{grid-template-columns:1fr}
-  .footer-bottom{flex-direction:column;gap:8px;text-align:center}
-  .cta-actions{flex-direction:column;align-items:center}
+
+  /* Features grid */
+  .features-grid{grid-template-columns:1fr!important;gap:12px}
+  .feature-card{padding:20px}
+
+  /* Stats */
+  .stats-strip{padding:40px 16px}
+  .stats-inner{grid-template-columns:1fr 1fr!important;gap:20px}
+  .stat-num{font-size:32px}
+  .stat-label{font-size:13px}
+
+  /* Audience tabs */
+  .audience-section{padding:48px 16px}
+  .audience-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;scrollbar-width:none}
+  .audience-tabs::-webkit-scrollbar{display:none}
+  .aud-tab{padding:8px 14px;font-size:13px;white-space:nowrap}
+  .aud-title{font-size:24px}
+  .aud-desc{font-size:14px}
+  .aud-point{font-size:13px}
+  .aud-points .btn{width:100%;justify-content:center;padding:13px 20px;font-size:15px}
+
+  /* Testimonials */
+  .testimonials-grid{grid-template-columns:1fr!important}
+
+  /* Pricing */
+  .pricing-grid{grid-template-columns:1fr!important;gap:12px}
+  .price-card{padding:22px 18px}
+  .price-card .btn{width:100%;justify-content:center;padding:13px 16px;font-size:14px}
+
+  /* CTA section */
+  .cta-section{padding:60px 16px}
+  .cta-title{font-size:28px;letter-spacing:-1px}
+  .cta-sub{font-size:15px}
+  .cta-actions{flex-direction:column;align-items:stretch;gap:10px}
+  .cta-actions .btn{width:100%;justify-content:center;padding:15px 20px;font-size:15px}
+
+  /* Footer */
+  .footer{padding:36px 16px 24px}
+  .footer-top{grid-template-columns:1fr;gap:24px}
+  .footer-bottom{flex-direction:column;gap:8px;text-align:center;font-size:11px}
 }
 
 /* ── UTILS ── */
@@ -1122,17 +1179,27 @@ function toggleMobileMenu() {
   if (!menu) {
     menu = document.createElement('div');
     menu.id = 'mobile-menu';
-    menu.style.cssText = 'position:fixed;top:68px;left:0;right:0;background:rgba(245,243,238,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:12px 16px 20px;z-index:99;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px rgba(0,0,0,.1)';
+    menu.style.cssText = 'position:fixed;top:60px;left:0;right:0;background:#fff;border-bottom:1px solid #e2dfd6;padding:8px 16px 16px;z-index:99;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.1)';
     menu.innerHTML = `
-      <a href="#features" onclick="toggleMobileMenu()" style="padding:11px 14px;font-size:15px;font-weight:500;color:var(--ink2);border-radius:8px;display:block" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">Features</a>
-      <a href="#who-its-for" onclick="toggleMobileMenu()" style="padding:11px 14px;font-size:15px;font-weight:500;color:var(--ink2);border-radius:8px;display:block" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">Who It's For</a>
-      <a href="#agencies" onclick="toggleMobileMenu()" style="padding:11px 14px;font-size:15px;font-weight:500;color:var(--ink2);border-radius:8px;display:block" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">Agencies</a>
-      <a href="#pricing" onclick="toggleMobileMenu()" style="padding:11px 14px;font-size:15px;font-weight:500;color:var(--ink2);border-radius:8px;display:block" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">Pricing</a>
-      <div style="height:1px;background:var(--border);margin:8px 0"></div>
-      <a href="/app?auth=login" style="padding:11px 14px;font-size:15px;font-weight:600;color:var(--accent);border-radius:8px;display:block">Log In</a>
-      <a href="/app?auth=signup" style="padding:11px 14px;font-size:15px;font-weight:600;color:#fff;background:var(--accent);border-radius:8px;display:block;text-align:center">Get Started Free</a>
+      <a href="#features" onclick="toggleMobileMenu()" style="padding:13px 12px;font-size:15px;font-weight:500;color:#3a3935;border-radius:8px;display:block;-webkit-tap-highlight-color:transparent">Features</a>
+      <a href="#who-its-for" onclick="toggleMobileMenu()" style="padding:13px 12px;font-size:15px;font-weight:500;color:#3a3935;border-radius:8px;display:block;-webkit-tap-highlight-color:transparent">Who It's For</a>
+      <a href="#agencies" onclick="toggleMobileMenu()" style="padding:13px 12px;font-size:15px;font-weight:500;color:#3a3935;border-radius:8px;display:block;-webkit-tap-highlight-color:transparent">Agencies Covered</a>
+      <a href="#pricing" onclick="toggleMobileMenu()" style="padding:13px 12px;font-size:15px;font-weight:500;color:#3a3935;border-radius:8px;display:block;-webkit-tap-highlight-color:transparent">Pricing</a>
+      <div style="height:1px;background:#e2dfd6;margin:8px 0"></div>
+      <a href="/app?auth=login" style="padding:14px 12px;font-size:15px;font-weight:600;color:#1a472a;border-radius:8px;display:block;-webkit-tap-highlight-color:transparent">Log In →</a>
+      <a href="/app?auth=signup" style="padding:15px 12px;font-size:15px;font-weight:700;color:#fff;background:#1a472a;border-radius:10px;display:block;text-align:center;margin-top:4px;-webkit-tap-highlight-color:transparent">Get Started Free 🚀</a>
     `;
     document.body.appendChild(menu);
+    // Close menu when tapping outside
+    setTimeout(() => {
+      document.addEventListener('click', function closeMenu(e) {
+        if (!menu.contains(e.target) && !document.querySelector('.hamburger').contains(e.target)) {
+          menu.style.display = 'none';
+          mobileMenuOpen = false;
+          document.removeEventListener('click', closeMenu);
+        }
+      });
+    }, 100);
   } else {
     menu.style.display = mobileMenuOpen ? 'flex' : 'none';
   }
