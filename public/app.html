@@ -619,18 +619,113 @@ html.dark [style*="color:var(--ink)"] { color: #fff !important; }
 
 /* ── COMPLIANCE REPORT MOBILE ── */
 @media(max-width:600px){
+  html,body{overflow-x:hidden}
+  .page,.content,.main{max-width:100vw;overflow-x:hidden}
+
+  .topbar{padding:0 12px 0 8px}
+  .topbar-title{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 130px)}
+  .topbar-actions .btn-sm{padding:5px 8px;font-size:11px}
+
+  .kpi-grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .kpi{padding:12px 14px}
+  .kpi-value{font-size:24px}
+  .kpi-label{font-size:9px}
+  .kpi-sub{font-size:10px}
+
+  .panel-header{padding:12px 14px;gap:8px}
+  .panel-title{font-size:12px}
+  .list-row{padding:10px 14px;gap:8px}
+  .alert-item{padding:10px 14px}
+  .bid-mini{padding:10px 14px}
+  .dash-row{gap:12px;margin-bottom:12px}
+
+  .compliance-ring-wrap{flex-direction:column;align-items:center;padding:16px;gap:16px}
+  .ring-stats{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+  .filter-bar{gap:6px;flex-wrap:wrap}
+  .filter-select{flex:1;min-width:100px;padding:7px}
+  .filter-count{display:none}
+  .doc-card{padding:10px 12px;gap:8px;flex-wrap:nowrap;align-items:flex-start}
+  .doc-card-name{font-size:12px;white-space:normal;word-break:break-word}
+  .doc-card-meta{font-size:10px;flex-wrap:wrap;gap:4px}
+  .doc-card-actions{width:100%;border-top:1px solid var(--border);padding-top:6px;margin-top:4px}
+
+  .bid-card-top{padding:14px 14px 10px;gap:10px}
+  .bid-title{font-size:13px}
+  .bid-meta-row{padding:0 14px 10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bid-meta-item{border-right:none;padding:6px 8px;background:var(--paper);border-radius:5px}
+  .bid-footer{padding:10px 14px;flex-wrap:wrap;gap:8px}
+  .bid-footer-actions{width:100%;display:flex;gap:6px}
+  .bid-footer-actions .btn{flex:1;justify-content:center}
+
+  /* Submissions — wrap tabs into 2-per-row grid */
+  .sub-tab-bar{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:8px!important;height:auto!important;overflow:visible!important}
+  .sub-tab-bar .tab-btn{white-space:nowrap;text-align:center;padding:7px 4px;font-size:12px;border-radius:var(--radius-sm)}
+  .sub-card-header{padding:12px 14px;flex-direction:column;gap:8px}
+  .sub-card-body{padding:12px 14px}
+  .sub-footer{padding:10px 14px;flex-direction:column;gap:6px;align-items:flex-start}
+  .doc-checklist{grid-template-columns:1fr}
+
+  .alert-card{padding:10px 12px}
+  .alert-section-title{font-size:11px}
+
+  .company-hero{padding:18px 16px;gap:14px}
+  .hero-name{font-size:18px}
+  .profile-header{padding:12px 14px}
+  .profile-body{padding:14px}
+  .profile-field{margin-bottom:10px}
+  .field-label{font-size:10px}
+  .field-value{font-size:12px}
+
+  .share-card{flex-direction:column;align-items:flex-start}
+
+  /* Workspace — plans as single column list, not cards */
+  .ws-stats-grid{grid-template-columns:1fr 1fr!important}
+  .ws-stat-3{display:none}
+  .pricing-grid{display:flex!important;flex-direction:column!important;gap:8px!important}
+  .pricing-grid > div{padding:12px 14px!important;display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:wrap;gap:8px}
+  .pricing-grid > div > div:first-child{flex:1;min-width:0}
+
+  /* Modals — bottom sheet */
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{border-radius:var(--radius-xl) var(--radius-xl) 0 0;max-height:94vh;padding-bottom:env(safe-area-inset-bottom)}
+  .modal-header{padding:16px 18px 12px}
+  .modal-body{padding:16px 18px}
+  .modal-footer{padding:12px 18px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+
+  /* Forms — 16px prevents iOS auto-zoom */
+  input,select,textarea,.form-row input,.form-row select,.form-row textarea{font-size:16px!important;-webkit-text-size-adjust:100%}
+  .form-row label{font-size:10px}
+  .form-section-label{font-size:9px}
+  .form-grid-2{grid-template-columns:1fr!important}
+
+  /* Buttons */
+  .btn{min-height:38px;display:inline-flex;align-items:center;justify-content:center}
+  .btn-sm{min-height:32px;padding:5px 11px}
+  button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .nav-item{min-height:42px}
+  .logout-btn{min-height:36px}
+
+  .push-banner{flex-wrap:wrap;gap:8px}
+  .push-banner-text{width:100%}
+
+  /* Topbar safe areas */
+  .topbar{padding-right:max(12px,env(safe-area-inset-right))}
+  .sidebar{padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left)}
+
+  /* Compliance report */
   #report-content{padding:0!important}
-  #report-content [style*="padding:28px"]{padding:16px!important}
+  #report-content>div{margin-left:0!important;margin-right:0!important}
+  #report-content [style*="padding:28px"]{padding:14px!important}
   #report-content [style*="padding:24px"]{padding:14px!important}
-  #report-content [style*="font-size:52px"]{font-size:32px!important}
-  #report-content [style*="font-size:40px"]{font-size:28px!important}
-  #report-content [style*="font-size:20px"]{font-size:15px!important}
-  #report-content [style*="font-size:16px"]{font-size:14px!important}
-  #report-content [style*="gap:32px"]{gap:12px!important}
-  #report-content [style*="grid-template-columns:repeat(3"]{grid-template-columns:1fr 1fr!important}
-  #report-content [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important}
-  #report-content [style*="display:grid"]{display:flex!important;flex-direction:column!important}
-  #report-content .cat-section-grid{display:block!important}
+  #report-content [style*="font-size:20px"]{font-size:14px!important}
+  #report-content [style*="grid-template-columns:repeat(4"]{grid-template-columns:1fr 1fr!important}
+
+  /* Calendar */
+  .cal-grid{gap:2px!important}
+  [style*="min-height:80px"]{min-height:52px!important;padding:3px!important}
+  [style*="font-size:12px"][style*="font-weight"]{font-size:10px!important}
+  [style*="grid-template-columns:repeat(7,1fr)"] [style]{font-size:9px!important;padding:2px!important}
 }
 </style>
 </head>
@@ -1526,7 +1621,7 @@ let subFilter = 'all';
 function renderSubmissions() {
   const filtered = subFilter==='all' ? S.bids : S.bids.filter(b=>b.status===subFilter);
   return`
-  <div class="tab-bar">${['all','drafting','ready','submitted','won','lost'].map(s=>`<button class="tab-btn ${subFilter===s?'active':''}" onclick="subFilter='${s}';renderPage('submissions',document.getElementById('page-content'))">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`).join('')}</div>
+  <div class="tab-bar sub-tab-bar">${['all','drafting','ready','submitted','won','lost'].map(s=>`<button class="tab-btn ${subFilter===s?'active':''}" onclick="subFilter='${s}';renderPage('submissions',document.getElementById('page-content'))">${s.charAt(0).toUpperCase()+s.slice(1)}</button>`).join('')}</div>
   <div>${filtered.map(b=>{
     const reqDocs=b.reqDocs.map(id=>S.documents.find(d=>String(d.id)===String(id))).filter(Boolean);
     const pct=reqDocs.length?Math.round(b.subDocs.length/reqDocs.length*100):100;
@@ -3175,17 +3270,26 @@ function renderComplianceReport() {
     </div>
 
     <!-- Score summary -->
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
-      ${[
-        ['Overall Score', pct+'%', pct>=80?'var(--accent)':pct>=50?'var(--gold)':'var(--red)'],
-        ['Available', req.filter(d=>d.status==='available').length+'/'+req.length, 'var(--accent)'],
-        ['Missing/Expired', docs.filter(d=>d.status==='missing'||d.status==='expired').length, 'var(--red)'],
-        ['Expiring ≤60d', docs.filter(d=>d.expiry&&daysUntil(d.expiry)>0&&daysUntil(d.expiry)<=60).length, 'var(--gold)'],
-      ].map(([l,v,c])=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center">
-        <div style="font-family:var(--font-d);font-size:26px;font-weight:800;color:${c}">${v}</div>
-        <div style="font-size:11px;color:var(--ink3);margin-top:2px">${l}</div>
-      </div>`).join('')}
-    </div>
+    ${(()=>{
+      const avCount=docs.filter(d=>d.status==='available').length;
+      const expCount=docs.filter(d=>d.status==='expired'||d.status==='missing').length;
+      const inpCount=docs.filter(d=>d.status==='in-progress'||d.status==='submitted').length;
+      const othCount=Math.max(0,docs.length-avCount-expCount-inpCount);
+      const tot=docs.length||1;
+      const toArc=(count,start)=>{const deg=count/tot*360;const r=15.9;const sa=start*Math.PI/180;const ea=(start+deg)*Math.PI/180;const x1=20+r*Math.cos(sa);const y1=20+r*Math.sin(sa);const x2=20+r*Math.cos(ea);const y2=20+r*Math.sin(ea);const lg=deg>180?1:0;return deg===0?'':`<path d="M 20 20 L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${lg} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill=`};
+      let s=-90;
+      const slices=[[avCount,'#2d6a41'],[expCount,'#c0392b'],[inpCount,'#1a4a8a'],[othCount,'#d0cdc4']];
+      const paths=slices.map(([c,col])=>{const p=toArc(c,s);s+=c/tot*360;return c?`${p}"${col}"/>`:''}).join('');
+      return`<div style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:center">
+        <div style="position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg viewBox="0 0 40 40" width="100" height="100"><circle cx="20" cy="20" r="15.9" fill="none" stroke="var(--border)" stroke-width="8"/>${paths}<circle cx="20" cy="20" r="10" fill="var(--surface)"/></svg>
+          <div style="position:absolute;font-family:var(--font-d);font-size:14px;font-weight:800;color:${pct>=80?'#2d6a41':pct>=50?'var(--gold)':'var(--red)'}">${pct}%</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-width:180px">
+          ${[['Available',req.filter(d=>d.status==='available').length+'/'+req.length,'#2d6a41'],['Missing/Expired',docs.filter(d=>d.status==='missing'||d.status==='expired').length,'var(--red)'],['Expiring ≤60d',docs.filter(d=>d.expiry&&daysUntil(d.expiry)>0&&daysUntil(d.expiry)<=60).length,'var(--gold)'],['Overall',pct+'%',pct>=80?'#2d6a41':pct>=50?'var(--gold)':'var(--red)']].map(([l,v,c])=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center"><div style="font-family:var(--font-d);font-size:20px;font-weight:800;color:${c}">${v}</div><div style="font-size:10px;color:var(--ink3);margin-top:2px">${l}</div></div>`).join('')}
+        </div>
+      </div>`;
+    })()}
 
     <!-- By category -->
     ${cats.map(cat => {
@@ -3382,16 +3486,17 @@ async function applyBulkStatus() {
 function previewFile(url, name) {
   const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(name) || url.startsWith('data:image');
   const isPDF   = /\.pdf$/i.test(name) || url.startsWith('data:application/pdf');
-  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal" style="max-width:min(760px,96vw);width:96vw;max-height:92vh">
-    <div class="modal-header" style="flex-wrap:nowrap;gap:6px">
-      <span class="modal-title" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0">📎 ${name}</span>
-      <a href="${url}" download="${name}" class="btn btn-sm" style="flex-shrink:0">↓</a>
+  const isMobile = window.innerWidth < 600;
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()" style="${isMobile?'padding:0;align-items:flex-end':''}">
+  <div class="modal" style="max-width:min(800px,98vw);width:98vw;max-height:${isMobile?'90vh':'92vh'};${isMobile?'border-radius:16px 16px 0 0':''}">
+    <div class="modal-header" style="flex-wrap:nowrap;gap:6px;padding:12px 14px">
+      <span class="modal-title" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0">📎 ${name}</span>
+      <a href="${url}" download="${name}" class="btn btn-sm" style="flex-shrink:0;padding:5px 10px">↓ Save</a>
       <button class="modal-close" onclick="closeModal()" style="flex-shrink:0">✕</button>
     </div>
-    <div style="padding:0;overflow:auto;max-height:calc(85vh - 54px);background:#1a1a18;display:flex;align-items:center;justify-content:center;min-height:200px">
-      ${isImage ? `<img src="${url}" style="max-width:100%;max-height:calc(85vh - 54px);object-fit:contain;display:block">` :
-        isPDF   ? `<iframe src="${url}" style="width:100%;height:calc(85vh - 54px);border:none"></iframe>` :
+    <div style="padding:0;overflow:auto;max-height:calc(${isMobile?'88':'85'}vh - 54px);background:#1a1a18;display:flex;align-items:${isImage?'center':'flex-start'};justify-content:center;min-height:180px">
+      ${isImage ? `<img src="${url}" style="max-width:100%;max-height:calc(${isMobile?'88':'85'}vh - 54px);object-fit:contain;display:block">` :
+        isPDF   ? `<iframe src="${url}" style="width:100%;height:calc(${isMobile?'88':'85'}vh - 54px);border:none"></iframe>` :
                   `<div style="color:rgba(255,255,255,.6);font-size:13px;padding:40px;text-align:center">
                     <div style="font-size:40px;margin-bottom:12px">📄</div>
                     <div>Preview not available for this file type.</div>
