@@ -1848,7 +1848,7 @@ function renderWorkspace() {
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
         <div style="font-family:var(--font-d);font-size:14px;font-weight:700">Plans</div>
         <div style="display:flex;align-items:center;gap:0;background:var(--surface2);border-radius:7px;padding:3px;border:1px solid var(--border)">
-          <button id="billing-monthly-btn" onclick="setBilling('monthly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)">Monthly</button>
+          <button id="billing-monthly-btn" onclick="setBilling('monthly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)">Monthly</button>
           <button id="billing-yearly-btn" onclick="setBilling('yearly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:transparent;color:var(--ink3)">Yearly <span style="font-size:10px;background:#d4edda;color:#1a472a;padding:1px 5px;border-radius:8px;font-weight:700">−20%</span></button>
         </div>
       </div>
@@ -4025,9 +4025,12 @@ if ('serviceWorker' in navigator) {
   }
 })();
 async function renderSharedView(token) {
-  document.body.style.background = '#f5f3ee';
+  const isDarkSV = localStorage.getItem('chq-theme') === 'dark';
+  if (isDarkSV) document.documentElement.classList.add('dark');
+  const svBg = isDarkSV ? 'var(--paper)' : '#f5f3ee';
+  document.body.style.background = isDarkSV ? 'var(--paper)' : '#f5f3ee';
   document.body.innerHTML = `
-  <div style="min-height:100vh;background:#f5f3ee;font-family:'DM Sans',sans-serif;padding:0 0 40px">
+  <div style="min-height:100vh;background:${svBg};font-family:'DM Sans',sans-serif;padding:0 0 40px">
     <!-- Header -->
     <div style="background:#0e0e0c;padding:16px 24px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10">
       <div style="width:28px;height:28px;background:#1a472a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">📋</div>
@@ -4066,19 +4069,19 @@ async function renderSharedView(token) {
 
     const docRows = Object.entries(cats).map(([cat, docs]) => `
       <div style="margin-bottom:20px">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#7a7870;margin-bottom:8px;padding:0 2px">${cat}</div>
-        <div style="background:#fff;border:1px solid #e2dfd6;border-radius:12px;overflow:hidden">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--ink3);margin-bottom:8px;padding:0 2px">${cat}</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
           ${docs.map((d, i) => {
             const sc = statusConfig[d.status] || statusConfig.missing;
             const days = daysLeft(d.expiryDate);
             const expiryStr = d.expiryDate ? fmtDate(d.expiryDate) : '';
             const urgentExpiry = days !== null && days <= 30 && days > 0;
             const expired = d.status === 'expired' || (days !== null && days <= 0);
-            return `<div style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:${i<docs.length-1?'1px solid #e2dfd6':'none'}">
+            return `<div style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:${i<docs.length-1?'1px solid var(--border)':'none'}">
               <div style="width:7px;height:7px;border-radius:50%;background:${sc.dot};flex-shrink:0"></div>
               <div style="flex:1;min-width:0">
-                <div style="font-size:13px;font-weight:500;color:#0e0e0c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}${d.required?'<span style="font-size:9px;color:#c0392b;font-weight:700;margin-left:6px;vertical-align:middle">REQ</span>':''}</div>
-                ${expiryStr?`<div style="font-size:11px;margin-top:2px;color:${expired?'#c0392b':urgentExpiry?'#9a5a00':'#7a7870'};font-weight:${urgentExpiry||expired?'600':'400'}">${expired?'⚠ Expired':urgentExpiry?`⏰ Expires in ${days}d`:''} ${expiryStr}</div>`:''}
+                <div style="font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}${d.required?'<span style="font-size:9px;color:#c0392b;font-weight:700;margin-left:6px;vertical-align:middle">REQ</span>':''}</div>
+                ${expiryStr?`<div style="font-size:11px;margin-top:2px;color:${expired?'#c0392b':urgentExpiry?'#9a5a00':'var(--ink3)'};font-weight:${urgentExpiry||expired?'600':'400'}">${expired?'⚠ Expired':urgentExpiry?`⏰ Expires in ${days}d`:''} ${expiryStr}</div>`:''}
               </div>
               <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:${sc.bg};color:${sc.color};flex-shrink:0"><span style="width:5px;height:5px;border-radius:50%;background:${sc.dot}"></span>${sc.label}</span>
             </div>`;
@@ -4087,10 +4090,10 @@ async function renderSharedView(token) {
       </div>`).join('');
 
     const agentHTML = data.agent ? `
-      <div style="background:#fff;border:1px solid #e2dfd6;border-radius:12px;padding:16px;margin-bottom:20px">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#7a7870;margin-bottom:10px">Compliance Agent</div>
-        <div style="font-size:14px;font-weight:600;margin-bottom:3px">${data.agent.name}${data.agent.role?` · <span style="font-weight:400;color:#7a7870">${data.agent.role}</span>`:''}</div>
-        ${data.agent.agency?`<div style="font-size:12px;color:#7a7870;margin-bottom:10px">🏛 ${data.agent.agency}</div>`:''}
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--ink3);margin-bottom:10px">Compliance Agent</div>
+        <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:3px">${data.agent.name}${data.agent.role?` · <span style="font-weight:400;color:var(--ink3)">${data.agent.role}</span>`:''}</div>
+        ${data.agent.agency?`<div style="font-size:12px;color:var(--ink3);margin-bottom:10px">🏛 ${data.agent.agency}</div>`:''}
         <div style="display:flex;gap:7px;flex-wrap:wrap">
           ${data.agent.phone?`<a href="tel:${data.agent.phone}" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e8f5e9;border:1px solid #a5d6a7;color:#1a472a">📞 Call</a>`:''}
           ${data.agent.whatsapp?`<a href="https://wa.me/${data.agent.whatsapp.replace(/\D/g,'')}" target="_blank" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e1f5e1;border:1px solid #81c784;color:#1a472a">💬 WhatsApp</a>`:''}
@@ -4138,8 +4141,8 @@ async function renderSharedView(token) {
     document.getElementById('sv-content').innerHTML = `
       <div style="text-align:center;padding:48px 20px">
         <div style="font-size:40px;margin-bottom:14px">🔗</div>
-        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;color:#0e0e0c">Link not found</div>
-        <div style="font-size:13px;color:#7a7870">${e.message || 'This share link may have expired or been removed.'}</div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;color:var(--ink)">Link not found</div>
+        <div style="font-size:13px;color:var(--ink3)">${e.message || 'This share link may have expired or been removed.'}</div>
       </div>`;
   }
 }
