@@ -1054,6 +1054,7 @@ app.post('/webhooks/paystack', async (req, res) => {
 // ══════════════════════════════════════════════
 // SPA ROUTES
 // ══════════════════════════════════════════════
+app.get('/', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
 app.get('/app', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 app.get('/accept-invite', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 app.get('/reset-password', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
