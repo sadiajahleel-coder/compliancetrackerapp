@@ -623,7 +623,7 @@ img{max-width:100%;display:block}
 </section>
 
 <!-- ══ APP PREVIEW ══ -->
-<section style="background:var(--paper);padding:80px 0;overflow:hidden">
+<section style="background:var(--paper);padding:80px 0 60px;overflow:hidden">
   <div style="max-width:1160px;margin:0 auto;padding:0 24px">
     <div class="reveal section-center">
       <div class="section-label" style="justify-content:center;display:inline-flex">🖥 Inside the App</div>
@@ -632,9 +632,211 @@ img{max-width:100%;display:block}
     </div>
   </div>
 
-  <!-- App mockup -->
-  <div style="max-width:1080px;margin:40px auto 0;padding:0 16px">
-    <div style="background:#fff;border:1px solid #d8d4cb;border-radius:20px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.13)">
+  <!-- Screen cards — horizontal scroll on mobile, grid on desktop -->
+  <div style="margin-top:40px;padding:0 24px;max-width:1160px;margin-left:auto;margin-right:auto">
+    <div id="app-screens" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+
+      <!-- Screen 1: Dashboard overview -->
+      <div style="background:#fff;border:1px solid #d8d4cb;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.08)">
+        <div style="background:#eeebe3;padding:8px 12px;display:flex;align-items:center;gap:5px;border-bottom:1px solid #d8d4cb">
+          <div style="width:7px;height:7px;border-radius:50%;background:#ff5f57"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#febc2e"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#28c840"></div>
+          <span style="font-size:9px;color:#999;margin-left:6px">Dashboard</span>
+        </div>
+        <div style="background:#f5f3ee;padding:14px">
+          <div style="font-family:var(--font-d);font-size:12px;font-weight:800;color:#1a1a18;margin-bottom:10px">Overview</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:10px;border-top:2px solid #2d6a41">
+              <div style="font-size:7px;font-weight:700;text-transform:uppercase;color:#999;margin-bottom:3px">Compliant</div>
+              <div style="font-size:18px;font-weight:800;color:#1a472a;font-family:var(--font-d);line-height:1">11<span style="font-size:10px;color:#aaa">/14</span></div>
+              <div style="font-size:8px;color:#888">78% score</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:10px;border-top:2px solid #c0392b">
+              <div style="font-size:7px;font-weight:700;text-transform:uppercase;color:#999;margin-bottom:3px">Expired</div>
+              <div style="font-size:18px;font-weight:800;color:#c0392b;font-family:var(--font-d);line-height:1">2</div>
+              <div style="font-size:8px;color:#888">Action needed</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:10px;border-top:2px solid #c9a227">
+              <div style="font-size:7px;font-weight:700;text-transform:uppercase;color:#999;margin-bottom:3px">Expiring</div>
+              <div style="font-size:18px;font-weight:800;color:#9a5a00;font-family:var(--font-d);line-height:1">1</div>
+              <div style="font-size:8px;color:#888">Within 60 days</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:10px;border-top:2px solid #1a4a8a">
+              <div style="font-size:7px;font-weight:700;text-transform:uppercase;color:#999;margin-bottom:3px">Active Bids</div>
+              <div style="font-size:18px;font-weight:800;color:#1a4a8a;font-family:var(--font-d);line-height:1">3</div>
+              <div style="font-size:8px;color:#888">1 due soon</div>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:6px">
+            <div style="width:28px;height:28px;border-radius:50%;background:#f0ede6;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0">GS</div>
+            <div>
+              <div style="font-size:10px;font-weight:700;color:#1a1a18">Greenfield Solutions</div>
+              <div style="font-size:8px;color:#888">RC-1234567 · Construction</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:8px 14px;border-top:1px solid #e2dfd6;background:#fff">
+          <div style="font-size:10px;font-weight:700;color:#1a1a18">Dashboard</div>
+          <div style="font-size:9px;color:#888">Compliance overview at a glance</div>
+        </div>
+      </div>
+
+      <!-- Screen 2: Documents -->
+      <div style="background:#fff;border:1px solid #d8d4cb;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.08)">
+        <div style="background:#eeebe3;padding:8px 12px;display:flex;align-items:center;gap:5px;border-bottom:1px solid #d8d4cb">
+          <div style="width:7px;height:7px;border-radius:50%;background:#ff5f57"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#febc2e"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#28c840"></div>
+          <span style="font-size:9px;color:#999;margin-left:6px">Documents</span>
+        </div>
+        <div style="background:#f5f3ee;padding:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div style="font-family:var(--font-d);font-size:12px;font-weight:800;color:#1a1a18">All Documents</div>
+            <div style="font-size:9px;background:#1a472a;color:#fff;padding:3px 8px;border-radius:5px;font-weight:600">+ Add</div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #f0ede6">
+              <div style="width:5px;height:5px;border-radius:50%;background:#2d6a41;flex-shrink:0"></div>
+              <span style="font-size:10px;font-weight:500;flex:1;color:#222">Tax Clearance (TCC)</span>
+              <span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:6px;background:#eaf4ee;color:#2d6a41">Valid</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #f0ede6">
+              <div style="width:5px;height:5px;border-radius:50%;background:#2d6a41;flex-shrink:0"></div>
+              <span style="font-size:10px;font-weight:500;flex:1;color:#222">NSITF Certificate</span>
+              <span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:6px;background:#eaf4ee;color:#2d6a41">Valid</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #f0ede6">
+              <div style="width:5px;height:5px;border-radius:50%;background:#c0392b;flex-shrink:0"></div>
+              <span style="font-size:10px;font-weight:500;flex:1;color:#222">ITF Compliance Cert</span>
+              <span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:6px;background:#fdecea;color:#c0392b">Expired</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #f0ede6">
+              <div style="width:5px;height:5px;border-radius:50%;background:#c9a227;flex-shrink:0"></div>
+              <span style="font-size:10px;font-weight:500;flex:1;color:#222">Annual Returns (NK1)</span>
+              <span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:6px;background:#fdf5dc;color:#9a5a00">28 days</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #f0ede6">
+              <div style="width:5px;height:5px;border-radius:50%;background:#2d6a41;flex-shrink:0"></div>
+              <span style="font-size:10px;font-weight:500;flex:1;color:#222">BPP Registration</span>
+              <span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:6px;background:#eaf4ee;color:#2d6a41">Valid</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;padding:7px 10px">
+              <div style="width:5px;height:5px;border-radius:50%;background:#c0392b;flex-shrink:0"></div>
+              <span style="font-size:10px;font-weight:500;flex:1;color:#222">NPC Clearance</span>
+              <span style="font-size:8px;font-weight:700;padding:1px 5px;border-radius:6px;background:#fdecea;color:#c0392b">Missing</span>
+            </div>
+          </div>
+        </div>
+        <div style="padding:8px 14px;border-top:1px solid #e2dfd6;background:#fff">
+          <div style="font-size:10px;font-weight:700;color:#1a1a18">Document Tracker</div>
+          <div style="font-size:9px;color:#888">Status, expiry & uploads in one place</div>
+        </div>
+      </div>
+
+      <!-- Screen 3: Bid Tracker -->
+      <div style="background:#fff;border:1px solid #d8d4cb;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.08)">
+        <div style="background:#eeebe3;padding:8px 12px;display:flex;align-items:center;gap:5px;border-bottom:1px solid #d8d4cb">
+          <div style="width:7px;height:7px;border-radius:50%;background:#ff5f57"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#febc2e"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#28c840"></div>
+          <span style="font-size:9px;color:#999;margin-left:6px">Bid Tracker</span>
+        </div>
+        <div style="background:#f5f3ee;padding:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div style="font-family:var(--font-d);font-size:12px;font-weight:800;color:#1a1a18">Active Bids</div>
+            <div style="font-size:9px;background:#1a472a;color:#fff;padding:3px 8px;border-radius:5px;font-weight:600">+ New Bid</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:10px">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px">
+                <div style="font-size:10px;font-weight:700;color:#1a1a18;line-height:1.3">FGN Road Rehabilitation<br>— Lot 3</div>
+                <span style="font-size:8px;font-weight:700;padding:2px 6px;border-radius:5px;background:#fdecea;color:#c0392b;flex-shrink:0">4 days</span>
+              </div>
+              <div style="font-size:8px;color:#888;margin-bottom:6px">Ministry of Works</div>
+              <div style="background:#f0ede6;border-radius:3px;height:4px;overflow:hidden">
+                <div style="background:#2d6a41;width:71%;height:100%;border-radius:3px"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-top:3px">
+                <span style="font-size:8px;color:#888">5/7 docs ready</span>
+                <span style="font-size:8px;color:#c0392b;font-weight:600">2 missing</span>
+              </div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:10px">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px">
+                <div style="font-size:10px;font-weight:700;color:#1a1a18;line-height:1.3">LASG School<br>Renovation</div>
+                <span style="font-size:8px;font-weight:700;padding:2px 6px;border-radius:5px;background:#fdf5dc;color:#9a5a00;flex-shrink:0">18 days</span>
+              </div>
+              <div style="font-size:8px;color:#888;margin-bottom:6px">Lagos State Govt</div>
+              <div style="background:#f0ede6;border-radius:3px;height:4px;overflow:hidden">
+                <div style="background:#2d6a41;width:100%;height:100%;border-radius:3px"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-top:3px">
+                <span style="font-size:8px;color:#888">7/7 docs ready</span>
+                <span style="font-size:8px;color:#2d6a41;font-weight:600">Ready</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:8px 14px;border-top:1px solid #e2dfd6;background:#fff">
+          <div style="font-size:10px;font-weight:700;color:#1a1a18">Bid Tracker</div>
+          <div style="font-size:9px;color:#888">See which docs each tender needs</div>
+        </div>
+      </div>
+
+      <!-- Screen 4: Alerts -->
+      <div style="background:#fff;border:1px solid #d8d4cb;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.08)">
+        <div style="background:#eeebe3;padding:8px 12px;display:flex;align-items:center;gap:5px;border-bottom:1px solid #d8d4cb">
+          <div style="width:7px;height:7px;border-radius:50%;background:#ff5f57"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#febc2e"></div>
+          <div style="width:7px;height:7px;border-radius:50%;background:#28c840"></div>
+          <span style="font-size:9px;color:#999;margin-left:6px">Alerts</span>
+        </div>
+        <div style="background:#f5f3ee;padding:14px">
+          <div style="font-family:var(--font-d);font-size:12px;font-weight:800;color:#1a1a18;margin-bottom:10px">Alerts & Reminders</div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div style="background:#fff;border:1px solid #e2dfd6;border-left:3px solid #c0392b;border-radius:8px;padding:9px 10px">
+              <div style="font-size:10px;font-weight:700;color:#c0392b;margin-bottom:2px">ITF Certificate Expired</div>
+              <div style="font-size:9px;color:#555;line-height:1.4">Expired 14 days ago. Renew immediately — this document is required for federal tenders.</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-left:3px solid #c9a227;border-radius:8px;padding:9px 10px">
+              <div style="font-size:10px;font-weight:700;color:#9a5a00;margin-bottom:2px">Annual Returns Due Soon</div>
+              <div style="font-size:9px;color:#555;line-height:1.4">CAC Annual Returns due in 28 days. File now to avoid penalties and bid disqualification.</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-left:3px solid #1a4a8a;border-radius:8px;padding:9px 10px">
+              <div style="font-size:10px;font-weight:700;color:#1a4a8a;margin-bottom:2px">Bid Deadline: 4 Days</div>
+              <div style="font-size:9px;color:#555;line-height:1.4">FGN Road Rehabilitation bid closes Friday. 2 documents still missing.</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-left:3px solid #2d6a41;border-radius:8px;padding:9px 10px">
+              <div style="font-size:10px;font-weight:700;color:#2d6a41;margin-bottom:2px">LASG Bid Ready</div>
+              <div style="font-size:9px;color:#555;line-height:1.4">All 7 documents for the LASG School Renovation bid are valid and uploaded.</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:8px 14px;border-top:1px solid #e2dfd6;background:#fff">
+          <div style="font-size:10px;font-weight:700;color:#1a1a18">Alerts</div>
+          <div style="font-size:9px;color:#888">Never miss a deadline or renewal</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <style>
+    @media(max-width:900px){
+      #app-screens{grid-template-columns:repeat(2,1fr)!important}
+    }
+    @media(max-width:560px){
+      #app-screens{display:flex!important;overflow-x:auto;gap:12px;padding-bottom:12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+      #app-screens::-webkit-scrollbar{display:none}
+      #app-screens>div{flex:0 0 82vw;scroll-snap-align:start}
+    }
+  </style>
+
+  <p style="text-align:center;font-size:12px;color:var(--ink3);margin-top:20px;opacity:.7">Swipe to explore → Dashboard · Documents · Bid Tracker · Alerts</p>
+
+  <div style="display:none">
+    <div>
       <!-- Browser chrome -->
       <div style="background:#eeebe3;border-bottom:1px solid #d8d4cb;padding:10px 16px;display:flex;align-items:center;gap:8px">
         <div style="width:10px;height:10px;border-radius:50%;background:#ff5f57"></div>
