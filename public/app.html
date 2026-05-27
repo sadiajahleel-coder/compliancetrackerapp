@@ -1391,13 +1391,13 @@ function renderDocuments() {
           <div class="doc-card-meta">
             <span class="cat-pill">${d.cat}</span>
             ${d.req?'<span style="color:var(--red);font-size:10px;font-weight:700">REQ</span>':''}
-            ${(d.files||[]).length>0?`<span style="font-size:10px;background:var(--blue-light);color:var(--blue);padding:1px 6px;border-radius:4px;font-weight:600">📎 ${d.files.length}</span>`:''}
             ${d.expiry?`<span class="expiry-date ${expiryClass(d.expiry)}">${fmt(d.expiry)}</span>`:''}
             ${expiryWarning}${expired}
             ${agent?`<span title="${agent.name}" style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-size:11px">👤 ${agent.name}</span>`:''}
           </div>
         </div>
         ${badge(d.status)}
+        ${(d.files||[]).length>0?`<button class="btn btn-sm btn-primary" onclick="openDocFiles('${d.id}')" style="flex-shrink:0">📎 ${d.files.length} file${d.files.length!==1?'s':''}</button>`:''}
         ${canEdit()?`<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button>`:''}
         ${canEdit()?`<button class="btn btn-sm btn-danger" onclick="deleteDoc('${d.id}')" title="Delete">✕</button>`:''}
       </div>`;
@@ -3305,6 +3305,45 @@ function previewFile(url, name) {
                     <a href="${url}" download="${name}" style="color:#6fcf8f;font-weight:600;display:inline-block;margin-top:12px">↓ Download file</a>
                    </div>`}
     </div>
+  </div></div>`);
+}
+
+function openDocFiles(docId) {
+  const d = S.documents.find(x => String(x.id) === String(docId));
+  if (!d) return;
+  const files = d.files || [];
+  const esc = v => (v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const rows = files.length === 0
+    ? `<div style="padding:40px;text-align:center;color:var(--ink3);font-size:13px">No files uploaded yet.</div>`
+    : files.map(f => {
+        const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name) || (f.url||'').startsWith('data:image');
+        const isPDF   = /\.pdf$/i.test(f.name) || (f.url||'').startsWith('data:application/pdf');
+        const icon    = isImage ? '🖼' : isPDF ? '📄' : '📎';
+        const size    = f.size ? (f.size > 1048576 ? (f.size/1048576).toFixed(1)+'MB' : Math.round(f.size/1024)+'KB') : '';
+        const date    = f.uploadedAt ? new Date(f.uploadedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '';
+        const safeUrl = esc(f.url||'');
+        const safeName = esc(f.name||'');
+        return `<div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border)">
+          <div style="font-size:22px;flex-shrink:0">${icon}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${safeName}</div>
+            <div style="font-size:11px;color:var(--ink3);margin-top:2px">${[size,date].filter(Boolean).join(' · ')}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-sm" onclick="previewFile(_editDocFiles[${files.indexOf(f)}].url,_editDocFiles[${files.indexOf(f)}].name)">View</button>
+            <a href="${safeUrl}" download="${safeName}" class="btn btn-sm btn-primary" style="text-decoration:none">↓ Download</a>
+          </div>
+        </div>`;
+      }).join('');
+  _editDocFiles = files;
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title">📎 ${esc(d.name)} — Files</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:0">${rows}</div>
+    ${canEdit() ? `<div class="modal-footer"><button class="btn" onclick="closeModal();openEditDoc('${docId}')">+ Upload more files</button></div>` : ''}
   </div></div>`);
 }
 
