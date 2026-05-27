@@ -10,6 +10,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <title>ComplianceHQ — SME Document Tracker</title>
+<script>(function(){const saved=localStorage.getItem('chq-theme');const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;if(saved==='dark'||(!saved&&prefersDark))document.documentElement.classList.add('dark');})();</script>
 <script src="https://js.paystack.co/v1/inline.js"></script>
 <script>
 // ── Dev mode — always defined first, isolated from any app errors ─────────────
@@ -509,6 +510,56 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
   .pricing-grid{grid-template-columns:1fr 1fr!important;gap:7px}
   .topbar-title{font-size:14px}
 }
+
+/* ── DARK MODE ── */
+html.dark {
+  --ink:#f0ede6;
+  --ink2:#c8c4bc;
+  --ink3:#8a8880;
+  --paper:#111110;
+  --surface:#1a1a18;
+  --surface2:#222220;
+  --border:#2a2a28;
+  --border2:#3a3a38;
+  --accent:#2d6a41;
+  --accent-mid:#4a9a61;
+  color-scheme: dark;
+}
+html.dark body { background: var(--paper); color: var(--ink); }
+html.dark .main { background: var(--paper) !important; }
+html.dark .topbar { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .card, html.dark .kpi { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .panel { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .panel-header { border-color: var(--border) !important; }
+html.dark .doc-card:hover { background: var(--surface2) !important; }
+html.dark .list-row:hover { background: var(--surface2) !important; }
+html.dark input, html.dark select, html.dark textarea { background: var(--surface) !important; border-color: var(--border) !important; color: var(--ink) !important; }
+html.dark .modal { background: var(--surface) !important; }
+html.dark .modal-header { border-color: var(--border) !important; background: var(--surface) !important; }
+html.dark .modal-footer { border-color: var(--border) !important; background: var(--surface) !important; }
+html.dark .btn { background: var(--surface) !important; border-color: var(--border) !important; color: var(--ink) !important; }
+html.dark .btn-accent { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+html.dark .btn-primary { background: var(--ink2) !important; color: #fff !important; }
+html.dark .btn-outline { background: transparent !important; }
+html.dark table th { background: var(--paper) !important; }
+html.dark .tab-bar { background: var(--paper) !important; }
+html.dark .tab-btn.active { background: var(--surface) !important; color: var(--ink) !important; }
+html.dark .section-header { border-color: var(--border) !important; }
+html.dark .bid-card { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .bid-footer { background: var(--paper) !important; border-color: var(--border) !important; }
+html.dark .bid-meta-item { background: var(--paper) !important; }
+html.dark .alert-card { background: var(--surface) !important; }
+html.dark .share-card { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .page { background: var(--paper) !important; }
+html.dark .doc-cards { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .doc-card { border-color: var(--border) !important; }
+html.dark .sub-card { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .sub-card-header { border-color: var(--border) !important; }
+html.dark .sub-footer { background: var(--paper) !important; border-color: var(--border) !important; }
+html.dark .profile-card { background: var(--surface) !important; border-color: var(--border) !important; }
+html.dark .profile-header { border-color: var(--border) !important; }
+html.dark .seat-row { border-color: var(--border) !important; }
+html.dark .faq-item { background: var(--surface) !important; border-color: var(--border) !important; }
 </style>
 </head>
 <body>
@@ -579,6 +630,8 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
       </div>
       <!-- Search toggle button -->
       <button onclick="toggleGlobalSearch()" title="Search" style="background:none;border:none;cursor:pointer;font-size:17px;padding:6px;color:var(--ink3);display:flex;align-items:center" id="search-toggle-btn">⌕</button>
+      <!-- Dark mode toggle -->
+      <button onclick="toggleTheme()" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:13px;color:var(--ink3)" title="Toggle dark mode" id="theme-toggle-app">🌙</button>
       <!-- Notification bell -->
       <button onclick="toggleNotifPanel()" id="notif-bell" title="Notifications" style="position:relative;background:none;border:none;cursor:pointer;font-size:18px;padding:6px;color:var(--ink3);display:flex;align-items:center">
         🔔<span id="notif-badge" style="display:none;position:absolute;top:2px;right:2px;width:8px;height:8px;background:var(--red);border-radius:50%;border:2px solid #fff"></span>
@@ -3805,6 +3858,17 @@ async function renderSharedView(token) {
       </div>`;
   }
 }
+
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('chq-theme', isDark ? 'dark' : 'light');
+  const btn = document.getElementById('theme-toggle-app');
+  if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+}
+(function(){
+  const btn = document.getElementById('theme-toggle-app');
+  if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+})();
 </script>
 </body>
 </html>
