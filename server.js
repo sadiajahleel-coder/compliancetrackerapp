@@ -397,7 +397,7 @@ app.post('/auth/forgot-password', forgotPasswordLimiter, async (req, res) => {
         <tr>
           <td style="background:#f5f3ee;padding:18px 36px;border-top:1px solid #e2dfd6;text-align:center">
             <p style="margin:0;font-size:12px;color:#7a7870">© 2025 ComplianceHQ · Built for Nigerian businesses 🇳🇬</p>
-            <p style="margin:4px 0 0;font-size:12px;color:#aaa">compliancheadquarter@gmail.com</p>
+            <p style="margin:4px 0 0;font-size:12px;color:#aaa">complianceheadquarters@gmail.com</p>
           </td>
         </tr>
       </table>
@@ -972,7 +972,7 @@ app.post('/push/send', authenticate, async (req, res) => {
     if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
       try {
         const wp = await import('web-push');
-        wp.default.setVapidDetails(process.env.VAPID_EMAIL || 'mailto:compliancheadquarter@gmail.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+        wp.default.setVapidDetails(process.env.VAPID_EMAIL || 'mailto:complianceheadquarters@gmail.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
         const payload = JSON.stringify({ title: req.body.title || 'ComplianceHQ', body: req.body.body, url: req.body.url || '/', urgent: !!req.body.urgent });
         await Promise.allSettled(subs.map(s => wp.default.sendNotification(s.subscription, payload)));
       } catch(e) { console.warn('web-push:', e.message); }

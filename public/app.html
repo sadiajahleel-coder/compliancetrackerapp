@@ -1664,7 +1664,7 @@ function renderWorkspace() {
                   ${sub.code ? `<a href="https://paystack.com" target="_blank" style="font-size:10px;color:var(--blue);display:inline-block;margin-top:4px">Manage subscription →</a>` : ''}`;
               })()
               : isEnterprise
-                ? `<a href="mailto:compliancheadquarter@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Mail Us</a>`
+                ? `<a href="mailto:complianceheadquarters@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Mail Us</a>`
                 : `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Upgrade →</button>`
               }
             </div>
@@ -1945,7 +1945,7 @@ function openUpgradeModal(targetTier, forceCycle) {
         <div style="font-size:48px;margin-bottom:14px">🏢</div>
         <div style="font-family:var(--font-d);font-size:18px;font-weight:700;margin-bottom:8px">Let's talk Enterprise</div>
         <p style="font-size:13px;color:var(--ink3);margin-bottom:22px">Unlimited companies, unlimited seats, and custom onboarding. Get in touch and we'll set you up.</p>
-        <a href="mailto:compliancheadquarter@gmail.com?subject=Enterprise%20Plan%20Enquiry%20%E2%80%94%20ComplianceHQ&body=Hi%2C%0A%0AI%27m%20interested%20in%20the%20Enterprise%20plan.%20Here%20are%20my%20details%3A%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent((JSON.parse(localStorage.getItem('ciq_user')||'{}').email)||'')}%0A%0APlease%20reach%20out%20to%20discuss.%0A%0AThank%20you." class="btn btn-accent" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">✉️ Mail Us at compliancheadquarter@gmail.com</a>
+        <a href="mailto:complianceheadquarters@gmail.com?subject=Enterprise%20Plan%20Enquiry%20%E2%80%94%20ComplianceHQ&body=Hi%2C%0A%0AI%27m%20interested%20in%20the%20Enterprise%20plan.%20Here%20are%20my%20details%3A%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent((JSON.parse(localStorage.getItem('ciq_user')||'{}').email)||'')}%0A%0APlease%20reach%20out%20to%20discuss.%0A%0AThank%20you." class="btn btn-accent" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none">✉️ Mail Us at complianceheadquarters@gmail.com</a>
       </div>
     </div></div>`);
     return;
@@ -2006,7 +2006,7 @@ function launchPaystack(tierKey, amount, email) {
       <div class="modal-body" style="text-align:center;padding:28px 24px">
         <div style="font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:8px">${t.name} — ${label}</div>
         <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Online payment is being set up. Send us an email and we'll activate your plan immediately.</p>
-        <a href="mailto:compliancheadquarter@gmail.com?subject=Upgrade%20to%20${encodeURIComponent(t.name)}&body=Hi%2C%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent(email||'')}%0APlan%3A%20${encodeURIComponent(t.name)}%20${cycle}%0A%0APlease%20activate%20my%20plan." class="btn btn-accent" style="display:block;text-decoration:none;margin-bottom:10px;text-align:center">Email Us to Upgrade</a>
+        <a href="mailto:complianceheadquarters@gmail.com?subject=Upgrade%20to%20${encodeURIComponent(t.name)}&body=Hi%2C%0A%0AWorkspace%3A%20${encodeURIComponent(S.org.name||'')}%0AEmail%3A%20${encodeURIComponent(email||'')}%0APlan%3A%20${encodeURIComponent(t.name)}%20${cycle}%0A%0APlease%20activate%20my%20plan." class="btn btn-accent" style="display:block;text-decoration:none;margin-bottom:10px;text-align:center">Email Us to Upgrade</a>
         <button class="btn" style="width:100%" onclick="closeModal()">Cancel</button>
       </div>
     </div></div>`);
@@ -2600,7 +2600,7 @@ function showPricingModal(onContinue) {
             ${p.key === 'starter'
               ? `<button onclick="window._choosePlan('starter')" style="width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;${p.ctaStyle}">${p.cta} →</button>`
               : p.key === 'enterprise'
-              ? `<a href="mailto:compliancheadquarter@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20learn%20more%20about%20the%20Enterprise%20plan." style="display:block;width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;text-align:center;text-decoration:none;box-sizing:border-box;${p.ctaStyle}">Contact Sales</a>`
+              ? `<a href="mailto:complianceheadquarters@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20learn%20more%20about%20the%20Enterprise%20plan." style="display:block;width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;text-align:center;text-decoration:none;box-sizing:border-box;${p.ctaStyle}">Contact Sales</a>`
               : `<button onclick="window._choosePlan('${p.key}','${priceLabel}',${price},${isYearly?1:0})" style="width:100%;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;${p.ctaStyle}">${p.cta} →</button>`
             }
           </div>`;
@@ -3063,7 +3063,7 @@ function renderComplianceReport() {
     }).join('')}
 
     <div style="text-align:center;padding:16px;font-size:11px;color:var(--ink3);border-top:1px solid var(--border);margin-top:8px">
-      This report was generated by ComplianceHQ · compliancheadquarter@gmail.com · ${today}
+      This report was generated by ComplianceHQ · complianceheadquarters@gmail.com · ${today}
     </div>
   </div>`;
 }
