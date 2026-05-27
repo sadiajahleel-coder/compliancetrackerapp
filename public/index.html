@@ -2480,6 +2480,7 @@ function showAuthScreen(mode='login') {
       ${mode==='login'?`<button onclick="openForgotPassword()" style="background:none;border:none;color:rgba(255,255,255,.35);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:4px;text-align:center">Forgot password?</button>`:''}
     </div>
     ${getToken()?`<div style="text-align:center;margin-top:16px"><button onclick="document.getElementById('auth-overlay').remove()" style="background:none;border:none;color:rgba(255,255,255,.35);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">✕ Cancel / Go back</button></div>`:''}
+    <div style="text-align:center;margin-top:14px"><a href="/landing.html" style="color:rgba(255,255,255,.25);font-size:12px;text-decoration:none;font-family:'DM Sans',sans-serif">← Back to homepage</a></div>
   </div>`;
   document.body.appendChild(overlay);
   // Show sign-in button in topbar when overlay is closed
@@ -3666,13 +3667,15 @@ if (!navigator.onLine) showOfflineBanner();
     await handlePasswordReset(params.get('token')); return;
   }
 
-  // 4. Normal app boot
+  // 4. Normal app boot — check for ?auth= param from landing page
+  const authParam = params.get('auth');
   if (getToken()) {
     await initApp();
   } else {
     const topbarBtn = document.getElementById('topbar-signin-btn');
     if (topbarBtn) topbarBtn.style.display = 'flex';
-    showAuthScreen('login');
+    // Allow landing page to deep-link into signup or login
+    showAuthScreen(authParam === 'signup' ? 'signup' : 'login');
   }
 })();
 async function renderSharedView(token) {
