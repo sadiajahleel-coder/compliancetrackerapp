@@ -6,10 +6,44 @@
 <title>ComplianceHQ — Stay Compliant. Win More Bids.</title>
 <!-- Unregister any old service workers immediately so they can't intercept this page -->
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}</script>
+<script>
+(function(){
+  const saved = localStorage.getItem('chq-theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && prefersDark)) document.documentElement.classList.add('dark');
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html.dark {
+  --ink:#f0ede6;
+  --ink2:#c8c4bc;
+  --ink3:#8a8880;
+  --paper:#111110;
+  --surface:#1a1a18;
+  --surface2:#222220;
+  --border:#2a2a28;
+  --accent:#2d6a41;
+  --accent-mid:#4a9a61;
+  color-scheme: dark;
+}
+html.dark body { background: var(--paper); color: var(--ink); }
+html.dark .navbar { background: #0a0a09 !important; }
+html.dark .nav { background: rgba(10,10,9,.95) !important; border-bottom-color: #2a2a28 !important; }
+html.dark .hero { background: #111110 !important; }
+html.dark .feature-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .price-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .price-card.featured { background: #0a0a09 !important; }
+html.dark .testimonial-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .chart-section { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .comp-row { border-color: #2a2a28 !important; background: #1a1a18 !important; }
+html.dark .comp-row:hover { background: #222220 !important; }
+html.dark .comparison-table { border-color: #2a2a28 !important; }
+html.dark section[style*="background:#fff"],
+html.dark section[style*="background:var(--paper)"],
+html.dark section[style*="background:var(--surface)"] { background: var(--paper) !important; }
 :root{
   --ink:#0e0e0c;--ink2:#3a3935;--ink3:#7a7870;
   --paper:#f5f3ee;--surface:#fff;--surface2:#f0ede6;
@@ -361,6 +395,7 @@ img{max-width:100%;display:block}
       <a href="#pricing" class="nav-link">Pricing</a>
     </div>
     <div class="nav-cta">
+      <button id="theme-toggle" onclick="toggleTheme()" style="background:none;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px;color:rgba(255,255,255,.6);transition:all .2s" title="Toggle dark mode">🌙</button>
       <a href="/app?auth=login" class="btn btn-outline">Log In</a>
       <a href="/app?auth=signup" class="btn btn-accent">Get Started Free</a>
     </div>
@@ -1520,6 +1555,17 @@ function toggleMobileMenu() {
 // Handle auth param redirect from landing page links
 // The main app (index.html) already shows auth screen when no token present
 // We just navigate to it
+
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('chq-theme', isDark ? 'dark' : 'light');
+  document.getElementById('theme-toggle').textContent = isDark ? '☀️' : '🌙';
+}
+// Set correct icon on load
+(function(){
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+})();
 </script>
 </body>
 </html>

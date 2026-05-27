@@ -4,11 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>About Us — ComplianceHQ</title>
+  <script>(function(){const saved=localStorage.getItem('chq-theme');const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;if(saved==='dark'||(!saved&&prefersDark))document.documentElement.classList.add('dark');})();</script>
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html.dark { color-scheme: dark; }
+    html.dark body { background: #111110; color: #f0ede6; }
+    html.dark .nav, html.dark nav { background: #0a0a09 !important; }
+    html.dark main, html.dark .what { background: #111110 !important; }
+    html.dark .mission { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+    html.dark .feature-card, html.dark [class*="card"] { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+    html.dark h1, html.dark h2, html.dark h3 { color: #f0ede6 !important; }
+    html.dark p { color: #c8c4bc !important; }
+    html.dark a { color: #4a9a61 !important; }
+    html.dark .section-title { color: #f0ede6 !important; }
+    html.dark .section-body { color: #c8c4bc !important; }
+    html.dark .feature-title { color: #f0ede6 !important; }
+    html.dark .feature-desc { color: #c8c4bc !important; }
+    html.dark section[style*="background:var(--surface)"] { background: #1a1a18 !important; }
     :root{
       --ink:#0e0e0c;--ink2:#3a3a36;--ink3:#7a7870;
       --paper:#f5f3ee;--surface:#fff;--border:#e2dfd6;
@@ -90,6 +105,7 @@
       <a href="/" class="nav-link">Home</a>
       <a href="/about" class="nav-link">About</a>
       <a href="/contact" class="nav-link">Contact</a>
+      <button id="theme-toggle" onclick="toggleTheme()" style="background:none;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px;color:rgba(255,255,255,.6);transition:all .2s" title="Toggle dark mode">🌙</button>
       <a href="/app?auth=login" class="nav-link cta">Open App →</a>
     </div>
   </div>
@@ -178,5 +194,17 @@
 </footer>
 
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}</script>
+<script>
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('chq-theme', isDark ? 'dark' : 'light');
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+}
+(function(){
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+})();
+</script>
 </body>
 </html>
