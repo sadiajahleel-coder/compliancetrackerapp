@@ -73,6 +73,7 @@ async function sendEmail({ to, subject, html }) {
     return;
   }
   try {
+    console.log(`[EMAIL] Attempting to send to: ${to} via ${process.env.SMTP_HOST}:${process.env.SMTP_PORT} as ${process.env.SMTP_USER}`);
     const nodemailer = await import('nodemailer');
     const t = nodemailer.default.createTransport({
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -80,8 +81,9 @@ async function sendEmail({ to, subject, html }) {
       secure: process.env.SMTP_SECURE === 'true',
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
-    await t.sendMail({ from: `"ComplianceHQ" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`, to, subject, html });
-  } catch(e) { console.error('[EMAIL]', e.message); }
+    const info = await t.sendMail({ from: `"ComplianceHQ" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`, to, subject, html });
+    console.log(`[EMAIL] Sent successfully. MessageId: ${info.messageId}`);
+  } catch(e) { console.error('[EMAIL] FAILED:', e.message, e.code || ''); }
 }
 
 // ══════════════════════════════════════════════
