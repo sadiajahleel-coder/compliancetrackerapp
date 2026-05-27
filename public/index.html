@@ -20,29 +20,59 @@
 html.dark {
   --ink:#f0ede6;
   --ink2:#c8c4bc;
-  --ink3:#8a8880;
+  --ink3:#9a9890;
   --paper:#111110;
   --surface:#1a1a18;
   --surface2:#222220;
   --border:#2a2a28;
   --accent:#2d6a41;
   --accent-mid:#4a9a61;
+  --accent-light:#1a2e20;
   color-scheme: dark;
 }
 html.dark body { background: var(--paper); color: var(--ink); }
-html.dark .navbar { background: #0a0a09 !important; }
-html.dark .nav { background: rgba(10,10,9,.95) !important; border-bottom-color: #2a2a28 !important; }
-html.dark .hero { background: #111110 !important; }
+html.dark .nav { background: rgba(10,10,9,.97) !important; border-bottom-color: #2a2a28 !important; }
+html.dark .logo { color: var(--ink) !important; }
+html.dark .nav-link { color: var(--ink2) !important; }
+html.dark .nav-link:hover { background: var(--surface2) !important; color: var(--ink) !important; }
+html.dark .btn { background: var(--surface2) !important; border-color: var(--border) !important; color: var(--ink2) !important; }
+html.dark .btn-accent { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
+html.dark .btn-outline { background: transparent !important; border-color: var(--accent-mid) !important; color: var(--accent-mid) !important; }
+html.dark h1,html.dark h2,html.dark h3,html.dark h4,html.dark h5 { color: var(--ink) !important; }
+html.dark .hero-title { color: var(--ink) !important; }
+html.dark .hero-sub { color: var(--ink2) !important; }
+html.dark .section-title { color: var(--ink) !important; }
+html.dark .section-sub { color: var(--ink2) !important; }
+html.dark .section-label { background: var(--surface2) !important; color: var(--accent-mid) !important; border-color: var(--border) !important; }
 html.dark .feature-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .feature-title { color: var(--ink) !important; }
+html.dark .feature-desc { color: var(--ink2) !important; }
 html.dark .price-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
 html.dark .price-card.featured { background: #0a0a09 !important; }
+html.dark .price-amt { color: var(--ink) !important; }
+html.dark .price-tier { color: var(--ink3) !important; }
+html.dark .price-period { color: var(--ink3) !important; }
+html.dark .price-feature { color: var(--ink2) !important; }
 html.dark .testimonial-card { background: #1a1a18 !important; border-color: #2a2a28 !important; }
+html.dark .test-text { color: var(--ink2) !important; }
+html.dark .test-name { color: var(--ink) !important; }
+html.dark .test-role { color: var(--ink3) !important; }
 html.dark .chart-section { background: #1a1a18 !important; border-color: #2a2a28 !important; }
-html.dark .comp-row { border-color: #2a2a28 !important; background: #1a1a18 !important; }
-html.dark .comp-row:hover { background: #222220 !important; }
-html.dark .comparison-table { border-color: #2a2a28 !important; }
+html.dark .chart-section * { color: var(--ink2); }
+html.dark .chart-section h3 { color: var(--ink) !important; }
+html.dark .bar-track { background: var(--surface2) !important; }
+html.dark .stat-label { color: rgba(255,255,255,.7) !important; }
+html.dark .footer-link { color: var(--ink3) !important; }
+html.dark .footer-link:hover { color: var(--ink) !important; }
+html.dark .footer-col p { color: var(--ink3) !important; }
+html.dark [style*="color:#0e0e0c"] { color: var(--ink) !important; }
+html.dark [style*="color:#3a3935"] { color: var(--ink2) !important; }
+html.dark [style*="color:#1a472a"] { color: #6abf85 !important; }
+html.dark [style*="color:#7a7870"] { color: var(--ink3) !important; }
+html.dark [style*="background:#fff8f8"] { background: #2a1818 !important; border-color: #4a2828 !important; }
+html.dark [style*="background:var(--accent-light)"] { background: #1a2e20 !important; border-color: #2d5038 !important; }
 html.dark section[style*="background:#fff"],
-html.dark section[style*="background:var(--paper)"],
+html.dark section[style*="background:white"],
 html.dark section[style*="background:var(--surface)"] { background: var(--paper) !important; }
 :root{
   --ink:#0e0e0c;--ink2:#3a3935;--ink3:#7a7870;
@@ -609,51 +639,6 @@ img{max-width:100%;display:block}
       </div>
     </div>
 
-    <div style="margin-top:32px;border-top:1px solid var(--border);padding-top:28px">
-      <h3 style="font-family:var(--font-d);font-size:18px;font-weight:900;letter-spacing:-.3px;margin-bottom:16px;color:#0e0e0c">ComplianceHQ vs. Spreadsheets &amp; WhatsApp groups</h3>
-      <div class="comparison-table">
-        <div class="comp-header">
-          <span>What you need</span>
-          <span style="color:#4ade80">ComplianceHQ</span>
-          <span>Spreadsheet / WhatsApp</span>
-        </div>
-        <div class="comp-row">
-          <span class="comp-row-label">See all documents &amp; their status at a glance</span>
-          <span class="comp-yes">✓</span>
-          <span class="comp-no">✗</span>
-        </div>
-        <div class="comp-row">
-          <span class="comp-row-label">Automatic alerts before certificates expire</span>
-          <span class="comp-yes">✓</span>
-          <span class="comp-no">✗</span>
-        </div>
-        <div class="comp-row">
-          <span class="comp-row-label">Bid checklist — know exactly what each tender needs</span>
-          <span class="comp-yes">✓</span>
-          <span class="comp-no">✗</span>
-        </div>
-        <div class="comp-row">
-          <span class="comp-row-label">Share a live compliance view with a client or agency</span>
-          <span class="comp-yes">✓</span>
-          <span class="comp-no">✗</span>
-        </div>
-        <div class="comp-row">
-          <span class="comp-row-label">Assign documents to team members with ownership</span>
-          <span class="comp-yes">✓</span>
-          <span class="comp-no">✗</span>
-        </div>
-        <div class="comp-row">
-          <span class="comp-row-label">Access from phone or laptop, anywhere</span>
-          <span class="comp-yes">✓</span>
-          <span class="comp-no">✗</span>
-        </div>
-        <div class="comp-row">
-          <span class="comp-row-label">Track multiple companies in one account</span>
-          <span class="comp-yes">✓</span>
-          <span class="comp-no">✗</span>
-        </div>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -1103,15 +1088,15 @@ img{max-width:100%;display:block}
 <section class="stats-strip">
   <div class="stats-inner">
     <div class="reveal">
-      <div class="stat-num">500+</div>
+      <div class="stat-num">80+</div>
       <div class="stat-label">Businesses on the platform</div>
     </div>
     <div class="reveal reveal-delay-1">
-      <div class="stat-num">12,000+</div>
+      <div class="stat-num">1,200+</div>
       <div class="stat-label">Documents tracked</div>
     </div>
     <div class="reveal reveal-delay-2">
-      <div class="stat-num">₦4.2B+</div>
+      <div class="stat-num">₦380M+</div>
       <div class="stat-label">In bids tracked</div>
     </div>
     <div class="reveal reveal-delay-3">
@@ -1309,7 +1294,7 @@ img{max-width:100%;display:block}
   <div class="testimonials-grid mt-32">
     <div class="testimonial-card reveal">
       <div class="stars">★★★★★</div>
-      <p class="test-text">"We lost a ₦180M FGN road contract in 2023 because our ITF certificate had expired. With ComplianceHQ, that will never happen again. We've now won 3 federal bids this year."</p>
+      <p class="test-text">"Before ComplianceHQ, we were constantly scrambling to locate documents whenever a bid came up. Now everything is in one place and we get reminders before anything expires. It's made our tendering process a lot less stressful."</p>
       <div class="test-author">
         <div class="test-avatar" style="font-size:10px;font-weight:700;letter-spacing:-.3px">Woodwork</div>
         <div>
@@ -1412,7 +1397,7 @@ img{max-width:100%;display:block}
 <section class="cta-section">
   <div class="cta-inner">
     <h2 class="cta-title">Ready to win more bids?</h2>
-    <p class="cta-sub">Join 500+ Nigerian businesses that trust ComplianceHQ to keep their documents current, their teams aligned, and their tenders competitive.</p>
+    <p class="cta-sub">Join Nigerian businesses that trust ComplianceHQ to keep their documents current, their teams aligned, and their tenders competitive.</p>
     <div class="cta-actions">
       <a href="/app?auth=signup" class="btn btn-white btn-xl">Get Started for Free</a>
       <a href="/app?auth=login" class="btn btn-ghost btn-xl">Log In →</a>
