@@ -134,8 +134,9 @@ img{max-width:100%;display:block}
 .aud-tab{padding:9px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;color:rgba(255,255,255,.45);cursor:pointer;transition:all .2s;border:none;background:none;font-family:var(--font-b)}
 .aud-tab.active{background:var(--accent);color:#fff}
 .aud-tab:hover:not(.active){color:rgba(255,255,255,.75);background:rgba(255,255,255,.05)}
-.aud-content{display:none;opacity:0;transition:opacity .4s ease}
-.aud-content.active{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;opacity:1}
+.aud-wrap{position:relative;min-height:400px}
+.aud-content{position:absolute;top:0;left:0;width:100%;opacity:0;pointer-events:none;transition:opacity .4s ease;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.aud-content.active{opacity:1;pointer-events:auto;position:relative}
 /* Progress bar under tabs */
 .aud-progress{height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-bottom:36px;width:fit-content;min-width:320px;overflow:hidden}
 .aud-progress-fill{height:100%;background:var(--accent-mid);border-radius:2px;width:0%;transition:width linear}
@@ -233,7 +234,8 @@ img{max-width:100%;display:block}
   .hero-visual{display:block}
   .features-grid{grid-template-columns:repeat(2,1fr)}
   .agencies-grid{grid-template-columns:repeat(4,1fr)}
-  .aud-content.active{grid-template-columns:1fr}
+  .aud-content{grid-template-columns:1fr}
+  .aud-wrap{min-height:500px}
   .aud-visual{display:none}
   .chart-grid{grid-template-columns:1fr}
   .stats-inner{grid-template-columns:repeat(2,1fr)}
@@ -810,6 +812,7 @@ img{max-width:100%;display:block}
     </div>
     <div class="aud-progress" id="aud-progress"><div class="aud-progress-fill" id="aud-progress-fill"></div></div>
 
+    <div class="aud-wrap">
     <!-- Business Owners -->
     <div class="aud-content active" id="aud-owners">
       <div>
@@ -969,6 +972,7 @@ img{max-width:100%;display:block}
         </div>
       </div>
     </div>
+    </div><!-- end aud-wrap -->
   </div>
 </section>
 
