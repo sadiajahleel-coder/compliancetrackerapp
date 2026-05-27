@@ -353,13 +353,55 @@ app.post('/auth/forgot-password', forgotPasswordLimiter, async (req, res) => {
       await ResetToken.create({ userId: user._id, token, expiresAt: new Date(Date.now() + 3600000) });
       const url = `${process.env.APP_URL || 'https://compliancetrackerapp.onrender.com'}/reset-password?token=${token}`;
       await sendEmail({ to: user.email, subject: 'Reset your ComplianceHQ password', html: `
-        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px">
-          <h2 style="color:#1a472a">Reset your password</h2>
-          <p>Hi ${user.name || 'there'},</p>
-          <p>Click the button below to reset your password. This link expires in <strong>1 hour</strong>.</p>
-          <a href="${url}" style="display:inline-block;background:#1a472a;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin:16px 0">Reset Password →</a>
-          <p style="color:#999;font-size:12px">If you didn't request this, ignore this email. Your password won't change.</p>
-        </div>` });
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f3ee;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ee;padding:40px 16px">
+    <tr><td align="center">
+      <table width="100%" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)">
+        <!-- Header -->
+        <tr>
+          <td style="background:#0e0e0c;padding:28px 36px;text-align:center">
+            <div style="display:inline-flex;align-items:center;gap:10px">
+              <span style="font-size:22px">📋</span>
+              <span style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.5px">ComplianceHQ</span>
+            </div>
+          </td>
+        </tr>
+        <!-- Body -->
+        <tr>
+          <td style="padding:36px 36px 28px">
+            <h1 style="margin:0 0 8px;font-size:22px;font-weight:800;color:#0e0e0c;letter-spacing:-0.5px">Reset your password</h1>
+            <p style="margin:0 0 20px;font-size:15px;color:#3a3a36;line-height:1.6">Hi ${user.name || 'there'},</p>
+            <p style="margin:0 0 28px;font-size:15px;color:#3a3a36;line-height:1.6">We received a request to reset the password for your ComplianceHQ account. Click the button below — this link is valid for <strong style="color:#0e0e0c">1 hour</strong>.</p>
+            <!-- CTA button -->
+            <table cellpadding="0" cellspacing="0" style="margin-bottom:28px">
+              <tr>
+                <td style="background:#1a472a;border-radius:10px">
+                  <a href="${url}" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;letter-spacing:-0.2px">Reset Password →</a>
+                </td>
+              </tr>
+            </table>
+            <!-- Fallback URL -->
+            <p style="margin:0 0 8px;font-size:13px;color:#7a7870">Or copy and paste this link into your browser:</p>
+            <p style="margin:0 0 28px;font-size:12px;color:#1a4a8a;word-break:break-all;background:#f5f3ee;border-radius:6px;padding:10px 12px;border:1px solid #e2dfd6">${url}</p>
+            <hr style="border:none;border-top:1px solid #e2dfd6;margin:0 0 20px">
+            <p style="margin:0;font-size:13px;color:#7a7870;line-height:1.6">If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.</p>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td style="background:#f5f3ee;padding:18px 36px;border-top:1px solid #e2dfd6;text-align:center">
+            <p style="margin:0;font-size:12px;color:#7a7870">© 2025 ComplianceHQ · Built for Nigerian businesses 🇳🇬</p>
+            <p style="margin:4px 0 0;font-size:12px;color:#aaa">compliancetracker@gmail.com</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>` });
     }
     res.json({ sent: true }); // always return success to prevent email enumeration
   } catch(err) { res.status(400).json({ error: err.message }); }
