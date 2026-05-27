@@ -151,7 +151,11 @@ html,body{max-width:100%;overflow-x:hidden}body{font-family:var(--font-b);backgr
 .dash-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
 .dash-row.wide{grid-template-columns:2fr 1fr}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
-.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;-webkit-user-select:none}
+.panel-header:hover{background:var(--paper)}
+.panel-collapse-icon{font-size:11px;color:var(--ink3);transition:transform .2s;flex-shrink:0;margin-left:4px}
+.panel.collapsed .panel-collapse-icon{transform:rotate(-90deg)}
+.panel.collapsed .panel-body{display:none}
 .panel-title{font-family:var(--font-d);font-size:13px;font-weight:700}
 .list-row{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);transition:background .12s}
 .list-row:last-child{border-bottom:none}.list-row:hover{background:var(--paper)}
@@ -513,15 +517,15 @@ html,body{max-width:100%;overflow-x:hidden}body{font-family:var(--font-b);backgr
 
 /* ── DARK MODE ── */
 html.dark {
-  --ink:#f0ede6;
-  --ink2:#c8c4bc;
-  --ink3:#8a8880;
-  --paper:#111110;
-  --surface:#1a1a18;
-  --surface2:#222220;
-  --border:#2a2a28;
-  --border2:#3a3a38;
-  --accent:#2d6a41;
+  --ink:#f5f2ec;
+  --ink2:#d8d4cc;
+  --ink3:#a8a49c;
+  --paper:#141412;
+  --surface:#1e1e1b;
+  --surface2:#272724;
+  --border:#333330;
+  --border2:#444440;
+  --accent:#3a7a4f;
   --accent-mid:#4a9a61;
   color-scheme: dark;
 }
@@ -553,6 +557,31 @@ html.dark .share-card { background: var(--surface) !important; border-color: var
 html.dark .page { background: var(--paper) !important; }
 html.dark .doc-cards { background: var(--surface) !important; border-color: var(--border) !important; }
 html.dark .doc-card { border-color: var(--border) !important; }
+html.dark .kpi-label { color: var(--ink2) !important; }
+html.dark .kpi-sub { color: var(--ink3) !important; }
+html.dark .kpi-value { color: var(--ink) !important; }
+html.dark .panel-title { color: var(--ink) !important; }
+html.dark .list-row-name { color: var(--ink) !important; }
+html.dark .list-row-sub { color: var(--ink3) !important; }
+html.dark .alert-text { color: var(--ink2) !important; }
+html.dark .ring-stat-label { color: var(--ink2) !important; }
+html.dark .ring-stat-val { color: var(--ink) !important; }
+html.dark .field-label { color: var(--ink3) !important; }
+html.dark .field-value { color: var(--ink) !important; }
+html.dark .topbar-title { color: var(--ink) !important; }
+html.dark .nav-item { color: rgba(255,255,255,.55) !important; }
+html.dark .nav-item.active { color: #fff !important; }
+html.dark .nav-item:hover { color: rgba(255,255,255,.85) !important; }
+html.dark .filter-select { background: var(--surface) !important; color: var(--ink) !important; }
+html.dark .search-wrap input { background: var(--surface) !important; color: var(--ink) !important; }
+html.dark .cat-pill { background: var(--surface2) !important; color: var(--ink2) !important; }
+html.dark .doc-card-name { color: var(--ink) !important; }
+html.dark .doc-card-meta { color: var(--ink3) !important; }
+html.dark .bid-title { color: var(--ink) !important; }
+html.dark .bid-client { color: var(--ink3) !important; }
+html.dark .modal-title { color: var(--ink) !important; }
+html.dark .form-row label { color: var(--ink2) !important; }
+html.dark .section-title { color: var(--ink) !important; }
 html.dark .sub-card { background: var(--surface) !important; border-color: var(--border) !important; }
 html.dark .sub-card-header { border-color: var(--border) !important; }
 html.dark .sub-footer { background: var(--paper) !important; border-color: var(--border) !important; }
@@ -630,8 +659,6 @@ html.dark .faq-item { background: var(--surface) !important; border-color: var(-
       </div>
       <!-- Search toggle button -->
       <button onclick="toggleGlobalSearch()" title="Search" style="background:none;border:none;cursor:pointer;font-size:17px;padding:6px;color:var(--ink3);display:flex;align-items:center" id="search-toggle-btn">⌕</button>
-      <!-- Dark mode toggle -->
-      <button onclick="toggleTheme()" style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:13px;color:var(--ink3)" title="Toggle dark mode" id="theme-toggle-app">🌙</button>
       <!-- Notification bell -->
       <button onclick="toggleNotifPanel()" id="notif-bell" title="Notifications" style="position:relative;background:none;border:none;cursor:pointer;font-size:18px;padding:6px;color:var(--ink3);display:flex;align-items:center">
         🔔<span id="notif-badge" style="display:none;position:absolute;top:2px;right:2px;width:8px;height:8px;background:var(--red);border-radius:50%;border:2px solid #fff"></span>
@@ -1097,6 +1124,7 @@ function showPage(page) {
     updateSidebar();
     // Pages that need async data loaded after render
     if (page === 'activity') loadActivityLog();
+    if (page === 'dashboard') setTimeout(restorePanels, 0);
   });
 }
 
@@ -1292,13 +1320,13 @@ function renderDashboard() {
     <div class="kpi blue"><div class="kpi-accent"></div><div class="kpi-label">Active Bids</div><div class="kpi-value">${openBids}</div><div class="kpi-sub">${S.bids.filter(b=>b.status==='submitted').length} submitted</div></div>
   </div>
   <div class="dash-row wide">
-    <div class="panel">
-      <div class="panel-header"><span class="panel-title">Documents Needing Attention</span><button class="btn btn-sm" onclick="showPage('documents')">View all →</button></div>
-      <div>${critDocs.length ? critDocs.map(d=>`<div class="list-row"><div style="flex:1"><div class="list-row-name">${d.name}</div><div class="list-row-sub">${d.cat}</div></div>${badge(d.status)}<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button></div>`).join('') : '<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">✓ All required documents are in order</div>'}</div>
+    <div class="panel" id="panel-docs">
+      <div class="panel-header" onclick="togglePanel('panel-docs')"><span class="panel-title">Documents Needing Attention</span><button class="btn btn-sm" onclick="event.stopPropagation();showPage('documents')">View all →</button><span class="panel-collapse-icon">▼</span></div>
+      <div class="panel-body">${critDocs.length ? critDocs.map(d=>`<div class="list-row"><div style="flex:1"><div class="list-row-name">${d.name}</div><div class="list-row-sub">${d.cat}</div></div>${badge(d.status)}<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button></div>`).join('') : '<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">✓ All required documents are in order</div>'}</div>
     </div>
-    <div class="panel">
-      <div class="panel-header"><span class="panel-title">Compliance Score</span></div>
-      <div class="compliance-ring-wrap">
+    <div class="panel" id="panel-score">
+      <div class="panel-header" onclick="togglePanel('panel-score')"><span class="panel-title">Compliance Score</span><span class="panel-collapse-icon">▼</span></div>
+      <div class="panel-body compliance-ring-wrap">
         <div class="ring-container"><svg width="90" height="90" viewBox="0 0 90 90"><circle cx="45" cy="45" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="7"/><circle cx="45" cy="45" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-dasharray="${circ}" stroke-dashoffset="${fill}" stroke-linecap="round"/></svg><div class="ring-center"><span class="ring-pct" style="color:${color}">${pct}%</span><span class="ring-label">Score</span></div></div>
         <div class="ring-stats">
           ${[['var(--accent)','Available',avail],['var(--red)','Missing',missing+expired],['var(--gold)','Expiring',expiring],['var(--blue)','In Progress',docs.filter(d=>d.status==='in-progress').length]].map(([c,l,v])=>`<div class="ring-stat"><div class="ring-dot" style="background:${c}"></div><span class="ring-stat-label">${l}</span><span class="ring-stat-val">${v}</span></div>`).join('')}
@@ -1307,13 +1335,13 @@ function renderDashboard() {
     </div>
   </div>
   <div class="dash-row">
-    <div class="panel">
-      <div class="panel-header"><span class="panel-title">Active Bids</span><button class="btn btn-sm" onclick="showPage('bids')">View all →</button></div>
-      <div>${S.bids.filter(b=>b.status!=='won'&&b.status!=='lost').slice(0,4).map(b=>{const days=daysUntil(b.deadline),pct2=b.reqDocs.length?Math.round(b.subDocs.length/b.reqDocs.length*100):100;return`<div class="bid-mini"><div class="bid-mini-top"><div><div class="bid-mini-title">${b.title}</div><div class="bid-mini-client">${b.client}</div></div>${badge(b.status)}</div><div class="bid-progress"><div class="progress-track"><div class="progress-fill" style="width:${pct2}%;background:${pct2===100?'var(--accent-mid)':'var(--blue)'}"></div></div><span class="progress-label">${pct2}%</span><span style="font-size:11px;${days!==null&&days<=7?'color:var(--red);font-weight:600':days!==null&&days<=14?'color:var(--amber);font-weight:600':'color:var(--ink3)'}">${days!==null&&days>0?days+'d':days===0?'Today':'Past'}</span></div></div>`;}).join('')||'<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">No active bids</div>'}</div>
+    <div class="panel" id="panel-bids">
+      <div class="panel-header" onclick="togglePanel('panel-bids')"><span class="panel-title">Active Bids</span><button class="btn btn-sm" onclick="event.stopPropagation();showPage('bids')">View all →</button><span class="panel-collapse-icon">▼</span></div>
+      <div class="panel-body">${S.bids.filter(b=>b.status!=='won'&&b.status!=='lost').slice(0,4).map(b=>{const days=daysUntil(b.deadline),pct2=b.reqDocs.length?Math.round(b.subDocs.length/b.reqDocs.length*100):100;return`<div class="bid-mini"><div class="bid-mini-top"><div><div class="bid-mini-title">${b.title}</div><div class="bid-mini-client">${b.client}</div></div>${badge(b.status)}</div><div class="bid-progress"><div class="progress-track"><div class="progress-fill" style="width:${pct2}%;background:${pct2===100?'var(--accent-mid)':'var(--blue)'}"></div></div><span class="progress-label">${pct2}%</span><span style="font-size:11px;${days!==null&&days<=7?'color:var(--red);font-weight:600':days!==null&&days<=14?'color:var(--amber);font-weight:600':'color:var(--ink3)'}">${days!==null&&days>0?days+'d':days===0?'Today':'Past'}</span></div></div>`;}).join('')||'<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">No active bids</div>'}</div>
     </div>
-    <div class="panel">
-      <div class="panel-header"><span class="panel-title">Recent Alerts</span><button class="btn btn-sm" onclick="showPage('alerts')">View all →</button></div>
-      <div>${alerts.slice(0,5).map(a=>`<div class="alert-item"><div class="alert-dot ${a.color}"></div><div class="alert-text">${a.msg}</div></div>`).join('')||'<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">✓ No alerts</div>'}</div>
+    <div class="panel" id="panel-alerts">
+      <div class="panel-header" onclick="togglePanel('panel-alerts')"><span class="panel-title">Recent Alerts</span><button class="btn btn-sm" onclick="event.stopPropagation();showPage('alerts')">View all →</button><span class="panel-collapse-icon">▼</span></div>
+      <div class="panel-body">${alerts.slice(0,5).map(a=>`<div class="alert-item"><div class="alert-dot ${a.color}"></div><div class="alert-text">${a.msg}</div></div>`).join('')||'<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">✓ No alerts</div>'}</div>
     </div>
   </div>`;
 }
@@ -1367,6 +1395,15 @@ function renderDocuments() {
   if (docF.status) docs=docs.filter(d=>d.status===docF.status);
   if (docF.cat) docs=docs.filter(d=>d.cat===docF.cat);
   return`
+  <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+    ${canEdit() ? `<button class="btn btn-primary" onclick="openAddDoc()">+ Add Document</button>` : ''}
+  </div>
+  <div id="bulk-toolbar" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);flex-wrap:wrap">
+    <input type="checkbox" id="select-all-docs" onchange="toggleSelectAll(this.checked)" style="width:16px;height:16px;cursor:pointer">
+    <label for="select-all-docs" style="font-size:13px;color:var(--ink2);cursor:pointer">Select all</label>
+    <span id="selected-count" style="font-size:12px;color:var(--ink3);margin-left:4px"></span>
+    <button class="btn btn-sm btn-danger" style="margin-left:auto" onclick="deleteSelected()" id="delete-selected-btn" disabled>Delete Selected</button>
+  </div>
   <div class="filter-bar">
     <div class="search-wrap"><span class="search-icon">⌕</span><input placeholder="Search documents…" value="${docF.search}" oninput="docF.search=this.value;renderPage('documents',document.getElementById('page-content'))"></div>
     <select class="filter-select" onchange="docF.status=this.value;renderPage('documents',document.getElementById('page-content'))">
@@ -1386,6 +1423,7 @@ function renderDocuments() {
       const expired=days!==null&&days<=0&&d.expiry?`<span class="expiry-urgent">Expired</span>`:'';
       const agent=d.agentId?S.agents.find(a=>String(a.id)===String(d.agentId)):null;
       return`<div class="doc-card">
+        <input type="checkbox" class="doc-select-cb" data-id="${d.id}" onchange="updateBulkToolbar()" style="width:15px;height:15px;cursor:pointer;flex-shrink:0">
         <div class="doc-card-main">
           <div class="doc-card-name">${d.name}</div>
           <div class="doc-card-meta">
@@ -1397,7 +1435,7 @@ function renderDocuments() {
           </div>
         </div>
         ${badge(d.status)}
-        ${(d.files||[]).length>0?`<button class="btn btn-sm btn-primary" onclick="openDocFiles('${d.id}')" style="flex-shrink:0">📎 ${d.files.length} file${d.files.length!==1?'s':''}</button>`:''}
+        <button class="btn btn-sm btn-primary" onclick="openDocFiles('${d.id}')">View</button>
         ${canEdit()?`<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button>`:''}
         ${canEdit()?`<button class="btn btn-sm btn-danger" onclick="deleteDoc('${d.id}')" title="Delete">✕</button>`:''}
       </div>`;
@@ -1635,6 +1673,18 @@ function renderWorkspace() {
   const seatCount = (S.org.seats||[]).length + 1; // +1 for owner
   return`
   <div style="max-width:820px">
+    <div class="profile-card" style="margin-bottom:16px">
+      <div class="profile-header"><span class="profile-header-title">Appearance</span></div>
+      <div class="profile-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0">
+          <div>
+            <div style="font-size:13px;font-weight:500;color:var(--ink)">Dark Mode</div>
+            <div style="font-size:12px;color:var(--ink3);margin-top:2px">Switch between light and dark interface</div>
+          </div>
+          <button onclick="toggleTheme()" id="theme-toggle-app" style="background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 16px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink);min-width:80px">🌙 Dark</button>
+        </div>
+      </div>
+    </div>
     ${pushBannerHTML()}
     ${(()=>{
       const sub = S.org.subscription || {};
@@ -3290,15 +3340,15 @@ function previewFile(url, name) {
   const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(name) || url.startsWith('data:image');
   const isPDF   = /\.pdf$/i.test(name) || url.startsWith('data:application/pdf');
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal" style="max-width:760px;max-height:92vh">
+  <div class="modal" style="max-width:90vw;width:900px;max-height:95vh">
     <div class="modal-header">
       <span class="modal-title" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">📎 ${name}</span>
       <a href="${url}" download="${name}" class="btn btn-sm" style="margin-right:8px;flex-shrink:0">↓ Download</a>
       <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
-    <div style="padding:0;overflow:auto;max-height:70vh;background:#1a1a18;display:flex;align-items:center;justify-content:center;min-height:300px">
-      ${isImage ? `<img src="${url}" style="max-width:100%;max-height:70vh;object-fit:contain;display:block">` :
-        isPDF   ? `<iframe src="${url}" style="width:100%;height:70vh;border:none"></iframe>` :
+    <div style="padding:0;overflow:auto;max-height:80vh;background:#1a1a18;display:flex;align-items:center;justify-content:center;min-height:300px">
+      ${isImage ? `<img src="${url}" style="max-width:100%;max-height:80vh;object-fit:contain;display:block">` :
+        isPDF   ? `<iframe src="${url}" style="width:100%;height:80vh;border:none"></iframe>` :
                   `<div style="color:rgba(255,255,255,.6);font-size:13px;padding:40px;text-align:center">
                     <div style="font-size:40px;margin-bottom:12px">📄</div>
                     <div>Preview not available for this file type.</div>
