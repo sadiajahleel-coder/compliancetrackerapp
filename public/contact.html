@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Contact — ComplianceHQ</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --ink:#0e0e0c;--ink2:#3a3a36;--ink3:#7a7870;
+      --paper:#f5f3ee;--surface:#fff;--border:#e2dfd6;
+      --accent:#1a472a;--accent-mid:#2d6a41;--accent-light:#e8f2eb;
+      --radius:10px;--radius-lg:14px;
+      --font-d:'Inter',sans-serif;--font-b:'Inter',sans-serif;
+    }
+    html{font-size:16px;scroll-behavior:smooth}
+    body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+    a{text-decoration:none;color:inherit}
+
+    /* NAVBAR */
+    .nav{position:fixed;top:0;left:0;right:0;z-index:100;background:#0e0e0c;border-bottom:1px solid rgba(255,255,255,.08)}
+    .nav-inner{max-width:1160px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:32px}
+    .logo{display:flex;align-items:center;gap:10px;font-family:var(--font-d);font-size:19px;font-weight:800;color:#fff}
+    .logo-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+    .nav-links{display:flex;gap:4px;margin-left:auto}
+    .nav-link{padding:7px 14px;border-radius:6px;font-size:14px;font-weight:500;color:rgba(255,255,255,.65);transition:background .15s,color .15s}
+    .nav-link:hover{background:rgba(255,255,255,.08);color:#fff}
+    .nav-link.cta{background:var(--accent);color:#fff;margin-left:6px}
+    .nav-link.cta:hover{background:var(--accent-mid)}
+    .hamburger{display:none;background:none;border:none;cursor:pointer;color:#fff;font-size:22px;padding:4px;margin-left:auto}
+    @media(max-width:640px){
+      .nav-links{display:none}.hamburger{display:block}
+      .nav-links.open{display:flex;flex-direction:column;position:absolute;top:64px;left:0;right:0;background:#0e0e0c;padding:12px 24px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+    }
+
+    main{padding-top:64px}
+
+    /* HERO */
+    .hero{background:#0e0e0c;color:#fff;padding:72px 24px 60px;text-align:center}
+    .hero-inner{max-width:600px;margin:0 auto}
+    .eyebrow{display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.65);font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;padding:5px 14px;border-radius:20px;margin-bottom:22px}
+    .hero h1{font-size:clamp(30px,5vw,50px);font-weight:900;line-height:1.1;letter-spacing:-1.5px;margin-bottom:16px}
+    .hero-sub{font-size:16px;color:rgba(255,255,255,.55);line-height:1.65}
+
+    /* CONTACT CARDS */
+    .cards-section{padding:64px 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+    .cards-inner{max-width:760px;margin:0 auto}
+    .cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:12px}
+    @media(max-width:560px){.cards-grid{grid-template-columns:1fr}}
+    .contact-card{background:var(--paper);border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:36px 32px;text-align:center;transition:border-color .18s,box-shadow .18s}
+    .contact-card:hover{border-color:var(--accent);box-shadow:0 4px 20px rgba(26,71,42,.1)}
+    .card-icon{font-size:38px;margin-bottom:14px}
+    .card-label{font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+    .card-link{font-size:16px;font-weight:700;color:var(--accent);display:block;margin-bottom:10px;word-break:break-all}
+    .card-link:hover{color:var(--accent-mid)}
+    .card-desc{font-size:14px;color:var(--ink2)}
+    .note{margin-top:28px;font-size:15px;color:var(--ink2);text-align:center;line-height:1.65;padding:18px 20px;background:var(--accent-light);border-radius:var(--radius);border:1px solid #c0ddc8;max-width:520px;margin-left:auto;margin-right:auto}
+
+    /* FAQ */
+    .faq-section{padding:64px 24px;background:var(--paper)}
+    .faq-inner{max-width:720px;margin:0 auto}
+    .section-label{font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+    .section-title{font-size:clamp(22px,3vw,32px);font-weight:800;letter-spacing:-0.5px;color:var(--ink);margin-bottom:32px;line-height:1.2}
+    .faq-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin-bottom:14px}
+    .faq-q{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:8px}
+    .faq-a{font-size:14px;color:var(--ink2);line-height:1.65}
+    .faq-a a{color:var(--accent);font-weight:600}
+    .faq-a a:hover{color:var(--accent-mid)}
+
+    /* FOOTER */
+    footer{background:#0e0e0c;border-top:1px solid rgba(255,255,255,.08);padding:24px;text-align:center;color:rgba(255,255,255,.35);font-size:13px}
+    footer a{color:rgba(255,255,255,.35);margin:0 10px;transition:color .15s}
+    footer a:hover{color:rgba(255,255,255,.7)}
+  </style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="logo"><div class="logo-mark">📋</div>ComplianceHQ</a>
+    <button class="hamburger" onclick="this.nextElementSibling.classList.toggle('open')">☰</button>
+    <div class="nav-links">
+      <a href="/" class="nav-link">Home</a>
+      <a href="/about" class="nav-link">About</a>
+      <a href="/contact" class="nav-link">Contact</a>
+      <a href="/app?auth=login" class="nav-link cta">Open App →</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">Contact Us</div>
+      <h1>Get in touch</h1>
+      <p class="hero-sub">We're a small team. We read every message and typically respond within 1 business day.</p>
+    </div>
+  </section>
+
+  <!-- CONTACT CARDS -->
+  <section class="cards-section">
+    <div class="cards-inner">
+      <div class="cards-grid">
+        <div class="contact-card">
+          <div class="card-icon">📧</div>
+          <div class="card-label">Email</div>
+          <a href="mailto:compliancetracker@gmail.com" class="card-link">compliancetracker@gmail.com</a>
+          <div class="card-desc">For support, feedback, or general enquiries. We respond within 1 business day.</div>
+        </div>
+        <div class="contact-card">
+          <div class="card-icon">📸</div>
+          <div class="card-label">Instagram</div>
+          <a href="https://instagram.com/complianceheadquarters" target="_blank" rel="noopener" class="card-link">@complianceheadquarters</a>
+          <div class="card-desc">Follow us for product updates, compliance tips, and Nigerian business news.</div>
+        </div>
+      </div>
+      <div class="note">
+        We're a small team building ComplianceHQ for Nigerian businesses. Every message goes directly to the people who built this product — no bots, no support tickets, just real responses.
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq-section">
+    <div class="faq-inner">
+      <div class="section-label">FAQ</div>
+      <h2 class="section-title">Common questions</h2>
+
+      <div class="faq-item">
+        <div class="faq-q">How do I reset my password?</div>
+        <div class="faq-a">Go to <a href="/app">/app</a>, click <strong>Forgot Password</strong> on the login screen, and enter your email address. You'll receive a reset link within a few minutes.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q">Is my data secure?</div>
+        <div class="faq-a">Yes. All your data is encrypted in transit and at rest, and stored on secure cloud servers. We never sell or share your data with third parties. See our <a href="/privacy">Privacy Policy</a> for full details.</div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q">Can I cancel my subscription at any time?</div>
+        <div class="faq-a">Yes — there's no lock-in. You can cancel your subscription at any time from your account settings. You'll retain access until the end of your current billing period.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>© 2025 ComplianceHQ · Built for Nigerian businesses 🇳🇬</span>
+  <br style="display:none">
+  <span style="margin-top:8px;display:inline-block">
+    <a href="/">Home</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/privacy">Privacy Policy</a>
+    <a href="/terms">Terms of Service</a>
+  </span>
+</footer>
+
+<script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}</script>
+</body>
+</html>

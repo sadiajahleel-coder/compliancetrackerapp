@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>About Us — ComplianceHQ</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --ink:#0e0e0c;--ink2:#3a3a36;--ink3:#7a7870;
+      --paper:#f5f3ee;--surface:#fff;--border:#e2dfd6;
+      --accent:#1a472a;--accent-mid:#2d6a41;--accent-light:#e8f2eb;
+      --radius:10px;--radius-lg:14px;
+      --font-d:'Inter',sans-serif;--font-b:'Inter',sans-serif;
+    }
+    html{font-size:16px;scroll-behavior:smooth}
+    body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+    a{text-decoration:none;color:inherit}
+
+    /* NAVBAR */
+    .nav{position:fixed;top:0;left:0;right:0;z-index:100;background:#0e0e0c;border-bottom:1px solid rgba(255,255,255,.08)}
+    .nav-inner{max-width:1160px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:32px}
+    .logo{display:flex;align-items:center;gap:10px;font-family:var(--font-d);font-size:19px;font-weight:800;color:#fff}
+    .logo-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+    .nav-links{display:flex;gap:4px;margin-left:auto}
+    .nav-link{padding:7px 14px;border-radius:6px;font-size:14px;font-weight:500;color:rgba(255,255,255,.65);transition:background .15s,color .15s}
+    .nav-link:hover{background:rgba(255,255,255,.08);color:#fff}
+    .nav-link.cta{background:var(--accent);color:#fff;margin-left:6px}
+    .nav-link.cta:hover{background:var(--accent-mid)}
+    .hamburger{display:none;background:none;border:none;cursor:pointer;color:#fff;font-size:22px;padding:4px;margin-left:auto}
+    @media(max-width:640px){
+      .nav-links{display:none}.hamburger{display:block}
+      .nav-links.open{display:flex;flex-direction:column;position:absolute;top:64px;left:0;right:0;background:#0e0e0c;padding:12px 24px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+    }
+
+    /* PAGE */
+    main{padding-top:64px}
+
+    /* HERO */
+    .hero{background:#0e0e0c;color:#fff;padding:80px 24px 72px;text-align:center}
+    .hero-inner{max-width:720px;margin:0 auto}
+    .eyebrow{display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.65);font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;padding:5px 14px;border-radius:20px;margin-bottom:22px}
+    .hero h1{font-size:clamp(32px,5vw,54px);font-weight:900;line-height:1.08;letter-spacing:-1.5px;margin-bottom:20px}
+    .hero h1 span{color:#4caf70}
+    .hero-sub{font-size:18px;color:rgba(255,255,255,.6);line-height:1.65;max-width:560px;margin:0 auto}
+
+    /* SECTIONS */
+    section{padding:72px 24px}
+    .section-inner{max-width:860px;margin:0 auto}
+    .section-label{font-size:12px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+    .section-title{font-size:clamp(24px,3.5vw,36px);font-weight:800;letter-spacing:-0.5px;color:var(--ink);margin-bottom:16px;line-height:1.15}
+    .section-body{font-size:17px;color:var(--ink2);line-height:1.75;max-width:660px}
+
+    /* MISSION */
+    .mission{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .mission-box{background:var(--accent);border-radius:var(--radius-lg);padding:40px 44px;color:#fff;margin-top:24px}
+    .mission-box p{font-size:20px;line-height:1.7;font-weight:500;font-style:italic}
+
+    /* WHAT WE DO */
+    .what{background:var(--paper)}
+    .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:36px}
+    .feature-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px 26px}
+    .feature-icon{font-size:28px;margin-bottom:14px}
+    .feature-title{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px}
+    .feature-desc{font-size:14px;color:var(--ink2);line-height:1.65}
+
+    /* CONTACT BLURB */
+    .contact-blurb{background:#0e0e0c;color:#fff;text-align:center}
+    .contact-blurb .section-title{color:#fff}
+    .contact-blurb .section-body{color:rgba(255,255,255,.6);margin:0 auto 28px}
+    .contact-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+    .contact-link{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:var(--radius);border:1.5px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);font-size:14px;font-weight:600;transition:all .18s}
+    .contact-link:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.4);color:#fff}
+
+    /* FOOTER */
+    footer{background:#0e0e0c;border-top:1px solid rgba(255,255,255,.08);padding:24px;text-align:center;color:rgba(255,255,255,.35);font-size:13px}
+    footer a{color:rgba(255,255,255,.35);margin:0 10px;transition:color .15s}
+    footer a:hover{color:rgba(255,255,255,.7)}
+  </style>
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="logo"><div class="logo-mark">📋</div>ComplianceHQ</a>
+    <button class="hamburger" onclick="this.nextElementSibling.classList.toggle('open')">☰</button>
+    <div class="nav-links">
+      <a href="/" class="nav-link">Home</a>
+      <a href="/about" class="nav-link">About</a>
+      <a href="/contact" class="nav-link">Contact</a>
+      <a href="/app?auth=login" class="nav-link cta">Open App →</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">Our Story</div>
+      <h1>Built by <span>Nigerians</span>, for Nigerian businesses</h1>
+      <p class="hero-sub">We watched businesses lose contracts not because they lacked the work — but because a document expired, was missing, or wasn't organised in time. We decided to fix that.</p>
+    </div>
+  </section>
+
+  <!-- ORIGIN -->
+  <section style="background:var(--surface);border-bottom:1px solid var(--border);padding:72px 24px">
+    <div class="section-inner">
+      <div class="section-label">Why we exist</div>
+      <h2 class="section-title">Compliance chaos is costing Nigerian SMEs real money</h2>
+      <p class="section-body">Every year, Nigerian businesses lose tenders worth millions of naira — not because they can't do the job, but because a Tax Clearance Certificate expired two weeks before submission, or a CAC document was filed away in a folder nobody can find. Procurement offices have checklists. Compliance documents have deadlines. Yet most businesses track them with reminders in their heads, or WhatsApp messages to an overworked secretary.</p>
+      <p class="section-body" style="margin-top:18px">We've seen it happen to construction companies, law firms, logistics operators, and IT consultancies. The loss isn't just financial — it's demoralising. We built ComplianceHQ so that "document not ready" is never the reason a Nigerian business loses a bid again.</p>
+    </div>
+  </section>
+
+  <!-- MISSION -->
+  <section class="mission">
+    <div class="section-inner">
+      <div class="section-label">Our Mission</div>
+      <h2 class="section-title">Simple. Affordable. Accessible.</h2>
+      <div class="mission-box">
+        <p>"Our mission is to make compliance simple, affordable, and accessible for every Nigerian SME — from a one-person construction firm in Kano to a law firm managing 30 clients in Lagos."</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT WE DO -->
+  <section class="what">
+    <div class="section-inner">
+      <div class="section-label">What we do</div>
+      <h2 class="section-title">Everything compliance, in one place</h2>
+      <p class="section-body">ComplianceHQ brings document tracking, bid management, and shareable compliance records together so you're always ready — whether a tender drops tomorrow or a client asks for your compliance status today.</p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📅</div>
+          <div class="feature-title">Document Tracking</div>
+          <div class="feature-desc">Track every compliance document — TCC, CAC, NSITF, ITF, pension, and more — with expiry alerts so you renew before deadlines hit.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🏆</div>
+          <div class="feature-title">Bid Management</div>
+          <div class="feature-desc">Log active and upcoming tenders, track submission deadlines, and know exactly which documents each bid requires — all in one dashboard.</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔗</div>
+          <div class="feature-title">Shareable Compliance Records</div>
+          <div class="feature-desc">Generate a shareable compliance profile link for your business. Send it to procurement officers, clients, or partners — no PDFs, no email attachments.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT BLURB -->
+  <section class="contact-blurb">
+    <div class="section-inner">
+      <h2 class="section-title">Have questions or feedback?</h2>
+      <p class="section-body">We're a small team and we love hearing from the businesses we're building for. Reach out — we read every message.</p>
+      <div class="contact-links">
+        <a href="mailto:compliancetracker@gmail.com" class="contact-link">📧 compliancetracker@gmail.com</a>
+        <a href="https://instagram.com/complianceheadquarters" target="_blank" rel="noopener" class="contact-link">📸 @complianceheadquarters</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>© 2025 ComplianceHQ · Built for Nigerian businesses 🇳🇬</span>
+  <br style="display:none">
+  <span style="margin-top:8px;display:inline-block">
+    <a href="/">Home</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/privacy">Privacy Policy</a>
+    <a href="/terms">Terms of Service</a>
+  </span>
+</footer>
+
+<script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}</script>
+</body>
+</html>
