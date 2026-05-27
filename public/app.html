@@ -71,10 +71,10 @@ html,body{max-width:100%;overflow-x:hidden}body{font-family:var(--font-b);backgr
 .sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--ink);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;transition:transform .3s cubic-bezier(.4,0,.2,1)}
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:49}
 .logo-area{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
-.logo-mark{display:flex;align-items:center;gap:10px;margin-bottom:2px;overflow:hidden}
+.logo-mark{display:flex;align-items:center;gap:10px;margin-bottom:2px}
 .logo-icon{width:30px;height:30px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;overflow:hidden}
 .logo-icon img{width:100%;height:100%;object-fit:cover}
-.logo-text{font-family:var(--font-d);font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo-text{font-family:var(--font-d);font-size:14px;font-weight:800;color:#fff;white-space:nowrap;overflow:visible;letter-spacing:-.2px}
 .logo-sub{font-size:10px;color:rgba(255,255,255,.3);letter-spacing:.5px;text-transform:uppercase;padding-left:40px}
 
 /* Company switcher */
@@ -1242,12 +1242,6 @@ function showPage(page) {
   document.getElementById('page-title').textContent = titles[page]||page;
   const actions = document.getElementById('topbar-actions');
   actions.innerHTML = '';
-  if (page==='documents') actions.innerHTML = '';
-  if (page==='bids') actions.innerHTML = canEdit() ? `<button class="btn btn-primary" onclick="openAddBid()">+ New Bid</button>` : '';
-  if (page==='profile') actions.innerHTML = canEdit() ? `<button class="btn" onclick="openEditProfile()">Edit Profile</button><button class="btn btn-sm" onclick="openShareModal()" title="Create shared view">🔗 Share View</button>` : `<button class="btn btn-sm" onclick="openShareModal()" title="View shared links">🔗 Shared Views</button>`;
-  if (page==='agents') actions.innerHTML = canEdit() ? `<button class="btn btn-primary" onclick="openAddAgent()">+ Add Agent</button>` : '';
-  if (page==='alerts') actions.innerHTML = `<button class="btn btn-sm" onclick="clearAllAlerts()">Clear All</button>`;
-  if (page==='report') actions.innerHTML = `<button class="btn btn-primary" onclick="printReport()">🖨 Print / Save PDF</button>`;
   // Show search input when in app
   const sw = document.getElementById('global-search-wrap');
   const sb = document.getElementById('search-toggle-btn');
@@ -1498,6 +1492,10 @@ function renderProfile() {
         <div class="hero-name">${c.name||'Your Company'}</div>
         <div class="hero-rc">${c.rc||'—'}</div>
         <div class="hero-industry">${c.industry?'🏗 '+c.industry:'—'}${c.type?' · '+c.type:''}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          ${canEdit()?`<button class="btn btn-sm" onclick="openEditProfile()">Edit Profile</button>`:''}
+          <button class="btn btn-sm" onclick="openShareModal()">🔗 Share View</button>
+        </div>
       </div>
     </div>
     <div class="profile-card">
@@ -1586,7 +1584,7 @@ function renderDocuments() {
 // ══════════════════════════════════════════════
 function renderBids() {
   if (!S.bids.length) return `<div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-title">No bids yet</div><div class="empty-sub">Track your first tender or bid opportunity.</div><button class="btn btn-primary" onclick="openAddBid()">+ New Bid</button></div>`;
-  return`<div class="bids-grid">${S.bids.map(b=>{
+  return`${canEdit()?`<div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn btn-primary" onclick="openAddBid()">+ New Bid</button></div>`:''}<div class="bids-grid">${S.bids.map(b=>{
     const days=daysUntil(b.deadline), pct=b.reqDocs.length?Math.round(b.subDocs.length/b.reqDocs.length*100):100;
     const missing=b.reqDocs.filter(id=>!b.subDocs.includes(id)).length;
     const dc=days!==null&&days<=7&&b.status!=='submitted'?'urgent':days!==null&&days<=14&&b.status!=='submitted'?'soon':'';
@@ -1641,7 +1639,7 @@ function renderAlerts() {
   if (!all.length) return`<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-title">All clear!</div><div class="empty-sub">No alerts — or you've dismissed them all. Well done!</div></div>`;
   const groups = { red:{label:'🔴 Critical',items:[]}, amber:{label:'⚠️ Warnings',items:[]}, blue:{label:'ℹ️ Info',items:[]} };
   all.forEach(a => groups[a.color] && groups[a.color].items.push(a));
-  return Object.entries(groups).filter(([,g])=>g.items.length).map(([k,g])=>`
+  return `<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-sm" onclick="clearAllAlerts()">Clear All</button></div>` + Object.entries(groups).filter(([,g])=>g.items.length).map(([k,g])=>`
     <div class="alert-section">
       <div class="alert-section-title">${g.label}</div>
       ${g.items.map(a=>{const fp=alertFingerprint(a);return`<div class="alert-card ${k}" id="alert-${fp.replace(/[^a-z0-9]/gi,'_')}">
@@ -1651,6 +1649,7 @@ function renderAlerts() {
       </div>`;}).join('')}
     </div>`).join('');
 }
+
 
 async function dismissAlert(fp) {
   const cardId = 'alert-'+fp.replace(/[^a-z0-9]/gi,'_');
@@ -1675,7 +1674,7 @@ async function clearAllAlerts() {
 // ══════════════════════════════════════════════
 function renderAgents() {
   if (!S.agents.length) return`<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">No agents yet</div><div class="empty-sub">Add the agents, consultants and ministry contacts who handle your compliance renewals.</div><button class="btn btn-primary" onclick="openAddAgent()">+ Add Agent</button></div>`;
-  return`<div style="display:grid;gap:12px;max-width:900px">${S.agents.map(a=>`
+  return`${canEdit()?`<div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn btn-primary" onclick="openAddAgent()">+ Add Agent</button></div>`:''}<div style="display:grid;gap:12px;max-width:900px">${S.agents.map(a=>`
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
       <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 20px">
         <div style="width:42px;height:42px;background:var(--surface2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">👤</div>
@@ -3252,10 +3251,11 @@ function renderComplianceReport() {
   const docs = S.documents;
   const req = docs.filter(d=>d.req);
   const avail = req.filter(d=>d.status==='available').length;
+  const _printBtn = `<div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn btn-primary print-keep" onclick="printReport()">🖨 Print / Save PDF</button></div>`;
   const pct = req.length ? Math.round(avail/req.length*100) : 0;
   const cats = [...new Set(docs.map(d=>d.cat))];
   const today = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
-  return `
+  return _printBtn + `
   <div id="report-content" style="max-width:720px;margin:0 auto">
     <div style="background:var(--ink);border-radius:var(--radius-lg);padding:28px;margin-bottom:20px;color:#fff">
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
