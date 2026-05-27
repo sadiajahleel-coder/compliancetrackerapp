@@ -851,18 +851,18 @@ async function loadOrgData() {
 }
 
 async function loadCompanyData(cid) {
-  const co = await apiFetch('/companies/' + cid);
+  // Fetch company, bids, and dismissed alerts in parallel
+  const [co, bids, dismissed] = await Promise.all([
+    apiFetch('/companies/' + cid),
+    apiFetch('/companies/' + cid + '/opportunities'),
+    apiFetch('/alerts/dismissed').catch(() => []),
+  ]);
   S._companyId = co._id;
   S.company = { name:co.name||'', rc:co.rcNumber||'', industry:co.industry||'', type:co.businessType||'', contact:co.contact||'', address:co.address||'', taxId:co.taxId||'', pensionId:co.pensionId||'', itfId:co.itfId||'', nsitfId:co.nsitfId||'', notes:co.notes||'', logoUrl:co.logoUrl||'' };
   S.documents = (co.documents||[]).map(d => ({ id:d._id, name:d.name, cat:d.category||'General', req:d.required!==false, status:d.status||'missing', expiry:d.expiryDate?d.expiryDate.split('T')[0]:'', issue:d.issueDate?d.issueDate.split('T')[0]:'', owner:d.owner||'', agentId:d.agentId||'', notes:d.notes||'', files:(d.files||[]).map(f=>({id:f.id,name:f.name,size:f.size,url:f.url,uploadedAt:f.uploadedAt})) }));
   S.agents = (co.agents||[]).map(a => ({ id:a._id, name:a.name, role:a.role||'', agency:a.agency||'', phone:a.phone||'', email:a.email||'', whatsapp:a.whatsapp||'', notes:a.notes||'', industries:a.industries||[] }));
-  const bids = await apiFetch('/companies/' + cid + '/opportunities');
   S.bids = bids.map(b => ({ id:b._id, title:b.title, client:b.client, deadline:b.deadline?b.deadline.split('T')[0]:'', status:b.status, sector:b.type||'government', value:b.value||'', assignee:b.assignee||'', notes:b.notes||'', reqDocs:b.requiredDocs||[], subDocs:b.submittedDocs||[] }));
-  // Load dismissed alerts
-  try {
-    const dismissed = await apiFetch('/alerts/dismissed');
-    S.dismissedAlerts = new Set(dismissed);
-  } catch(e) { S.dismissedAlerts = new Set(); }
+  S.dismissedAlerts = new Set(dismissed);
 }
 
 async function loadAllCompanies() {
@@ -2869,8 +2869,8 @@ async function initApp() {
   syncUserRole();
   initPaystack(); // non-blocking — loads Paystack public key + plan codes
   try {
-    await loadOrgData();
-    const companies = await loadAllCompanies();
+    // Load org and companies in parallel
+    const [_, companies] = await Promise.all([loadOrgData(), loadAllCompanies()]);
     let cid = localStorage.getItem('ciq_company');
     if (!cid || !companies.find(c => c._id === cid)) {
       if (companies.length > 0) {
