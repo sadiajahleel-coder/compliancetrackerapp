@@ -84,7 +84,7 @@ async function sendEmail({ to, subject, html }) {
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        sender: { name: 'ComplianceHQ', email: process.env.SMTP_FROM || 'complianceheadquarters@gmail.com' },
+        sender: { name: 'ComplianceHQ', email: process.env.SMTP_FROM || 'no-reply@compliancehq.brevo.com' },
         to: [{ email: to }],
         subject,
         htmlContent: html,
