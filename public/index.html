@@ -241,17 +241,21 @@ img{max-width:100%;display:block}
 @media(max-width:680px){
   .nav-links{display:none}
   .hamburger{display:block}
-  .hero{padding:100px 20px 48px}
+  .hero{padding:100px 16px 48px}
   .hero-title{font-size:34px}
   .hero-sub{font-size:16px}
-  .features-grid{grid-template-columns:1fr}
-  .agencies-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+  .hero-trust{font-size:12px;text-align:center}
+  .features-grid{grid-template-columns:1fr!important}
+  .agencies-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}
   .agency-emblem{width:36px;height:36px;font-size:16px}
   .audience-tabs{overflow-x:auto;width:100%}
-  .stats-inner{grid-template-columns:1fr 1fr;gap:20px}
-  .testimonials-grid{grid-template-columns:1fr}
-  .pricing-grid{grid-template-columns:1fr}
-  .chart-section{padding:28px 20px}
+  .stats-inner{grid-template-columns:1fr 1fr!important;gap:20px}
+  .testimonials-grid{grid-template-columns:1fr!important}
+  .pricing-grid{grid-template-columns:1fr!important}
+  .chart-grid{grid-template-columns:1fr!important}
+  .chart-section{padding:20px 16px}
+  .comp-header{grid-template-columns:2fr 1fr!important}.comp-row{grid-template-columns:2fr 1fr!important}
+  .comp-header span:last-child,.comp-row span:last-child{display:none}
   .footer-top{grid-template-columns:1fr}
   .footer-bottom{flex-direction:column;gap:8px;text-align:center}
   .cta-actions{flex-direction:column;align-items:center}
@@ -311,14 +315,7 @@ img{max-width:100%;display:block}
         <a href="/app?auth=login" class="btn btn-primary btn-lg">Log In →</a>
       </div>
       <div class="hero-trust">
-        <div class="trust-avatars">
-          <div class="trust-avatar">OA</div>
-          <div class="trust-avatar">CK</div>
-          <div class="trust-avatar">EM</div>
-          <div class="trust-avatar">JB</div>
-          <div class="trust-avatar">+</div>
-        </div>
-        <span>Trusted by <strong>500+</strong> Nigerian businesses</span>
+        <span>⭐⭐⭐⭐⭐ &nbsp;Used by SMEs, law firms &amp; procurement teams across Nigeria</span>
       </div>
     </div>
     <div class="hero-visual">
@@ -452,98 +449,214 @@ img{max-width:100%;display:block}
   </div>
 </section>
 
-<!-- ══ COMPARISON CHART ══ -->
+<!-- ══ WHY COMPLIANCEHQ ══ -->
 <section class="section" id="features">
   <div class="reveal">
     <div class="section-label">📊 Why ComplianceHQ</div>
-    <h2 class="section-title">The smarter way to manage<br>compliance in Nigeria</h2>
-    <p class="section-sub">Stop losing bids because of missing, expired, or disorganised documents. ComplianceHQ gives you a real-time view of your compliance posture — and helps you fix gaps before they cost you.</p>
+    <h2 class="section-title">From scattered files to<br>a clean, organised system</h2>
+    <p class="section-sub">Most Nigerian businesses manage compliance through WhatsApp messages, scattered folders, and mental notes. ComplianceHQ puts everything in one place — so you always know what you have, what's missing, and what each bid needs.</p>
   </div>
 
   <div class="chart-section reveal reveal-delay-1">
-    <div class="chart-intro">
-      <h3 style="font-family:var(--font-d);font-size:24px;font-weight:900;letter-spacing:-.5px;margin-bottom:6px;color:#0e0e0c">ComplianceHQ vs. Doing It Manually</h3>
-      <p style="font-size:14px;color:var(--ink3)">How businesses perform on key compliance metrics — with and without ComplianceHQ</p>
-    </div>
     <div class="chart-grid">
-      <div class="bar-chart">
-        <div class="bar-item">
-          <div class="bar-label"><span>Bid-Ready Rate</span><span style="color:var(--accent)">94%</span></div>
-          <div class="bar-track"><div class="bar-fill green" style="width:94%"></div></div>
-          <div style="font-size:11px;color:var(--ink3)">Without ComplianceHQ: ~45%</div>
-        </div>
-        <div class="bar-item">
-          <div class="bar-label"><span>On-time Renewals</span><span style="color:var(--accent)">98%</span></div>
-          <div class="bar-track"><div class="bar-fill green" style="width:98%"></div></div>
-          <div style="font-size:11px;color:var(--ink3)">Without ComplianceHQ: ~52%</div>
-        </div>
-        <div class="bar-item">
-          <div class="bar-label"><span>Time Saved per Month</span><span style="color:var(--accent)">18 hrs</span></div>
-          <div class="bar-track"><div class="bar-fill green" style="width:75%"></div></div>
-          <div style="font-size:11px;color:var(--ink3)">vs. ~2 hrs saved with spreadsheets</div>
-        </div>
-        <div class="bar-item">
-          <div class="bar-label"><span>Bids Lost to Doc Issues</span><span style="color:var(--accent)">2%</span></div>
-          <div class="bar-track"><div class="bar-fill red" style="width:2%;min-width:10px"></div></div>
-          <div style="font-size:11px;color:var(--ink3)">Industry average: 31% of bids lost to disqualification</div>
-        </div>
-        <div class="bar-item">
-          <div class="bar-label"><span>Team Visibility on Docs</span><span style="color:var(--accent)">100%</span></div>
-          <div class="bar-track"><div class="bar-fill green" style="width:100%"></div></div>
-          <div style="font-size:11px;color:var(--ink3)">Without ComplianceHQ: depends on who you ask</div>
+      <div>
+        <h3 style="font-family:var(--font-d);font-size:20px;font-weight:900;letter-spacing:-.3px;margin-bottom:4px;color:#0e0e0c">The typical compliance headache</h3>
+        <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Sound familiar?</p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:#fff8f8;border:1px solid #fde8e8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">😩</span>
+            <span style="font-size:13px;color:var(--ink2)">"I need to submit a bid tomorrow — where is our ITF certificate?"</span>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:#fff8f8;border:1px solid #fde8e8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">😩</span>
+            <span style="font-size:13px;color:var(--ink2)">"Our TCC expired last month and we didn't know until the client flagged it."</span>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:#fff8f8;border:1px solid #fde8e8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">😩</span>
+            <span style="font-size:13px;color:var(--ink2)">"Finance has some docs, HR has others — nobody has the full picture."</span>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:#fff8f8;border:1px solid #fde8e8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">😩</span>
+            <span style="font-size:13px;color:var(--ink2)">"The tender requires 12 documents. I'm not sure which ones we actually have ready."</span>
+          </div>
         </div>
       </div>
 
       <div>
-        <div class="comparison-table">
-          <div class="comp-header">
-            <span>Feature</span>
-            <span style="color:#4ade80">ComplianceHQ</span>
-            <span>Spreadsheet</span>
+        <h3 style="font-family:var(--font-d);font-size:20px;font-weight:900;letter-spacing:-.3px;margin-bottom:4px;color:#1a472a">With ComplianceHQ</h3>
+        <p style="font-size:13px;color:var(--ink3);margin-bottom:20px">Everything organised, always visible</p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--accent-light);border:1px solid #c0ddc8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">✅</span>
+            <span style="font-size:13px;color:var(--ink2)">All your compliance documents in one dashboard — CAC, TCC, NSITF, ITF, BPP, Pension and more</span>
           </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Expiry alerts & reminders</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--accent-light);border:1px solid #c0ddc8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">✅</span>
+            <span style="font-size:13px;color:var(--ink2)">Get alerts 60, 30 and 7 days before any certificate expires — before it becomes a problem</span>
           </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Bid document checklist</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--accent-light);border:1px solid #c0ddc8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">✅</span>
+            <span style="font-size:13px;color:var(--ink2)">Assign documents to Finance, HR or BD — everyone knows what they own</span>
           </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Multi-company tracking</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Team collaboration</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Shareable compliance links</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Compliance score dashboard</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Agent & contact management</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
-          </div>
-          <div class="comp-row">
-            <span class="comp-row-label">Mobile access</span>
-            <span class="comp-yes">✓</span>
-            <span class="comp-no">✗</span>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--accent-light);border:1px solid #c0ddc8;border-radius:var(--radius)">
+            <span style="font-size:16px;flex-shrink:0">✅</span>
+            <span style="font-size:13px;color:var(--ink2)">For each bid, see exactly which documents are required and which ones you still need to get</span>
           </div>
         </div>
       </div>
     </div>
+
+    <div style="margin-top:32px;border-top:1px solid var(--border);padding-top:28px">
+      <h3 style="font-family:var(--font-d);font-size:18px;font-weight:900;letter-spacing:-.3px;margin-bottom:16px;color:#0e0e0c">ComplianceHQ vs. Spreadsheets &amp; WhatsApp groups</h3>
+      <div class="comparison-table">
+        <div class="comp-header">
+          <span>What you need</span>
+          <span style="color:#4ade80">ComplianceHQ</span>
+          <span>Spreadsheet / WhatsApp</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-row-label">See all documents &amp; their status at a glance</span>
+          <span class="comp-yes">✓</span>
+          <span class="comp-no">✗</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-row-label">Automatic alerts before certificates expire</span>
+          <span class="comp-yes">✓</span>
+          <span class="comp-no">✗</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-row-label">Bid checklist — know exactly what each tender needs</span>
+          <span class="comp-yes">✓</span>
+          <span class="comp-no">✗</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-row-label">Share a live compliance view with a client or agency</span>
+          <span class="comp-yes">✓</span>
+          <span class="comp-no">✗</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-row-label">Assign documents to team members with ownership</span>
+          <span class="comp-yes">✓</span>
+          <span class="comp-no">✗</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-row-label">Access from phone or laptop, anywhere</span>
+          <span class="comp-yes">✓</span>
+          <span class="comp-no">✗</span>
+        </div>
+        <div class="comp-row">
+          <span class="comp-row-label">Track multiple companies in one account</span>
+          <span class="comp-yes">✓</span>
+          <span class="comp-no">✗</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ APP PREVIEW ══ -->
+<section style="background:var(--paper);padding:80px 0;overflow:hidden">
+  <div style="max-width:1160px;margin:0 auto;padding:0 24px">
+    <div class="reveal section-center">
+      <div class="section-label" style="justify-content:center;display:inline-flex">🖥 Inside the App</div>
+      <h2 class="section-title mt-12">See exactly what's in your dashboard</h2>
+      <p class="section-sub mt-8">A clean, simple view of every compliance document your business owns — with status, expiry dates, and alerts all in one place.</p>
+    </div>
+  </div>
+
+  <!-- App mockup -->
+  <div style="max-width:1000px;margin:40px auto 0;padding:0 16px">
+    <div style="background:#fff;border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.12)">
+      <!-- Fake browser bar -->
+      <div style="background:#f0ede6;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:8px">
+        <div style="width:10px;height:10px;border-radius:50%;background:#ff5f57"></div>
+        <div style="width:10px;height:10px;border-radius:50%;background:#febc2e"></div>
+        <div style="width:10px;height:10px;border-radius:50%;background:#28c840"></div>
+        <div style="flex:1;background:#fff;border-radius:6px;padding:4px 12px;font-size:11px;color:var(--ink3);margin:0 12px;border:1px solid var(--border)">compliancehq.app/dashboard</div>
+      </div>
+      <!-- App layout -->
+      <div style="display:grid;grid-template-columns:200px 1fr;min-height:480px">
+        <!-- Sidebar -->
+        <div style="background:#0e0e0c;padding:16px 0">
+          <div style="padding:12px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="width:26px;height:26px;background:#1a472a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px">📋</div>
+              <span style="font-family:var(--font-d);font-size:14px;font-weight:800;color:#fff">ComplianceHQ</span>
+            </div>
+            <div style="margin-top:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:7px;padding:8px 10px">
+              <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,.9)">Greenfield Solutions Ltd</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.35);margin-top:1px">RC-1234567</div>
+            </div>
+          </div>
+          <div style="padding:0 8px">
+            <div style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.25);padding:8px 12px 4px;text-transform:uppercase">Overview</div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:5px;background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:500;margin-bottom:2px">
+              <span>◈</span> Dashboard
+            </div>
+            <div style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.25);padding:8px 12px 4px;text-transform:uppercase">Compliance</div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:5px;color:rgba(255,255,255,.5);font-size:12px;margin-bottom:2px">
+              <span>🗂</span> Documents <span style="margin-left:auto;background:#c0392b;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px">2</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:5px;color:rgba(255,255,255,.5);font-size:12px;margin-bottom:2px">
+              <span>🔔</span> Alerts <span style="margin-left:auto;background:#c9a227;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px">3</span>
+            </div>
+            <div style="font-size:9px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.25);padding:8px 12px 4px;text-transform:uppercase">Business Dev</div>
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:5px;color:rgba(255,255,255,.5);font-size:12px;margin-bottom:2px">
+              <span>🎯</span> Bid Tracker
+            </div>
+          </div>
+        </div>
+        <!-- Main content -->
+        <div style="background:#f5f3ee;padding:20px">
+          <!-- KPIs -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:10px;padding:14px;border-top:3px solid #2d6a41">
+              <div style="font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#7a7870;margin-bottom:6px">Compliant Docs</div>
+              <div style="font-size:24px;font-weight:800;color:#1a472a;font-family:var(--font-d)">11<span style="font-size:14px;font-weight:400;color:#7a7870">/14</span></div>
+              <div style="font-size:10px;color:#7a7870">78% compliance</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:10px;padding:14px;border-top:3px solid #c0392b">
+              <div style="font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#7a7870;margin-bottom:6px">Missing / Expired</div>
+              <div style="font-size:24px;font-weight:800;color:#c0392b;font-family:var(--font-d)">2</div>
+              <div style="font-size:10px;color:#7a7870">1 missing, 1 expired</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:10px;padding:14px;border-top:3px solid #c9a227">
+              <div style="font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#7a7870;margin-bottom:6px">Expiring Soon</div>
+              <div style="font-size:24px;font-weight:800;color:#9a5a00;font-family:var(--font-d)">1</div>
+              <div style="font-size:10px;color:#7a7870">Within 60 days</div>
+            </div>
+            <div style="background:#fff;border:1px solid #e2dfd6;border-radius:10px;padding:14px;border-top:3px solid #1a4a8a">
+              <div style="font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#7a7870;margin-bottom:6px">Active Bids</div>
+              <div style="font-size:24px;font-weight:800;color:#1a4a8a;font-family:var(--font-d)">3</div>
+              <div style="font-size:10px;color:#7a7870">1 due this week</div>
+            </div>
+          </div>
+          <!-- Document list -->
+          <div style="background:#fff;border:1px solid #e2dfd6;border-radius:12px;overflow:hidden">
+            <div style="padding:12px 16px;border-bottom:1px solid #e2dfd6;display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:13px;font-weight:700;font-family:var(--font-d)">Documents Needing Attention</span>
+              <span style="font-size:11px;color:#1a4a8a;font-weight:600;cursor:pointer">View all →</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #f0ede6">
+              <div style="width:6px;height:6px;border-radius:50%;background:#c0392b;flex-shrink:0"></div>
+              <span style="font-size:12px;font-weight:500;flex:1">ITF Compliance Certificate</span>
+              <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:#fdecea;color:#c0392b">Expired</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #f0ede6">
+              <div style="width:6px;height:6px;border-radius:50%;background:#c9a227;flex-shrink:0"></div>
+              <span style="font-size:12px;font-weight:500;flex:1">Annual Returns (NK1)</span>
+              <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:#fdf5dc;color:#9a5a00">Expiring in 28 days</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 16px">
+              <div style="width:6px;height:6px;border-radius:50%;background:#c0392b;flex-shrink:0"></div>
+              <span style="font-size:12px;font-weight:500;flex:1">NPC Clearance</span>
+              <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:#fdecea;color:#c0392b">Missing</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p style="text-align:center;font-size:13px;color:var(--ink3);margin-top:16px">A real view of the ComplianceHQ dashboard — your documents, your deadlines, all in one place.</p>
   </div>
 </section>
 
