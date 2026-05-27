@@ -18,7 +18,22 @@ const app = express();
 app.use('/webhooks/paystack', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '20mb' }));
 app.use(cors());
-app.use(express.static(join(__dirname, 'public')));
+// Serve static files — HTML files are never cached so deploys take effect immediately
+app.use(express.static(join(__dirname, 'public'), {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+    }
+  }
+}));
+
+// Explicit root route — always serves the marketing homepage
+app.get('/', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.sendFile(join(__dirname, 'public', 'index.html'));
+});
+
 
 mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker');
 
@@ -1054,7 +1069,6 @@ app.post('/webhooks/paystack', async (req, res) => {
 // ══════════════════════════════════════════════
 // SPA ROUTES
 // ══════════════════════════════════════════════
-app.get('/', (req, res) => res.sendFile(join(__dirname, 'public', 'index.html')));
 app.get('/app', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 app.get('/accept-invite', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 app.get('/reset-password', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
