@@ -7,7 +7,7 @@
 <!-- Unregister any old service workers immediately so they can't intercept this page -->
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -18,7 +18,7 @@
   --gold:#c9a227;--gold-light:#fdf5dc;
   --red:#c0392b;--blue:#1a4a8a;--blue-light:#e8eef8;
   --radius-sm:6px;--radius:10px;--radius-lg:16px;--radius-xl:24px;--radius-2xl:32px;
-  --font-d:'Syne',sans-serif;--font-b:'DM Sans',sans-serif;
+  --font-d:'Inter',sans-serif;--font-b:'DM Sans',sans-serif;
 }
 html{font-size:16px;scroll-behavior:smooth}
 body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
@@ -51,7 +51,7 @@ img{max-width:100%;display:block}
 /* ── HERO ── */
 .hero{padding:140px 24px 80px;max-width:1160px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
 .hero-eyebrow{display:inline-flex;align-items:center;gap:7px;background:var(--accent-light);border:1px solid #c0ddc8;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:5px 12px;border-radius:20px;margin-bottom:22px}
-.hero-title{font-family:var(--font-d);font-size:clamp(38px,5vw,58px);font-weight:800;line-height:1.1;letter-spacing:-1.5px;color:var(--ink);margin-bottom:20px}
+.hero-title{font-family:var(--font-d);font-size:clamp(40px,5vw,64px);font-weight:900;line-height:1.05;letter-spacing:-2px;color:#0e0e0c;margin-bottom:20px}
 .hero-title span{color:var(--accent)}
 .hero-sub{font-size:18px;color:var(--ink2);line-height:1.65;margin-bottom:32px;font-weight:400;max-width:500px}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:40px}
@@ -89,7 +89,7 @@ img{max-width:100%;display:block}
 .section{padding:80px 24px;max-width:1160px;margin:0 auto}
 .section-full{padding:80px 0}
 .section-label{display:inline-flex;align-items:center;gap:7px;background:var(--blue-light);border:1px solid #b8ccee;color:var(--blue);font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:14px}
-.section-title{font-family:var(--font-d);font-size:clamp(28px,4vw,42px);font-weight:800;letter-spacing:-1px;line-height:1.15;margin-bottom:14px}
+.section-title{font-family:var(--font-d);font-size:clamp(30px,4vw,46px);font-weight:900;letter-spacing:-1.5px;line-height:1.1;margin-bottom:14px;color:#0e0e0c}
 .section-sub{font-size:17px;color:var(--ink2);max-width:580px;line-height:1.65}
 .section-center{text-align:center}
 .section-center .section-sub{margin:0 auto}
@@ -123,7 +123,7 @@ img{max-width:100%;display:block}
 .feature-icon.red{background:#fdecea}
 .feature-icon.purple{background:#f3e8ff}
 .feature-icon.teal{background:#e0f7fa}
-.feature-title{font-family:var(--font-d);font-size:17px;font-weight:700;margin-bottom:8px}
+.feature-title{font-family:var(--font-d);font-size:18px;font-weight:800;margin-bottom:8px;letter-spacing:-.3px;color:#0e0e0c}
 .feature-desc{font-size:14px;color:var(--ink2);line-height:1.65}
 
 /* ── AUDIENCE TABS ── */
@@ -137,7 +137,7 @@ img{max-width:100%;display:block}
 .aud-content{display:none}
 .aud-content.active{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
 .aud-text-label{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:10px}
-.aud-title{font-family:var(--font-d);font-size:clamp(24px,3vw,36px);font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.5px;margin-bottom:16px}
+.aud-title{font-family:var(--font-d);font-size:clamp(26px,3vw,40px);font-weight:900;color:#fff;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
 .aud-desc{font-size:16px;color:rgba(255,255,255,.6);line-height:1.7;margin-bottom:28px}
 .aud-points{display:flex;flex-direction:column;gap:12px;margin-bottom:32px}
 .aud-point{display:flex;align-items:flex-start;gap:12px;font-size:14px;color:rgba(255,255,255,.7)}
@@ -204,7 +204,7 @@ img{max-width:100%;display:block}
 .cta-section::before{content:'';position:absolute;top:-100px;right:-100px;width:400px;height:400px;background:radial-gradient(circle,rgba(26,71,42,.5) 0%,transparent 70%)}
 .cta-section::after{content:'';position:absolute;bottom:-100px;left:-100px;width:300px;height:300px;background:radial-gradient(circle,rgba(201,162,39,.15) 0%,transparent 70%)}
 .cta-inner{max-width:680px;margin:0 auto;position:relative;z-index:1}
-.cta-title{font-family:var(--font-d);font-size:clamp(32px,5vw,52px);font-weight:800;color:#fff;line-height:1.15;letter-spacing:-1.5px;margin-bottom:16px}
+.cta-title{font-family:var(--font-d);font-size:clamp(34px,5vw,56px);font-weight:900;color:#fff;line-height:1.1;letter-spacing:-2px;margin-bottom:16px}
 .cta-sub{font-size:17px;color:rgba(255,255,255,.55);line-height:1.65;margin-bottom:36px}
 .cta-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .btn-white{background:#fff;color:var(--ink);border-color:#fff}
@@ -462,7 +462,7 @@ img{max-width:100%;display:block}
 
   <div class="chart-section reveal reveal-delay-1">
     <div class="chart-intro">
-      <h3 style="font-family:var(--font-d);font-size:22px;font-weight:800;margin-bottom:6px">ComplianceHQ vs. Doing It Manually</h3>
+      <h3 style="font-family:var(--font-d);font-size:24px;font-weight:900;letter-spacing:-.5px;margin-bottom:6px;color:#0e0e0c">ComplianceHQ vs. Doing It Manually</h3>
       <p style="font-size:14px;color:var(--ink3)">How businesses perform on key compliance metrics — with and without ComplianceHQ</p>
     </div>
     <div class="chart-grid">
@@ -619,7 +619,7 @@ img{max-width:100%;display:block}
       <div style="display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.6);font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:4px 12px;border-radius:20px;margin-bottom:14px">
         🎯 Built for you
       </div>
-      <h2 style="font-family:var(--font-d);font-size:clamp(28px,4vw,42px);font-weight:800;color:#fff;letter-spacing:-1px;line-height:1.15">Who ComplianceHQ is for</h2>
+      <h2 style="font-family:var(--font-d);font-size:clamp(30px,4vw,46px);font-weight:900;color:#fff;letter-spacing:-1.5px;line-height:1.1">Who ComplianceHQ is for</h2>
     </div>
     <div class="audience-tabs" role="tablist">
       <button class="aud-tab active" onclick="setAudience('owners')">🏢 Business Owners</button>
