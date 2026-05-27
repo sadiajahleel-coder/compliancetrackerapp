@@ -217,6 +217,7 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
 .doc-card-main{flex:1;min-width:0}
 .doc-card-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .doc-card-meta{font-size:11px;color:var(--ink3);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.doc-card-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap}
 .cat-pill{display:inline-block;padding:1px 7px;background:var(--surface2);border-radius:4px;font-size:11px;color:var(--ink3)}
 .expiry-date{font-size:11px}
 .expiry-urgent{color:var(--red);font-weight:600}
@@ -416,9 +417,11 @@ body{font-family:var(--font-b);background:var(--paper);color:var(--ink);line-hei
   /* Documents page */
   .filter-bar{gap:6px;flex-wrap:wrap}
   .filter-select{flex:1;min-width:120px;padding:8px}
-  .doc-card{padding:10px 14px;gap:10px;flex-wrap:nowrap}
-  .doc-card-name{font-size:12px}
-  .doc-card-meta{font-size:10px}
+  .doc-card{padding:10px 14px;gap:6px;flex-wrap:wrap;align-items:flex-start}
+  .doc-card-main{flex:1 1 100%;min-width:0}
+  .doc-card-name{font-size:12px;white-space:normal;word-break:break-word}
+  .doc-card-meta{font-size:10px;flex-wrap:wrap;gap:4px}
+  .doc-card-actions{width:100%;justify-content:flex-start;padding-top:4px;border-top:1px solid var(--border)}
 
   /* Bids page */
   .bid-card-top{padding:14px 14px 10px;gap:10px}
@@ -1024,7 +1027,7 @@ function showPage(page) {
   document.getElementById('page-title').textContent = titles[page]||page;
   const actions = document.getElementById('topbar-actions');
   actions.innerHTML = '';
-  if (page==='documents') actions.innerHTML = canEdit() ? `<button class="btn btn-sm" onclick="openBulkStatusModal()" title="Bulk update">☰ Bulk</button><button class="btn btn-primary" onclick="openAddDoc()">+ Add Document</button>` : '';
+  if (page==='documents') actions.innerHTML = '';
   if (page==='bids') actions.innerHTML = canEdit() ? `<button class="btn btn-primary" onclick="openAddBid()">+ New Bid</button>` : '';
   if (page==='profile') actions.innerHTML = canEdit() ? `<button class="btn" onclick="openEditProfile()">Edit Profile</button><button class="btn btn-sm" onclick="openShareModal()" title="Create shared view">🔗 Share View</button>` : `<button class="btn btn-sm" onclick="openShareModal()" title="View shared links">🔗 Shared Views</button>`;
   if (page==='agents') actions.innerHTML = canEdit() ? `<button class="btn btn-primary" onclick="openAddAgent()">+ Add Agent</button>` : '';
@@ -1325,6 +1328,7 @@ function renderDocuments() {
       ${cats.map(c=>`<option value="${c}" ${docF.cat===c?'selected':''}>${c}</option>`).join('')}
     </select>
     <span class="filter-count">${docs.length} doc${docs.length!==1?'s':''}</span>
+    ${canEdit()?`<div style="display:flex;gap:6px;margin-left:auto"><button class="btn btn-sm" onclick="openBulkStatusModal()" title="Bulk update">☰ Bulk</button><button class="btn btn-primary btn-sm" onclick="openAddDoc()">+ Add</button></div>`:''}
   </div>
   <div class="doc-cards">
     ${docs.length ? docs.map(d => {
@@ -1338,15 +1342,17 @@ function renderDocuments() {
           <div class="doc-card-meta">
             <span class="cat-pill">${d.cat}</span>
             ${d.req?'<span style="color:var(--red);font-size:10px;font-weight:700">REQ</span>':''}
-            ${(d.files||[]).length>0?`<span style="font-size:10px;background:var(--blue-light);color:var(--blue);padding:1px 6px;border-radius:4px;font-weight:600">📎 ${d.files.length}</span>`:''}
             ${d.expiry?`<span class="expiry-date ${expiryClass(d.expiry)}">${fmt(d.expiry)}</span>`:''}
             ${expiryWarning}${expired}
             ${agent?`<span title="${agent.name}" style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-size:11px">👤 ${agent.name}</span>`:''}
           </div>
         </div>
-        ${badge(d.status)}
-        ${canEdit()?`<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button>`:''}
-        ${canEdit()?`<button class="btn btn-sm btn-danger" onclick="deleteDoc('${d.id}')" title="Delete">✕</button>`:''}
+        <div class="doc-card-actions">
+          ${badge(d.status)}
+          ${(d.files||[]).length>0?`<button class="btn btn-sm" onclick="openDocFiles('${d.id}')">📎 ${d.files.length}</button>`:''}
+          ${canEdit()?`<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button>`:''}
+          ${canEdit()?`<button class="btn btn-sm btn-danger" onclick="deleteDoc('${d.id}')" title="Delete">✕</button>`:''}
+        </div>
       </div>`;
     }).join('') : `<div style="padding:40px;text-align:center;color:var(--ink3);font-size:13px">No documents found. <button class="btn btn-sm btn-primary" style="margin-left:8px" onclick="openAddDoc()">+ Add one</button></div>`}
   </div>`;
@@ -3237,15 +3243,15 @@ function previewFile(url, name) {
   const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(name) || url.startsWith('data:image');
   const isPDF   = /\.pdf$/i.test(name) || url.startsWith('data:application/pdf');
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal" style="max-width:760px;max-height:92vh">
-    <div class="modal-header">
-      <span class="modal-title" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1">📎 ${name}</span>
-      <a href="${url}" download="${name}" class="btn btn-sm" style="margin-right:8px;flex-shrink:0">↓ Download</a>
-      <button class="modal-close" onclick="closeModal()">✕</button>
+  <div class="modal" style="max-width:min(760px,96vw);width:96vw;max-height:92vh">
+    <div class="modal-header" style="flex-wrap:nowrap;gap:6px">
+      <span class="modal-title" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0">📎 ${name}</span>
+      <a href="${url}" download="${name}" class="btn btn-sm" style="flex-shrink:0">↓</a>
+      <button class="modal-close" onclick="closeModal()" style="flex-shrink:0">✕</button>
     </div>
-    <div style="padding:0;overflow:auto;max-height:70vh;background:#1a1a18;display:flex;align-items:center;justify-content:center;min-height:300px">
-      ${isImage ? `<img src="${url}" style="max-width:100%;max-height:70vh;object-fit:contain;display:block">` :
-        isPDF   ? `<iframe src="${url}" style="width:100%;height:70vh;border:none"></iframe>` :
+    <div style="padding:0;overflow:auto;max-height:calc(85vh - 54px);background:#1a1a18;display:flex;align-items:center;justify-content:center;min-height:200px">
+      ${isImage ? `<img src="${url}" style="max-width:100%;max-height:calc(85vh - 54px);object-fit:contain;display:block">` :
+        isPDF   ? `<iframe src="${url}" style="width:100%;height:calc(85vh - 54px);border:none"></iframe>` :
                   `<div style="color:rgba(255,255,255,.6);font-size:13px;padding:40px;text-align:center">
                     <div style="font-size:40px;margin-bottom:12px">📄</div>
                     <div>Preview not available for this file type.</div>
