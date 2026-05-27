@@ -1072,6 +1072,10 @@ app.post('/webhooks/paystack', async (req, res) => {
 app.get('/app', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 app.get('/accept-invite', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
 app.get('/reset-password', (req, res) => res.sendFile(join(__dirname, 'public', 'app.html')));
+app.get('/about', (req, res) => res.sendFile(join(__dirname, 'public', 'about.html')));
+app.get('/contact', (req, res) => res.sendFile(join(__dirname, 'public', 'contact.html')));
+app.get('/privacy', (req, res) => res.sendFile(join(__dirname, 'public', 'privacy.html')));
+app.get('/terms', (req, res) => res.sendFile(join(__dirname, 'public', 'terms.html')));
 
 // ══════════════════════════════════════════════
 // DEFAULT DOCUMENTS
