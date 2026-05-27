@@ -15,6 +15,7 @@ const __dirname = dirname(__filename);
 
 dotenv.config();
 const app = express();
+app.set('trust proxy', 1);
 app.use('/webhooks/paystack', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '20mb' }));
 app.use(cors());
