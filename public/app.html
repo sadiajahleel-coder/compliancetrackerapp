@@ -1853,56 +1853,6 @@ function renderWorkspace() {
       </div>
     </div>
 
-    <!-- Tier cards -->
-    <div style="margin-bottom:18px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-        <div style="font-family:var(--font-d);font-size:14px;font-weight:700">Plans</div>
-        <div style="display:flex;align-items:center;gap:0;background:var(--surface2);border-radius:7px;padding:3px;border:1px solid var(--border)">
-          <button id="billing-monthly-btn" onclick="setBilling('monthly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)">Monthly</button>
-          <button id="billing-yearly-btn" onclick="setBilling('yearly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:transparent;color:var(--ink3)">Yearly <span style="font-size:10px;background:#d4edda;color:#1a472a;padding:1px 5px;border-radius:8px;font-weight:700">−20%</span></button>
-        </div>
-      </div>
-      <div class="pricing-grid">
-        ${Object.entries(TIERS).map(([k,t])=>{
-          const active=k===(S.org.tier||'starter');
-          const isEnterprise = k==='enterprise';
-          const isStarter = k==='starter';
-          const tierBullets = {
-            starter:    ['1 company','Document tracker','Expiry alerts','1 user seat'],
-            pro:        ['Up to 2 companies','Bid tracker','Compliance reports','4 team seats','Shareable links'],
-            business:   ['Up to 4 companies','Everything in Pro','Activity log','10 team seats','Calendar view'],
-            enterprise: ['6+ companies','Everything in Business','Unlimited seats','Priority support','Dedicated onboarding'],
-          };
-          const bullets = tierBullets[k] || [];
-          return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':k==='business'?'var(--gold)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light);':''}position:relative;display:flex;flex-direction:column;">
-            ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px;letter-spacing:.3px">Most Popular</div>`:''}
-            <div style="flex:1">
-              <div class="tier-badge ${k}" style="margin-bottom:10px">${t.name}</div>
-              <div id="price-display-${k}" style="font-family:var(--font-d);font-size:18px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:2px">${isStarter?'Free':isEnterprise?'Custom':t.label}</div>
-              <div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:10px;min-height:14px">${!isStarter&&!isEnterprise?'per month':''}</div>
-              <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:5px">
-                ${bullets.map(b=>`<div style="font-size:11px;color:var(--ink2);display:flex;align-items:center;gap:5px"><span style="color:var(--accent);font-weight:700">✓</span>${b}</div>`).join('')}
-              </div>
-            </div>
-            <div style="margin-top:12px">
-              ${active ? (() => {
-                const sub = S.org.subscription || {};
-                const nextDate = sub.nextPayment ? new Date(sub.nextPayment).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : null;
-                return `<div style="font-size:11px;font-weight:600;color:var(--accent);margin-bottom:${nextDate?'4px':'0'}">Current plan</div>
-                  ${nextDate ? `<div style="font-size:10px;color:var(--ink3)">Next billing: ${nextDate}</div>` : ''}
-                  ${sub.code ? `<a href="https://paystack.com" target="_blank" style="font-size:10px;color:var(--blue);display:inline-block;margin-top:4px">Manage subscription →</a>` : ''}`;
-              })()
-              : isEnterprise
-                ? `<a href="mailto:complianceheadquarters@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Contact Sales</a>`
-                : isStarter
-                  ? `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Get Started Free</button>`
-                  : `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Start ${t.name} Trial</button>`
-              }
-            </div>
-          </div>`;
-        }).join('')}
-      </div>
-    </div>
 
     <!-- Team Seats -->
     <div class="panel" style="margin-bottom:18px">
@@ -1960,6 +1910,57 @@ function renderWorkspace() {
           <div class="form-row"><label>WhatsApp Number</label><input id="notif-wa" type="tel" placeholder="+234 800 000 0000" value="${S.org.notifyWhatsapp||''}"></div>
         </div>
         <button class="btn btn-accent btn-sm" onclick="saveNotifyContacts()" style="margin-top:4px">Save Contacts</button>
+      </div>
+    </div>
+
+    <!-- Plans -->
+    <div style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+        <div style="font-family:var(--font-d);font-size:14px;font-weight:700">Plans</div>
+        <div style="display:flex;align-items:center;gap:0;background:var(--surface2);border-radius:7px;padding:3px;border:1px solid var(--border)">
+          <button id="billing-monthly-btn" onclick="setBilling('monthly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)">Monthly</button>
+          <button id="billing-yearly-btn" onclick="setBilling('yearly')" style="padding:5px 14px;border:none;border-radius:5px;cursor:pointer;font-family:var(--font-b);font-size:12px;font-weight:600;background:transparent;color:var(--ink3)">Yearly <span style="font-size:10px;background:#d4edda;color:#1a472a;padding:1px 5px;border-radius:8px;font-weight:700">−20%</span></button>
+        </div>
+      </div>
+      <div class="pricing-grid">
+        ${Object.entries(TIERS).map(([k,t])=>{
+          const active=k===(S.org.tier||'starter');
+          const isEnterprise = k==='enterprise';
+          const isStarter = k==='starter';
+          const tierBullets = {
+            starter:    ['1 company','Document tracker','Expiry alerts','1 user seat'],
+            pro:        ['Up to 2 companies','Bid tracker','Compliance reports','4 team seats','Shareable links'],
+            business:   ['Up to 4 companies','Everything in Pro','Activity log','10 team seats','Calendar view'],
+            enterprise: ['6+ companies','Everything in Business','Unlimited seats','Priority support','Dedicated onboarding'],
+          };
+          const bullets = tierBullets[k] || [];
+          return`<div style="background:var(--surface);border:2px solid ${active?'var(--accent)':k==='business'?'var(--gold)':'var(--border)'};border-radius:var(--radius);padding:16px;${active?'box-shadow:0 0 0 3px var(--accent-light);':''}position:relative;display:flex;flex-direction:column;">
+            ${k==='business'?`<div style="position:absolute;top:-1px;right:12px;background:var(--gold);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:0 0 6px 6px;letter-spacing:.3px">Most Popular</div>`:''}
+            <div style="flex:1">
+              <div class="tier-badge ${k}" style="margin-bottom:10px">${t.name}</div>
+              <div id="price-display-${k}" style="font-family:var(--font-d);font-size:18px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:2px">${isStarter?'Free':isEnterprise?'Custom':t.label}</div>
+              <div id="price-sub-${k}" style="font-size:10px;color:var(--ink3);margin-bottom:10px;min-height:14px">${!isStarter&&!isEnterprise?'per month':''}</div>
+              <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:5px">
+                ${bullets.map(b=>`<div style="font-size:11px;color:var(--ink2);display:flex;align-items:center;gap:5px"><span style="color:var(--accent);font-weight:700">✓</span>${b}</div>`).join('')}
+              </div>
+            </div>
+            <div style="margin-top:12px">
+              ${active ? (() => {
+                const sub = S.org.subscription || {};
+                const nextDate = sub.nextPayment ? new Date(sub.nextPayment).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : null;
+                return `<div style="font-size:11px;font-weight:600;color:var(--accent);margin-bottom:${nextDate?'4px':'0'}">Current plan</div>
+                  ${nextDate ? `<div style="font-size:10px;color:var(--ink3)">Next billing: ${nextDate}</div>` : ''}
+                  ${sub.code ? `<a href="https://paystack.com" target="_blank" style="font-size:10px;color:var(--blue);display:inline-block;margin-top:4px">Manage subscription →</a>` : ''}`;
+              })()
+              : isEnterprise
+                ? `<a href="mailto:complianceheadquarters@gmail.com?subject=Enterprise%20Plan%20Enquiry&body=Hi%2C%20I%27d%20like%20to%20enquire%20about%20the%20Enterprise%20plan." class="btn btn-sm" style="width:100%;text-align:center;display:block;background:var(--purple-light);border-color:var(--purple);color:var(--purple);text-decoration:none">Contact Sales</a>`
+                : isStarter
+                  ? `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Get Started Free</button>`
+                  : `<button class="btn btn-sm btn-accent" style="width:100%" onclick="openUpgradeModal('${k}')">Start ${t.name} Trial</button>`
+              }
+            </div>
+          </div>`;
+        }).join('')}
       </div>
     </div>
 
