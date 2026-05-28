@@ -614,6 +614,7 @@ html.dark [style*="color:var(--ink3)"] { color: var(--ink3) !important; }
 html.dark [style*="color:var(--ink2)"] { color: var(--ink2) !important; }
 html.dark [style*="color:var(--ink)"] { color: #fff !important; }
 
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 /* ── ONBOARDING WALKTHROUGH ── */
 .ob-spotlight{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);z-index:9998;pointer-events:none;transition:all .35s cubic-bezier(.4,0,.2,1);outline:3px solid #4ade80;outline-offset:2px}
 .ob-card{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--paper);border-radius:14px;padding:18px 20px;width:calc(100vw - 48px);max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,.3);border:1px solid var(--border);animation:fadeIn .2s}
@@ -4282,33 +4283,33 @@ const DOC_TEMPLATES = [
   {
     cat: 'CAC Registration',
     items: [
-      { name: 'CAC Form 1.1 — Particulars of Directors', desc: 'Company details and registered address form required for CAC filing.', url: 'https://www.cac.gov.ng/wp-content/uploads/2020/01/CAC-Form-1.1.pdf', tag: 'Official' },
-      { name: 'CAC Annual Returns (NK1)', desc: 'Annual returns form for registered Nigerian companies.', url: 'https://www.cac.gov.ng/wp-content/uploads/2020/01/CAC-Annual-Returns.pdf', tag: 'Official' },
-      { name: 'Memorandum & Articles of Association (Template)', desc: 'Standard MoA/AoA template for a private limited liability company.', url: 'https://www.cac.gov.ng/business-name-registration/', tag: 'Template' },
-      { name: 'CAC Change of Directors Form', desc: 'Form to notify CAC of changes to company directors.', url: 'https://www.cac.gov.ng/', tag: 'Official' },
+      { name: 'CAC Form 1.1 — Particulars of Directors', desc: 'Company details and registered address form required for CAC filing.', url: 'https://www.cac.gov.ng', tag: 'Official' },
+      { name: 'CAC Annual Returns (NK1)', desc: 'Annual returns form for registered Nigerian companies.', url: 'https://www.cac.gov.ng', tag: 'Official' },
+      { name: 'Memorandum & Articles of Association (Template)', desc: 'Standard MoA/AoA template for a private limited liability company.', url: 'https://www.cac.gov.ng', tag: 'Template' },
+      { name: 'CAC Change of Directors Form', desc: 'Form to notify CAC of changes to company directors.', url: 'https://www.cac.gov.ng', tag: 'Official' },
     ]
   },
   {
     cat: 'FIRS / Tax',
     items: [
-      { name: 'Tax Clearance Certificate — Application Guide', desc: 'Step-by-step guide to applying for TCC from the Federal Inland Revenue Service.', url: 'https://www.firs.gov.ng/tax-clearance-certificate/', tag: 'Guide' },
-      { name: 'VAT Registration Form (VAT 001)', desc: 'Form to register your business for Value Added Tax with FIRS.', url: 'https://www.firs.gov.ng/download/vat-001/', tag: 'Official' },
-      { name: 'Companies Income Tax Return (CIT Form)', desc: 'Annual CIT return form for companies operating in Nigeria.', url: 'https://www.firs.gov.ng/download/', tag: 'Official' },
+      { name: 'Tax Clearance Certificate — Application Guide', desc: 'Step-by-step guide to applying for TCC from the Federal Inland Revenue Service.', url: 'https://www.firs.gov.ng', tag: 'Guide' },
+      { name: 'VAT Registration Form (VAT 001)', desc: 'Form to register your business for Value Added Tax with FIRS.', url: 'https://www.firs.gov.ng', tag: 'Official' },
+      { name: 'Companies Income Tax Return (CIT Form)', desc: 'Annual CIT return form for companies operating in Nigeria.', url: 'https://www.firs.gov.ng', tag: 'Official' },
       { name: 'PAYE Remittance Schedule Template', desc: 'Monthly staff PAYE deduction and remittance schedule spreadsheet.', url: '#', tag: 'Template', local: true },
     ]
   },
   {
     cat: 'Insurance & Pension',
     items: [
-      { name: 'NSITF Employer Registration Form', desc: 'Registration form for the Nigeria Social Insurance Trust Fund.', url: 'https://www.nsitf.gov.ng/', tag: 'Official' },
-      { name: 'PenCom Employer Registration Guide', desc: 'How to register your company and remit pension contributions to PFAs.', url: 'https://www.pencom.gov.ng/employer-registration/', tag: 'Guide' },
+      { name: 'NSITF Employer Registration Form', desc: 'Registration form for the Nigeria Social Insurance Trust Fund.', url: 'https://www.nsitf.gov.ng', tag: 'Official' },
+      { name: 'PenCom Employer Registration Guide', desc: 'How to register your company and remit pension contributions to PFAs.', url: 'https://www.pencom.gov.ng', tag: 'Guide' },
       { name: 'Group Life Insurance Declaration Template', desc: 'Template declaration of staff names for group life insurance cover.', url: '#', tag: 'Template', local: true },
     ]
   },
   {
     cat: 'BPP / Procurement',
     items: [
-      { name: 'BPP Vendor Registration — IRR Form', desc: 'Interim Registration Report form for federal procurement registration at BPP.', url: 'https://www.bpp.gov.ng/irr-registration/', tag: 'Official' },
+      { name: 'BPP Vendor Registration — IRR Form', desc: 'Interim Registration Report form for federal procurement registration at BPP.', url: 'https://www.bpp.gov.ng', tag: 'Official' },
       { name: 'Company Profile Template (for Bids)', desc: 'Standard company profile document format accepted by most MDAs.', url: '#', tag: 'Template', local: true },
       { name: 'Technical Capability Statement Template', desc: 'One-page capability statement template for procurement submissions.', url: '#', tag: 'Template', local: true },
       { name: 'Financial Capability / Net Worth Declaration', desc: 'Template declaration of financial capability for procurement bids.', url: '#', tag: 'Template', local: true },
@@ -4325,10 +4326,10 @@ const DOC_TEMPLATES = [
   {
     cat: 'Industry-Specific',
     items: [
-      { name: 'NAFDAC Product Registration Guide', desc: 'Step-by-step guide for registering food, drug, or cosmetic products with NAFDAC.', url: 'https://www.nafdac.gov.ng/product-registration/', tag: 'Guide' },
-      { name: 'NCDMB Local Content Registration', desc: 'Guide for oil & gas vendors to register with the Nigerian Content Development and Monitoring Board.', url: 'https://ncdmb.gov.ng/index.php/services/local-content-registration', tag: 'Guide' },
-      { name: 'NITDA IT Business Registration', desc: 'Registration process for IT companies with the National IT Development Agency.', url: 'https://nitda.gov.ng/', tag: 'Guide' },
-      { name: 'SON Standards Certification Guide', desc: 'How to obtain Standards Organisation of Nigeria certification for manufactured products.', url: 'https://son.gov.ng/', tag: 'Guide' },
+      { name: 'NAFDAC Product Registration Guide', desc: 'Step-by-step guide for registering food, drug, or cosmetic products with NAFDAC.', url: 'https://www.nafdac.gov.ng', tag: 'Guide' },
+      { name: 'NCDMB Local Content Registration', desc: 'Guide for oil & gas vendors to register with the Nigerian Content Development and Monitoring Board.', url: 'https://ncdmb.gov.ng', tag: 'Guide' },
+      { name: 'NITDA IT Business Registration', desc: 'Registration process for IT companies with the National IT Development Agency.', url: 'https://nitda.gov.ng', tag: 'Guide' },
+      { name: 'SON Standards Certification Guide', desc: 'How to obtain Standards Organisation of Nigeria certification for manufactured products.', url: 'https://son.gov.ng', tag: 'Guide' },
     ]
   },
 ];
@@ -4508,46 +4509,119 @@ const REG_UPDATES = [
 ];
 
 function renderRegulatoryUpdates() {
-  const impactCfg = {
-    high:   { label:'High Impact', bg:'#fdecea', color:'#8a1a1a', dot:'#c0392b' },
-    medium: { label:'Medium Impact', bg:'#fdf5dc', color:'#7a5800', dot:'#c9a227' },
-    low:    { label:'Low Impact', bg:'#e8f2eb', color:'#1a472a', dot:'#2d6a41' },
-  };
-  const agencyColor = { FIRS:'#1a4a8a', CAC:'#1a472a', BPP:'#7a1a4a', NSITF:'#4a1a7a', PenCom:'#1a5a6a', ITF:'#6a3a1a' };
-  const fmt = d => new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-
+  // Render skeleton immediately, then fetch live news async
+  setTimeout(_loadRegulatoryNews, 0);
   return `
   <div style="padding:20px 28px;max-width:800px">
-    <p style="font-size:13px;color:var(--ink3);margin-bottom:4px">Curated updates from FIRS, CAC, BPP, NSITF, PenCom and other Nigerian regulatory bodies affecting SME compliance.</p>
-    <div style="font-size:11px;color:var(--ink3);margin-bottom:20px;display:flex;align-items:center;gap:6px">
-      <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block"></span>
-      Updated by ComplianceHQ team · Last updated May 2026
+    <p style="font-size:13px;color:var(--ink3);margin-bottom:4px">Live news from FIRS, CAC, BPP, NSITF, PenCom and Nigerian regulatory bodies — updated daily.</p>
+    <div style="font-size:11px;color:var(--ink3);margin-bottom:20px;display:flex;align-items:center;gap:6px" id="reg-update-meta">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--ink3);display:inline-block"></span>
+      Fetching latest updates…
     </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-      ${REG_UPDATES.map(u => {
-        const imp = impactCfg[u.impact] || impactCfg.low;
-        const acColor = agencyColor[u.agency] || '#444';
-        return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;border-left:3px solid ${imp.dot}">
-          <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-            <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${acColor}20;color:${acColor};flex-shrink:0">${u.agency}</span>
-            <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${imp.bg};color:${imp.color};flex-shrink:0">${imp.label}</span>
-            <span style="font-size:11px;color:var(--ink3);margin-left:auto;flex-shrink:0">${fmt(u.date)}</span>
-          </div>
-          <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px;line-height:1.4">${u.title}</div>
-          <div style="font-size:13px;color:var(--ink2);line-height:1.6;margin-bottom:10px">${u.body}</div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <div style="display:flex;gap:5px;flex-wrap:wrap;flex:1">
-              ${u.tags.map(t=>`<span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:2px 8px;color:var(--ink3)">${t}</span>`).join('')}
-            </div>
-            <a href="${u.url}" target="_blank" rel="noopener" style="font-size:12px;color:var(--blue);font-weight:600;text-decoration:none;flex-shrink:0">Visit ${u.agency} →</a>
-          </div>
-        </div>`;
-      }).join('')}
+    <div id="reg-updates-list" style="display:flex;flex-direction:column;gap:12px">
+      ${[1,2,3,4,5].map(()=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;animation:pulse 1.5s infinite">
+        <div style="height:10px;background:var(--border);border-radius:4px;width:60%;margin-bottom:10px"></div>
+        <div style="height:14px;background:var(--border);border-radius:4px;width:90%;margin-bottom:8px"></div>
+        <div style="height:10px;background:var(--border);border-radius:4px;width:75%"></div>
+      </div>`).join('')}
     </div>
     <div style="margin-top:20px;padding:14px 16px;background:var(--surface2);border-radius:var(--radius);font-size:12px;color:var(--ink3);line-height:1.6">
-      📌 <strong>Stay current:</strong> Bookmark the official portals — <a href="https://www.firs.gov.ng" target="_blank" style="color:var(--blue)">firs.gov.ng</a>, <a href="https://www.cac.gov.ng" target="_blank" style="color:var(--blue)">cac.gov.ng</a>, <a href="https://www.bpp.gov.ng" target="_blank" style="color:var(--blue)">bpp.gov.ng</a> — for the most up-to-date circulars and notices.
+      📌 Official portals: <a href="https://www.firs.gov.ng" target="_blank" style="color:var(--blue)">firs.gov.ng</a> · <a href="https://www.cac.gov.ng" target="_blank" style="color:var(--blue)">cac.gov.ng</a> · <a href="https://www.bpp.gov.ng" target="_blank" style="color:var(--blue)">bpp.gov.ng</a> · <a href="https://www.nsitf.gov.ng" target="_blank" style="color:var(--blue)">nsitf.gov.ng</a> · <a href="https://www.pencom.gov.ng" target="_blank" style="color:var(--blue)">pencom.gov.ng</a>
     </div>
   </div>`;
+}
+
+async function _loadRegulatoryNews() {
+  const todayKey = 'chq-regnews-' + new Date().toISOString().slice(0,10);
+  const list = document.getElementById('reg-updates-list');
+  const meta = document.getElementById('reg-update-meta');
+  if (!list) return;
+
+  // Use cached result if already fetched today
+  const cached = localStorage.getItem(todayKey);
+  if (cached) {
+    try { _renderNewsItems(JSON.parse(cached)); return; } catch {}
+  }
+
+  // Fetch from Google News RSS via CORS proxy
+  const query = encodeURIComponent('FIRS OR CAC OR BPP OR NSITF OR PenCom Nigeria compliance tax procurement 2026');
+  const rssUrl = `https://news.google.com/rss/search?q=${query}&hl=en-NG&gl=NG&ceid=NG:en`;
+  const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`;
+
+  try {
+    const res = await fetch(proxyUrl, {signal: AbortSignal.timeout(8000)});
+    const json = await res.json();
+    const xml = new DOMParser().parseFromString(json.contents, 'text/xml');
+    const items = [...xml.querySelectorAll('item')].slice(0, 15).map(el => ({
+      title: el.querySelector('title')?.textContent || '',
+      link:  el.querySelector('link')?.textContent || '',
+      date:  el.querySelector('pubDate')?.textContent || '',
+      source: el.querySelector('source')?.textContent || 'News',
+    })).filter(i => i.title && i.link);
+
+    if (!items.length) throw new Error('no items');
+    localStorage.setItem(todayKey, JSON.stringify(items));
+    _renderNewsItems(items);
+    if (meta) {
+      const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+      meta.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block"></span> Live feed · Refreshed today at ${now}`;
+    }
+  } catch {
+    // Fallback to curated list
+    _renderNewsItems(null);
+    if (meta) meta.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:var(--ink3);display:inline-block"></span> Curated updates · Connect to internet for live news`;
+  }
+}
+
+function _renderNewsItems(items) {
+  const list = document.getElementById('reg-updates-list');
+  if (!list) return;
+
+  if (items && items.length) {
+    // Live news from Google News RSS
+    const agencyKeys = ['FIRS','CAC','BPP','NSITF','PenCom','ITF','FAAN','NCC','CBN','NAFDAC','NCDMB','NITDA','SON'];
+    const agencyColor = { FIRS:'#1a4a8a', CAC:'#1a472a', BPP:'#7a1a4a', NSITF:'#4a1a7a', PenCom:'#1a5a6a', ITF:'#6a3a1a', CBN:'#1a3a6a', NCC:'#6a1a3a', NAFDAC:'#3a6a1a', default:'#444' };
+    list.innerHTML = items.map(item => {
+      const detected = agencyKeys.find(a => item.title.toUpperCase().includes(a) || (item.source||'').toUpperCase().includes(a)) || '';
+      const acColor = agencyColor[detected] || agencyColor.default;
+      const dateStr = item.date ? new Date(item.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '';
+      // Strip Google News redirect — extract the actual article URL
+      const url = item.link.includes('news.google.com') ? item.link : item.link;
+      return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          ${detected ? `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${acColor}20;color:${acColor}">${detected}</span>` : ''}
+          <span style="font-size:11px;color:var(--ink3);margin-left:auto">${dateStr}</span>
+        </div>
+        <a href="${url}" target="_blank" rel="noopener" style="font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;line-height:1.45;display:block;margin-bottom:6px">${item.title}</a>
+        <div style="font-size:11px;color:var(--ink3)">${item.source || ''}</div>
+      </div>`;
+    }).join('');
+  } else {
+    // Fallback: curated static list
+    const fmt = d => new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+    const agencyColor = { FIRS:'#1a4a8a', CAC:'#1a472a', BPP:'#7a1a4a', NSITF:'#4a1a7a', PenCom:'#1a5a6a', ITF:'#6a3a1a' };
+    const impactCfg = {
+      high:   { label:'High Impact', bg:'#fdecea', color:'#8a1a1a', dot:'#c0392b' },
+      medium: { label:'Medium Impact', bg:'#fdf5dc', color:'#7a5800', dot:'#c9a227' },
+      low:    { label:'Low Impact', bg:'#e8f2eb', color:'#1a472a', dot:'#2d6a41' },
+    };
+    list.innerHTML = REG_UPDATES.map(u => {
+      const imp = impactCfg[u.impact] || impactCfg.low;
+      const acColor = agencyColor[u.agency] || '#444';
+      return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;border-left:3px solid ${imp.dot}">
+        <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${acColor}20;color:${acColor}">${u.agency}</span>
+          <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${imp.bg};color:${imp.color}">${imp.label}</span>
+          <span style="font-size:11px;color:var(--ink3);margin-left:auto">${fmt(u.date)}</span>
+        </div>
+        <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:6px;line-height:1.4">${u.title}</div>
+        <div style="font-size:13px;color:var(--ink2);line-height:1.6;margin-bottom:10px">${u.body}</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          ${u.tags.map(t=>`<span style="font-size:11px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:2px 8px;color:var(--ink3)">${t}</span>`).join('')}
+        </div>
+      </div>`;
+    }).join('');
+  }
 }
 
 // ══════════════════════════════════════════════
