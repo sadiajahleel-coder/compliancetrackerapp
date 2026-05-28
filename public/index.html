@@ -76,19 +76,31 @@ html.dark [style*="background:var(--accent-light)"] { background: #1a2e20 !impor
 html.dark section[style*="background:#fff"],
 html.dark section[style*="background:white"],
 html.dark section[style*="background:var(--surface)"] { background: var(--paper) !important; }
-/* Feature screenshot cards — inline #fff / #f5f3ee backgrounds */
+/* App preview cards & all inline hardcoded light backgrounds */
 html.dark [style*="background:#fff"] { background: var(--surface) !important; }
 html.dark [style*="background: #fff"] { background: var(--surface) !important; }
 html.dark [style*="background:#f5f3ee"] { background: var(--surface2) !important; }
 html.dark [style*="background:#f0ede6"] { background: var(--surface2) !important; }
+html.dark [style*="background:#eeebe3"] { background: #1e1e1c !important; }
+html.dark [style*="background:#e8f2eb"] { background: #1a2e20 !important; }
 html.dark [style*="border:1px solid #e2dfd6"] { border-color: var(--border) !important; }
 html.dark [style*="border:1px solid #d8d4cb"] { border-color: var(--border) !important; }
+html.dark [style*="border-bottom:1px solid #d8d4cb"] { border-bottom-color: var(--border) !important; }
 html.dark [style*="border-top:1px solid #e2dfd6"] { border-top-color: var(--border) !important; }
+html.dark [style*="border-left:3px solid #c0392b"] { border-left-color: #c0392b !important; }
+html.dark [style*="border-left:3px solid #c9a227"] { border-left-color: #c9a227 !important; }
+html.dark [style*="border-left:3px solid #1a4a8a"] { border-left-color: #1a4a8a !important; }
+html.dark [style*="border-left:3px solid #2d6a41"] { border-left-color: #2d6a41 !important; }
+html.dark [style*="border-top:2px solid"] { border-top-color: inherit !important; }
 html.dark [style*="color:#0e0e0c"] { color: var(--ink) !important; }
+html.dark [style*="color:#1a1a18"] { color: var(--ink) !important; }
 html.dark [style*="color:#1a1a18"] { color: var(--ink) !important; }
 html.dark [style*="color:#3a3935"] { color: var(--ink2) !important; }
 html.dark [style*="color:#7a7870"] { color: var(--ink3) !important; }
 html.dark [style*="color:#555"] { color: var(--ink3) !important; }
+html.dark [style*="color:#888"] { color: var(--ink3) !important; }
+html.dark [style*="color:#999"] { color: var(--ink3) !important; }
+html.dark [style*="color:#aaa"] { color: var(--ink3) !important; }
 :root{
   --ink:#0e0e0c;--ink2:#3a3935;--ink3:#7a7870;
   --paper:#f5f3ee;--surface:#fff;--surface2:#f0ede6;
@@ -1094,6 +1106,16 @@ img{max-width:100%;display:block}
         <div class="feature-icon teal">🏢</div>
         <h3 class="feature-title">Multi-Company Management</h3>
         <p class="feature-desc">Running multiple entities? Manage all your companies under one account — perfect for holding companies, law firms, and group businesses.</p>
+      </div>
+      <div class="feature-card green reveal reveal-delay-3">
+        <div class="feature-icon green">📑</div>
+        <h3 class="feature-title">Document Templates Library</h3>
+        <p class="feature-desc">Download official CAC forms, FIRS tax guides, BPP procurement templates, and editable starting documents — everything you need to file and apply correctly.</p>
+      </div>
+      <div class="feature-card blue reveal">
+        <div class="feature-icon blue">📰</div>
+        <h3 class="feature-title">Regulatory Updates Feed</h3>
+        <p class="feature-desc">Stay ahead of policy changes. ComplianceHQ tracks updates from FIRS, CAC, BPP, NSITF and PenCom so you always know about new deadlines before they affect your bids.</p>
       </div>
     </div>
   </div>

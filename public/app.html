@@ -615,8 +615,8 @@ html.dark [style*="color:var(--ink2)"] { color: var(--ink2) !important; }
 html.dark [style*="color:var(--ink)"] { color: #fff !important; }
 
 /* ── ONBOARDING WALKTHROUGH ── */
-.ob-spotlight{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.65);z-index:9998;pointer-events:none;transition:all .35s cubic-bezier(.4,0,.2,1);outline:3px solid #4ade80;outline-offset:2px}
-.ob-card{position:fixed;z-index:9999;background:var(--paper);border-radius:14px;padding:20px 22px;max-width:290px;box-shadow:0 8px 32px rgba(0,0,0,.3);border:1px solid var(--border);animation:fadeIn .2s}
+.ob-spotlight{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);z-index:9998;pointer-events:none;transition:all .35s cubic-bezier(.4,0,.2,1);outline:3px solid #4ade80;outline-offset:2px}
+.ob-card{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--paper);border-radius:14px;padding:18px 20px;width:calc(100vw - 48px);max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,.3);border:1px solid var(--border);animation:fadeIn .2s}
 .ob-card-title{font-family:var(--font-d);font-size:15px;font-weight:800;margin-bottom:6px;color:var(--ink)}
 .ob-card-body{font-size:13px;color:var(--ink2);line-height:1.55;margin-bottom:16px}
 .ob-card-footer{display:flex;align-items:center;justify-content:space-between}
@@ -4263,13 +4263,6 @@ function renderObStep() {
   Object.assign(_obSpot.style,{top:(rect.top-pad)+'px',left:(rect.left-pad)+'px',width:(rect.width+pad*2)+'px',height:(rect.height+pad*2)+'px'});
   const dots = OB_STEPS.map((_,i)=>`<span class="ob-dot ${i===_obStep?'active':''}"></span>`).join('');
   _obCard.innerHTML = `<div class="ob-card-title">${step.title}</div><div class="ob-card-body">${step.body}</div><div class="ob-card-footer"><div class="ob-dots">${dots}</div><div style="display:flex;gap:8px"><button onclick="skipWalkthrough()" style="border:none;background:none;font-size:12px;color:var(--ink3);cursor:pointer;font-family:var(--font-b);padding:0">Skip</button><button onclick="nextObStep()" style="background:#1a472a;color:#fff;border:none;border-radius:7px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font-b)">${_obStep===OB_STEPS.length-1?'Done ✓':'Next →'}</button></div></div>`;
-  const cw=290, ch=160;
-  let top=rect.top, left=rect.right+14;
-  if (left+cw>window.innerWidth-12) left=rect.left-cw-14;
-  if (left<12) left=12;
-  if (top+ch>window.innerHeight-16) top=window.innerHeight-ch-16;
-  if (top<12) top=12;
-  Object.assign(_obCard.style,{top:top+'px',left:left+'px',width:cw+'px'});
 }
 function nextObStep() {
   _obStep++;
