@@ -12,6 +12,7 @@
 <title>ComplianceHQ — SME Document Tracker</title>
 <script>(function(){const saved=localStorage.getItem('chq-theme');const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;if(saved==='dark'||(!saved&&prefersDark))document.documentElement.classList.add('dark');})();</script>
 <script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <script>
 // ── Dev mode — always defined first, isolated from any app errors ─────────────
 // Only works if your email is in ADMIN_EMAILS on the server.
@@ -613,6 +614,15 @@ html.dark [style*="color:var(--ink3)"] { color: var(--ink3) !important; }
 html.dark [style*="color:var(--ink2)"] { color: var(--ink2) !important; }
 html.dark [style*="color:var(--ink)"] { color: #fff !important; }
 
+/* ── ONBOARDING WALKTHROUGH ── */
+.ob-spotlight{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.65);z-index:9998;pointer-events:none;transition:all .35s cubic-bezier(.4,0,.2,1);outline:3px solid #4ade80;outline-offset:2px}
+.ob-card{position:fixed;z-index:9999;background:var(--paper);border-radius:14px;padding:20px 22px;max-width:290px;box-shadow:0 8px 32px rgba(0,0,0,.3);border:1px solid var(--border);animation:fadeIn .2s}
+.ob-card-title{font-family:var(--font-d);font-size:15px;font-weight:800;margin-bottom:6px;color:var(--ink)}
+.ob-card-body{font-size:13px;color:var(--ink2);line-height:1.55;margin-bottom:16px}
+.ob-card-footer{display:flex;align-items:center;justify-content:space-between}
+.ob-dots{display:flex;gap:5px}
+.ob-dot{width:7px;height:7px;border-radius:50%;background:var(--border2)}
+.ob-dot.active{background:#1a472a}
 /* ── DOC CARD ACTIONS ROW ── */
 .doc-card{flex-wrap:nowrap;align-items:center}
 .doc-card-actions{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
@@ -1542,7 +1552,7 @@ function renderDocuments() {
       ${cats.map(c=>`<option value="${c}" ${docF.cat===c?'selected':''}>${c}</option>`).join('')}
     </select>
     <span class="filter-count">${docs.length} doc${docs.length!==1?'s':''}</span>
-    ${canEdit()?`<div style="display:flex;gap:6px;margin-left:auto;flex-shrink:0"><button class="btn btn-sm" onclick="openBulkStatusModal()" title="Bulk update">☰ Bulk</button><button class="btn btn-primary btn-sm" onclick="openAddDoc()">+ Add</button></div>`:''}
+    ${canEdit()?`<div style="display:flex;gap:6px;margin-left:auto;flex-shrink:0"><button class="btn btn-sm" onclick="openBulkStatusModal()" title="Bulk update">☰ Bulk</button><button class="btn btn-sm" onclick="openImportDocsModal()" title="Import from CSV or Excel">⬆ Import</button><button class="btn btn-primary btn-sm" onclick="openAddDoc()">+ Add</button></div>`:''}
   </div>
   ${cats.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${cats.map(cat=>{const n=S.documents.filter(d=>d.cat===cat&&(d.files||[]).length>0).length;return n>0?`<button class="btn btn-sm" onclick="downloadCategoryZip('${cat.replace(/'/g,"\\'")}')">↓ ${cat} (${n})</button>`:''}).join('')}</div>`:``}
   <div id="bulk-toolbar" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);flex-wrap:wrap">
@@ -1940,6 +1950,19 @@ function renderWorkspace() {
       </div>
     </div>
 
+    <!-- Email & WhatsApp Reminders -->
+    <div class="panel" style="margin-bottom:18px">
+      <div class="panel-header"><span class="panel-title">📧 Email & WhatsApp Reminders</span></div>
+      <div style="padding:16px 20px">
+        <p style="font-size:13px;color:var(--ink3);margin-bottom:14px">When you log in, ComplianceHQ checks for documents expiring within 30 days and shows a ready-made reminder you can send with one tap.</p>
+        <div class="form-grid-2">
+          <div class="form-row"><label>Notification Email</label><input id="notif-email" type="email" placeholder="you@example.com" value="${S.org.notifyEmail||''}"></div>
+          <div class="form-row"><label>WhatsApp Number</label><input id="notif-wa" type="tel" placeholder="+234 800 000 0000" value="${S.org.notifyWhatsapp||''}"></div>
+        </div>
+        <button class="btn btn-accent btn-sm" onclick="saveNotifyContacts()" style="margin-top:4px">Save Contacts</button>
+      </div>
+    </div>
+
     <!-- Security -->
     <div class="panel" style="margin-bottom:18px">
       <div class="panel-header"><span class="panel-title">Security</span></div>
@@ -2008,6 +2031,17 @@ async function saveOrg() {
   closeModal();
   showPage('workspace');
   showToast('Workspace updated');
+}
+
+async function saveNotifyContacts() {
+  const email = document.getElementById('notif-email')?.value.trim() || '';
+  const wa    = document.getElementById('notif-wa')?.value.trim() || '';
+  try {
+    await apiFetch('/org', { method:'PATCH', body:JSON.stringify({ notifyEmail:email, notifyWhatsapp:wa }) });
+    S.org.notifyEmail = email;
+    S.org.notifyWhatsapp = wa;
+    showToast('Notification contacts saved ✓');
+  } catch(e) { showToast('Failed to save', true); }
 }
 
 function openInviteSeat() {
@@ -3068,6 +3102,8 @@ async function initApp() {
     checkLocalReminders();
     if (localStorage.getItem('ciq_push')) scheduleLocalReminders();
     loadNotifications();
+    setTimeout(checkExpiryNotifications, 1200);
+    if (!localStorage.getItem('chq-onboarding-done')) setTimeout(startWalkthrough, 1500);
   } catch(e) {
     // ANY failure — invalid token, expired session, network — always force sign-in
     clearToken();
@@ -4194,6 +4230,207 @@ async function deleteSelected() {
     showPage('documents');
     showToast(`${selected.length} document${selected.length>1?'s':''} deleted.`);
   } catch(e) { showToast('Failed to delete some documents.', true); }
+}
+
+// ══════════════════════════════════════════════
+// ONBOARDING WALKTHROUGH
+// ══════════════════════════════════════════════
+const OB_STEPS = [
+  { target:()=>document.querySelector('.company-switcher'), title:'🏢 Your Company', body:'This is your company switcher. Your active company\'s documents and compliance score appear throughout the app.' },
+  { target:()=>document.querySelector('[onclick="nav(\'documents\')"]'), title:'📄 Track Documents', body:'Add every compliance document here — certificate, TCC, pension, CAC — and see what\'s available, missing, or expiring.' },
+  { target:()=>document.querySelector('[onclick="nav(\'documents\')"]'), title:'⏰ Set Expiry Dates', body:'Open any document and set an Expiry Date. You\'ll get alerts 60, 30, and 7 days before it expires so you\'re never caught off guard.' },
+  { target:()=>document.querySelector('[onclick="nav(\'workspace\')"]'), title:'👥 Invite Your Team', body:'Go to Workspace → Team Seats to invite colleagues. They get their own login and can help keep documents up to date.' },
+];
+let _obStep=0, _obSpot=null, _obCard=null;
+
+function startWalkthrough() {
+  if (localStorage.getItem('chq-onboarding-done')) return;
+  _obStep = 0;
+  _obSpot = document.createElement('div'); _obSpot.className='ob-spotlight'; document.body.appendChild(_obSpot);
+  _obCard = document.createElement('div'); _obCard.className='ob-card'; document.body.appendChild(_obCard);
+  renderObStep();
+}
+function renderObStep() {
+  const step = OB_STEPS[_obStep];
+  const el = step.target();
+  if (!el) { nextObStep(); return; }
+  const rect = el.getBoundingClientRect();
+  if (!rect.width) { nextObStep(); return; }
+  const pad=8;
+  Object.assign(_obSpot.style,{top:(rect.top-pad)+'px',left:(rect.left-pad)+'px',width:(rect.width+pad*2)+'px',height:(rect.height+pad*2)+'px'});
+  const dots = OB_STEPS.map((_,i)=>`<span class="ob-dot ${i===_obStep?'active':''}"></span>`).join('');
+  _obCard.innerHTML = `<div class="ob-card-title">${step.title}</div><div class="ob-card-body">${step.body}</div><div class="ob-card-footer"><div class="ob-dots">${dots}</div><div style="display:flex;gap:8px"><button onclick="skipWalkthrough()" style="border:none;background:none;font-size:12px;color:var(--ink3);cursor:pointer;font-family:var(--font-b);padding:0">Skip</button><button onclick="nextObStep()" style="background:#1a472a;color:#fff;border:none;border-radius:7px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font-b)">${_obStep===OB_STEPS.length-1?'Done ✓':'Next →'}</button></div></div>`;
+  const cw=290, ch=160;
+  let top=rect.top, left=rect.right+14;
+  if (left+cw>window.innerWidth-12) left=rect.left-cw-14;
+  if (left<12) left=12;
+  if (top+ch>window.innerHeight-16) top=window.innerHeight-ch-16;
+  if (top<12) top=12;
+  Object.assign(_obCard.style,{top:top+'px',left:left+'px',width:cw+'px'});
+}
+function nextObStep() {
+  _obStep++;
+  if (_obStep>=OB_STEPS.length) { skipWalkthrough(); return; }
+  renderObStep();
+}
+function skipWalkthrough() {
+  localStorage.setItem('chq-onboarding-done','1');
+  if (_obSpot) { _obSpot.remove(); _obSpot=null; }
+  if (_obCard) { _obCard.remove(); _obCard=null; }
+}
+
+// ══════════════════════════════════════════════
+// EXPIRY NOTIFICATION BANNER (Email / WhatsApp)
+// ══════════════════════════════════════════════
+function checkExpiryNotifications() {
+  const email = S.org.notifyEmail;
+  const wa    = S.org.notifyWhatsapp;
+  if (!email && !wa) return;
+  const todayKey = 'chq-expiry-notif-' + new Date().toISOString().slice(0,10);
+  if (localStorage.getItem(todayKey)) return;
+  const expiring = (S.documents||[]).filter(d=>{ const days=daysUntil(d.expiry); return days!==null&&days>0&&days<=30; });
+  const expired  = (S.documents||[]).filter(d=>d.status==='expired');
+  const all = [...expired,...expiring];
+  if (!all.length) return;
+  localStorage.setItem(todayKey,'1');
+  const docList = all.map(d=>{ const days=daysUntil(d.expiry); return `• ${d.name}${days!==null&&days>0?` (expires in ${days} days)`:' (EXPIRED)'}`; }).join('\n');
+  const co = S.company?.name || 'your company';
+  const subj = encodeURIComponent(`[ComplianceHQ] ${all.length} document${all.length>1?'s':''} need attention — ${co}`);
+  const body = encodeURIComponent(`Hi,\n\nThe following documents require attention for ${co}:\n\n${docList}\n\nLog in to take action:\nhttps://compliancetrackerapp.onrender.com/app`);
+  const waMsg= encodeURIComponent(`[ComplianceHQ] ${co} has ${all.length} document${all.length>1?'s':''} needing attention:\n\n${docList}\n\nTake action: https://compliancetrackerapp.onrender.com/app`);
+  const banner = document.createElement('div');
+  banner.id='expiry-notif-banner';
+  banner.style.cssText='background:#fff9e6;border:1px solid #f0c040;border-radius:var(--radius);padding:12px 16px;margin:0 0 16px;display:flex;align-items:flex-start;gap:12px;font-size:13px;flex-wrap:wrap';
+  banner.innerHTML=`<span style="font-size:18px;flex-shrink:0">⏰</span><div style="flex:1;min-width:160px"><strong style="color:#8a6200">${all.length} document${all.length>1?'s':''} need attention for ${co}</strong><div style="color:#6a5200;margin-top:3px;font-size:12px">${all.slice(0,3).map(d=>d.name).join(', ')}${all.length>3?` +${all.length-3} more`:''}</div></div><div style="display:flex;gap:7px;flex-wrap:wrap;flex-shrink:0">${email?`<a href="mailto:${email}?subject=${subj}&body=${body}" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e8eef8;border:1px solid #b8ccee;color:#1a4a8a">✉️ Email</a>`:''}${wa?`<a href="https://wa.me/${wa.replace(/\D/g,'')}?text=${waMsg}" target="_blank" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e1f5e1;border:1px solid #81c784;color:#1a472a">💬 WhatsApp</a>`:''}<button onclick="document.getElementById('expiry-notif-banner').remove()" style="background:none;border:none;font-size:18px;color:#8a6200;cursor:pointer;padding:0 2px;line-height:1">×</button></div>`;
+  const content = document.getElementById('page-content');
+  if (content) content.insertAdjacentElement('beforebegin', banner);
+}
+
+// ══════════════════════════════════════════════
+// BULK DOCUMENT IMPORT (CSV / Excel)
+// ══════════════════════════════════════════════
+let _importRows=[];
+
+function openImportDocsModal() {
+  openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header"><span class="modal-title">⬆ Import Documents from CSV / Excel</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--ink3);margin-bottom:14px">Upload a <strong>.csv</strong> or <strong>.xlsx</strong> file. Required column: <strong>Name</strong>. Optional: <strong>Category</strong>, <strong>Status</strong>, <strong>Expiry Date</strong>, <strong>Required</strong> (yes/no).</p>
+      <div id="import-upload-area" style="border:2px dashed var(--border2);border-radius:var(--radius);padding:32px;text-align:center;cursor:pointer;transition:background .15s" onclick="document.getElementById('import-file-input').click()" ondragover="event.preventDefault();this.style.background='rgba(26,71,42,.08)'" ondragleave="this.style.background=''" ondrop="event.preventDefault();this.style.background='';handleImportDrop(event)">
+        <div style="font-size:28px;margin-bottom:8px">📂</div>
+        <div style="font-size:13px;color:var(--ink2);font-weight:500">Click to upload or drag & drop</div>
+        <div style="font-size:12px;color:var(--ink3);margin-top:4px">.csv, .xlsx, .xls supported</div>
+        <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleImportFile(this)">
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--ink3)">💡 <strong>Column names:</strong> Name · Category · Status · Expiry Date · Required</div>
+      <div id="import-preview-area" style="margin-top:14px;display:none"></div>
+    </div>
+    <div class="modal-footer" id="import-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+    </div>
+  </div></div>`);
+}
+
+function handleImportDrop(e) { const f=e.dataTransfer.files[0]; if(f) processImportFile(f); }
+function handleImportFile(inp) { const f=inp.files[0]; if(f) processImportFile(f); }
+
+function processImportFile(file) {
+  if (typeof XLSX==='undefined') { alert('SheetJS library failed to load. Please check your connection.'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      let rows;
+      if (file.name.toLowerCase().endsWith('.csv')) {
+        const wb=XLSX.read(e.target.result,{type:'binary',raw:false});
+        rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      } else {
+        const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+        rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
+      }
+      _importRows=normaliseImportRows(rows);
+      renderImportPreview();
+    } catch(err) {
+      document.getElementById('import-preview-area').style.display='block';
+      document.getElementById('import-preview-area').innerHTML=`<div style="color:var(--red);font-size:13px">Failed to parse file: ${err.message}</div>`;
+    }
+  };
+  if (file.name.toLowerCase().endsWith('.csv')) reader.readAsBinaryString(file);
+  else reader.readAsArrayBuffer(file);
+}
+
+function normaliseImportRows(rows) {
+  const norm=k=>(k||'').trim().toLowerCase().replace(/[^a-z]/g,'');
+  const findCol=(row,...names)=>{ const keys=Object.keys(row); for(const n of names){const f=keys.find(k=>norm(k)===norm(n));if(f!==undefined)return row[f];} return ''; };
+  const valid=new Set(['available','missing','expired','in-progress','submitted']);
+  return rows.map(row=>{
+    const name=(findCol(row,'Name','Document Name','Document')||'').toString().trim();
+    if(!name)return null;
+    const cat=(findCol(row,'Category','Cat')||'General').toString().trim()||'General';
+    let status=(findCol(row,'Status')||'missing').toString().trim().toLowerCase();
+    if(!valid.has(status))status='missing';
+    const expiry=parseImportDate(findCol(row,'Expiry Date','ExpiryDate','Expiry','Expires'));
+    const reqRaw=(findCol(row,'Required','Req')||'').toString().trim().toLowerCase();
+    const req=['yes','true','1','y'].includes(reqRaw);
+    return{name,cat,status,expiry,req};
+  }).filter(Boolean);
+}
+
+function parseImportDate(val) {
+  if(!val)return'';
+  if(val instanceof Date)return isNaN(val)?'':val.toISOString().slice(0,10);
+  const str=val.toString().trim();
+  if(!str)return'';
+  const d=new Date(str);
+  return isNaN(d)?'':d.toISOString().slice(0,10);
+}
+
+function renderImportPreview() {
+  const area=document.getElementById('import-preview-area');
+  const footer=document.getElementById('import-footer');
+  if(!area||!_importRows.length){
+    if(area){area.style.display='block';area.innerHTML='<div style="font-size:13px;color:var(--ink3)">No valid rows found. Make sure your file has a <strong>Name</strong> column.</div>';}
+    return;
+  }
+  const preview=_importRows.slice(0,20);
+  area.style.display='block';
+  area.innerHTML=`<div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--ink)">${_importRows.length} row${_importRows.length!==1?'s':''} found${_importRows.length>20?' (showing first 20)':''}</div>
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-sm)">
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="background:var(--surface2)">
+        <th style="padding:8px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--border)">Name</th>
+        <th style="padding:8px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--border)">Category</th>
+        <th style="padding:8px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--border)">Status</th>
+        <th style="padding:8px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--border)">Expiry</th>
+        <th style="padding:8px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--border)">Req</th>
+      </tr></thead>
+      <tbody>${preview.map((r,i)=>`<tr style="border-bottom:1px solid var(--border);background:${i%2===0?'var(--surface)':'var(--paper)'}">
+        <td style="padding:7px 10px;color:var(--ink)">${r.name}</td>
+        <td style="padding:7px 10px;color:var(--ink3)">${r.cat}</td>
+        <td style="padding:7px 10px">${badge(r.status)}</td>
+        <td style="padding:7px 10px;color:var(--ink3)">${r.expiry||'—'}</td>
+        <td style="padding:7px 10px">${r.req?'<span style="color:var(--red);font-weight:700;font-size:11px">REQ</span>':'No'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  footer.innerHTML=`<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="executeImport()">Import ${_importRows.length} Document${_importRows.length!==1?'s':''} →</button>`;
+}
+
+async function executeImport() {
+  if(!_importRows.length)return;
+  const footer=document.getElementById('import-footer');
+  if(footer)footer.innerHTML=`<span style="font-size:13px;color:var(--ink3)">Importing… please wait</span>`;
+  let imported=0,failed=0;
+  for(const doc of _importRows){
+    try{
+      const co=await apiFetch('/companies/'+S._companyId+'/documents',{method:'POST',body:JSON.stringify({name:doc.name,category:doc.cat,status:doc.status,required:doc.req,expiryDate:doc.expiry||undefined})});
+      if(co.documents) S.documents=co.documents.map(d=>({id:d._id,name:d.name,cat:d.category||'General',req:d.required!==false,status:d.status||'missing',expiry:d.expiryDate?d.expiryDate.split('T')[0]:'',issue:d.issueDate?d.issueDate.split('T')[0]:'',owner:d.owner||'',agentId:d.agentId||'',notes:d.notes||'',files:(d.files||[])}));
+      imported++;
+      await new Promise(r=>setTimeout(r,40));
+    }catch{failed++;}
+  }
+  closeModal();
+  showPage('documents');
+  showToast(`Imported ${imported} document${imported!==1?'s':''}${failed?` (${failed} failed)`:''}`,failed>0);
 }
 </script>
 </body>

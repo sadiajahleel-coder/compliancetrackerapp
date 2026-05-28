@@ -144,6 +144,8 @@ const OrgSchema = new mongoose.Schema({
   name:                 String,
   tier:                 { type: String, enum: Object.keys(TIERS), default: 'starter' },
   logoUrl:              String,
+  notifyEmail:          String,
+  notifyWhatsapp:       String,
   seats:                [{ userId: mongoose.Schema.Types.ObjectId, email: String, role: String, invitedAt: Date, accepted: { type: Boolean, default: false } }],
   // Paystack subscription tracking
   paystackCustomerCode: String,   // CUS_xxxxxxxxxx
@@ -633,7 +635,7 @@ app.get('/tier-features', (req, res) => {
 app.patch('/org', authenticate, requireOrg, async (req, res) => {
   try {
     if (req.org.ownerId.toString() !== req.userId) return res.status(403).json({ error: 'Only owner can edit org' });
-    ['name','logoUrl','tier'].forEach(k => { if (req.body[k] !== undefined) req.org[k] = req.body[k]; });
+    ['name','logoUrl','tier','notifyEmail','notifyWhatsapp'].forEach(k => { if (req.body[k] !== undefined) req.org[k] = req.body[k]; });
     await req.org.save(); res.json(req.org);
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
