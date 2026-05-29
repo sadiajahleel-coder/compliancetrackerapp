@@ -8,324 +8,261 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet" />
   <style>
-    /* ── Reset & base ── */
+    /* ─── Reset & Base ─────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
       --green-deep:  #1a472a;
-      --green-mid:   #2d6a4f;
-      --green-light: #d8f3dc;
-      --green-tint:  #f0faf2;
+      --green-mid:   #245c38;
+      --green-light: #e8f5ee;
+      --green-tint:  #d1ead9;
+      --red-tint:    #fdecea;
+      --red-border:  #f5c6cb;
       --charcoal:    #0e0e0c;
-      --ink:         #1c1c1a;
-      --muted:       #5a5a58;
-      --border:      #e4e4e0;
-      --red-tint:    #fff2f2;
-      --red-accent:  #c0392b;
+      --grey-soft:   #f4f4f2;
+      --grey-mid:    #e8e8e4;
+      --grey-text:   #4a4a46;
       --white:       #ffffff;
-      --page-pad:    40px;
     }
 
-    html { font-size: 14px; }
+    html { font-size: 10pt; }
 
     body {
       font-family: 'DM Sans', sans-serif;
-      color: var(--ink);
-      background: #f5f5f3;
-      line-height: 1.6;
+      color: var(--charcoal);
+      background: var(--white);
+      line-height: 1.55;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
 
-    h1, h2, h3, h4, h5 {
+    h1, h2, h3, h4 {
       font-family: 'Syne', sans-serif;
-      font-weight: 800;
       line-height: 1.15;
     }
 
-    /* ── Page wrapper ── */
+    /* ─── Page Wrapper ─────────────────────────────── */
     .page {
       width: 210mm;
       min-height: 297mm;
+      margin: 0 auto;
       background: var(--white);
-      margin: 0 auto 20px;
-      overflow: hidden;
       position: relative;
+      overflow: hidden;
     }
 
-    /* ════════════════════════════════
+    /* ═══════════════════════════════════════════════
        PAGE 1
-    ════════════════════════════════ */
+    ═══════════════════════════════════════════════ */
 
     /* Hero */
     .hero {
       background: var(--green-deep);
       color: var(--white);
-      padding: 44px var(--page-pad) 40px;
+      padding: 36px 40px 30px;
+      page-break-inside: avoid;
     }
 
-    .hero-nav {
+    .hero-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 36px;
+      margin-bottom: 22px;
     }
 
-    .logo {
+    .logo-group {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
     .logo-mark {
-      width: 44px;
-      height: 44px;
-      background: #2d6a4f;
+      width: 46px;
+      height: 46px;
+      background: #2a6640;
       border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 22px;
+      border: 2px solid rgba(255,255,255,0.18);
       flex-shrink: 0;
-      border: 1.5px solid rgba(255,255,255,0.15);
     }
 
     .logo-wordmark {
       font-family: 'Syne', sans-serif;
       font-weight: 900;
-      font-size: 22px;
+      font-size: 22pt;
       letter-spacing: -0.5px;
       color: var(--white);
+    }
+
+    .logo-wordmark span {
+      color: #6ecf8a;
     }
 
     .hero-url {
-      font-size: 12px;
+      font-size: 8.5pt;
       color: rgba(255,255,255,0.6);
+      font-weight: 400;
       letter-spacing: 0.3px;
     }
 
-    .hero-body {
-      text-align: center;
-      padding: 16px 0 8px;
-    }
-
-    .hero-eyebrow {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: #74c69d;
-      margin-bottom: 14px;
-    }
-
-    .hero-headline {
+    .hero-tagline {
       font-family: 'Syne', sans-serif;
-      font-weight: 900;
-      font-size: 32px;
-      line-height: 1.1;
+      font-weight: 800;
+      font-size: 20pt;
       color: var(--white);
-      max-width: 560px;
-      margin: 0 auto 16px;
-      letter-spacing: -0.5px;
+      max-width: 480px;
+      line-height: 1.2;
+      margin-bottom: 10px;
     }
 
-    .hero-headline span {
-      color: #74c69d;
+    .hero-tagline em {
+      color: #6ecf8a;
+      font-style: normal;
     }
 
     .hero-sub {
-      font-size: 14px;
-      color: rgba(255,255,255,0.7);
-      max-width: 420px;
-      margin: 0 auto;
+      font-size: 9.5pt;
+      color: rgba(255,255,255,0.72);
+      font-weight: 400;
+      max-width: 360px;
     }
 
     /* Stats strip */
     .stats-strip {
-      background: var(--green-mid);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      padding: 18px var(--page-pad);
-      gap: 8px;
-    }
-
-    .stat {
-      text-align: center;
+      background: #0e0e0c;
       color: var(--white);
+      display: flex;
+      align-items: stretch;
+      page-break-inside: avoid;
     }
 
-    .stat-value {
+    .stat-item {
+      flex: 1;
+      padding: 14px 10px;
+      text-align: center;
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .stat-item:last-child { border-right: none; }
+
+    .stat-number {
       font-family: 'Syne', sans-serif;
       font-weight: 900;
-      font-size: 20px;
-      line-height: 1;
+      font-size: 14pt;
+      color: #6ecf8a;
       display: block;
+      line-height: 1.1;
     }
 
     .stat-label {
-      font-size: 10.5px;
-      color: rgba(255,255,255,0.7);
-      letter-spacing: 0.2px;
-      margin-top: 3px;
-    }
-
-    .stat-sep {
-      width: 1px;
-      height: 36px;
-      background: rgba(255,255,255,0.2);
-    }
-
-    /* Problem + Solution */
-    .section {
-      padding: 36px var(--page-pad);
-    }
-
-    .section-label {
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 1.8px;
+      font-size: 7pt;
+      color: rgba(255,255,255,0.55);
       text-transform: uppercase;
-      color: var(--green-mid);
-      margin-bottom: 22px;
+      letter-spacing: 0.6px;
+      display: block;
+      margin-top: 2px;
     }
 
-    .two-col {
+    /* Problem / Solution */
+    .problem-solution {
+      padding: 28px 40px 28px;
+      page-break-inside: avoid;
+    }
+
+    .ps-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 24px;
+      gap: 20px;
     }
 
-    .col-title {
+    .ps-col-title {
       font-family: 'Syne', sans-serif;
       font-weight: 800;
-      font-size: 15px;
-      margin-bottom: 14px;
+      font-size: 11pt;
+      margin-bottom: 12px;
       line-height: 1.25;
     }
 
-    .col-title.red { color: #c0392b; }
-    .col-title.green { color: var(--green-deep); }
+    .ps-col-title.red  { color: #c0392b; }
+    .ps-col-title.green { color: var(--green-deep); }
+
+    .pain-card, .solution-card {
+      border-radius: 8px;
+      padding: 10px 13px;
+      margin-bottom: 8px;
+      font-size: 8.5pt;
+      font-weight: 400;
+      line-height: 1.45;
+    }
 
     .pain-card {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
       background: var(--red-tint);
-      border: 1px solid #fcd5d5;
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
+      border-left: 3px solid #e74c3c;
+      color: #7b1e1e;
     }
 
-    .pain-card:last-child { margin-bottom: 0; }
-
-    .pain-icon {
-      width: 22px;
-      height: 22px;
-      background: #fcd5d5;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      flex-shrink: 0;
-      margin-top: 1px;
+    .pain-card strong, .solution-card strong {
+      display: block;
+      font-weight: 600;
+      font-size: 8.5pt;
+      margin-bottom: 2px;
     }
 
-    .pain-text {
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #6b1111;
-    }
+    .pain-card strong { color: #c0392b; }
 
     .solution-card {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
       background: var(--green-tint);
-      border: 1px solid #b7e4c7;
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
+      border-left: 3px solid #27ae60;
+      color: #1a4a2a;
     }
 
-    .solution-card:last-child { margin-bottom: 0; }
+    .solution-card strong { color: #1a5c2e; }
 
-    .solution-icon {
-      width: 22px;
-      height: 22px;
-      background: #b7e4c7;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-
-    .solution-text {
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #1a472a;
-    }
-
-    /* ════════════════════════════════
+    /* ═══════════════════════════════════════════════
        PAGE 2
-    ════════════════════════════════ */
+    ═══════════════════════════════════════════════ */
 
-    .page2-header {
-      background: var(--green-deep);
-      padding: 20px var(--page-pad);
+    .page-break-before {
+      page-break-before: always;
+    }
+
+    .section {
+      padding: 28px 40px;
+      page-break-inside: avoid;
+    }
+
+    .section-eyebrow {
+      font-size: 7pt;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--green-deep);
+      font-weight: 600;
+      margin-bottom: 5px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
     }
 
-    .page2-logo-mini {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .section-eyebrow::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--green-mid);
+      opacity: 0.25;
     }
 
-    .page2-logo-mini .logo-mark {
-      width: 30px;
-      height: 30px;
-      font-size: 15px;
-      border-radius: 7px;
-    }
-
-    .page2-logo-mini .logo-wordmark {
-      font-size: 16px;
-    }
-
-    .page2-tagline {
-      font-size: 11px;
-      color: rgba(255,255,255,0.5);
-      margin-left: auto;
-    }
-
-    /* Features grid */
-    .features-section {
-      padding: 32px var(--page-pad) 28px;
-    }
-
-    .section-heading {
+    .section-title {
       font-family: 'Syne', sans-serif;
-      font-weight: 900;
-      font-size: 20px;
+      font-weight: 800;
+      font-size: 14pt;
       color: var(--charcoal);
-      margin-bottom: 4px;
+      margin-bottom: 18px;
     }
 
-    .section-sub {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-bottom: 20px;
-    }
-
+    /* Feature cards */
     .features-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -333,64 +270,55 @@
     }
 
     .feature-card {
-      background: var(--white);
-      border: 1px solid var(--border);
+      background: var(--grey-soft);
       border-radius: 10px;
-      padding: 14px 16px;
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
+      padding: 13px 14px;
+      border: 1px solid var(--grey-mid);
+      page-break-inside: avoid;
     }
 
     .feature-icon {
-      font-size: 20px;
-      line-height: 1;
-      flex-shrink: 0;
-      margin-top: 2px;
+      font-size: 16px;
+      margin-bottom: 6px;
+      display: block;
     }
-
-    .feature-content {}
 
     .feature-title {
       font-family: 'Syne', sans-serif;
-      font-weight: 800;
-      font-size: 12.5px;
+      font-weight: 700;
+      font-size: 9pt;
       color: var(--charcoal);
       margin-bottom: 3px;
     }
 
     .feature-desc {
-      font-size: 11.5px;
-      color: var(--muted);
-      line-height: 1.4;
+      font-size: 7.5pt;
+      color: var(--grey-text);
+      line-height: 1.45;
     }
 
     /* Who it's for */
-    .who-section {
-      padding: 0 var(--page-pad) 32px;
-    }
-
     .who-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
-      margin-top: 18px;
     }
 
     .who-card {
-      background: var(--green-tint);
-      border: 1px solid #b7e4c7;
+      background: var(--green-deep);
       border-radius: 10px;
-      padding: 16px;
+      padding: 16px 14px;
+      color: var(--white);
+      page-break-inside: avoid;
     }
 
     .who-card-title {
       font-family: 'Syne', sans-serif;
       font-weight: 800;
-      font-size: 12px;
-      color: var(--green-deep);
+      font-size: 9pt;
       margin-bottom: 10px;
-      line-height: 1.3;
+      color: #6ecf8a;
+      line-height: 1.25;
     }
 
     .who-card ul {
@@ -399,226 +327,198 @@
     }
 
     .who-card ul li {
-      font-size: 11.5px;
-      color: #1a472a;
+      font-size: 7.5pt;
+      color: rgba(255,255,255,0.82);
       padding: 3px 0;
-      padding-left: 14px;
-      position: relative;
-      line-height: 1.4;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
     }
 
     .who-card ul li::before {
-      content: '✓';
-      position: absolute;
-      left: 0;
-      color: var(--green-mid);
+      content: '\2713';
+      color: #6ecf8a;
       font-weight: 700;
-      font-size: 11px;
+      flex-shrink: 0;
+      margin-top: 0.5px;
     }
 
-    /* ════════════════════════════════
+    /* ═══════════════════════════════════════════════
        PAGE 3
-    ════════════════════════════════ */
+    ═══════════════════════════════════════════════ */
 
     /* Pricing */
-    .pricing-section {
-      padding: 32px var(--page-pad) 28px;
-    }
-
     .pricing-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 10px;
-      margin-top: 20px;
     }
 
     .pricing-card {
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
+      border-radius: 10px;
+      padding: 16px 13px;
+      border: 1.5px solid var(--grey-mid);
       background: var(--white);
+      page-break-inside: avoid;
+      position: relative;
     }
 
     .pricing-card.featured {
       border-color: var(--green-deep);
-      box-shadow: 0 0 0 2px rgba(26,71,42,0.08);
+      background: var(--green-light);
     }
 
-    .pricing-header {
-      padding: 16px 14px 12px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .pricing-card.featured .pricing-header {
+    .pricing-badge {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
       background: var(--green-deep);
+      color: var(--white);
+      font-size: 6pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 2px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
     }
 
     .pricing-tier {
       font-family: 'Syne', sans-serif;
       font-weight: 800;
-      font-size: 13px;
+      font-size: 10pt;
       color: var(--charcoal);
-      margin-bottom: 6px;
-    }
-
-    .pricing-card.featured .pricing-tier {
-      color: var(--white);
+      margin-bottom: 4px;
     }
 
     .pricing-price {
       font-family: 'Syne', sans-serif;
       font-weight: 900;
-      font-size: 22px;
-      color: var(--charcoal);
-      line-height: 1;
-    }
-
-    .pricing-card.featured .pricing-price {
-      color: var(--white);
-    }
-
-    .pricing-period {
-      font-size: 10.5px;
-      color: var(--muted);
-      font-weight: 400;
-      margin-left: 2px;
-    }
-
-    .pricing-card.featured .pricing-period {
-      color: rgba(255,255,255,0.6);
-    }
-
-    .pricing-badge {
-      display: inline-block;
-      font-size: 9.5px;
-      font-weight: 600;
-      background: #74c69d;
+      font-size: 16pt;
       color: var(--green-deep);
-      border-radius: 20px;
-      padding: 2px 7px;
-      margin-top: 6px;
-      letter-spacing: 0.3px;
+      line-height: 1;
+      margin-bottom: 2px;
     }
 
-    .pricing-body {
-      padding: 12px 14px;
+    .pricing-price span {
+      font-size: 8pt;
+      font-weight: 400;
+      color: var(--grey-text);
+      font-family: 'DM Sans', sans-serif;
     }
 
-    .pricing-body ul {
+    .pricing-sub {
+      font-size: 7pt;
+      color: var(--grey-text);
+      margin-bottom: 10px;
+    }
+
+    .pricing-divider {
+      height: 1px;
+      background: var(--grey-mid);
+      margin-bottom: 10px;
+    }
+
+    .pricing-features {
       list-style: none;
       padding: 0;
     }
 
-    .pricing-body ul li {
-      font-size: 11px;
-      color: var(--ink);
-      padding: 4px 0;
-      padding-left: 15px;
-      position: relative;
-      line-height: 1.35;
-      border-bottom: 1px solid #f0f0ee;
+    .pricing-features li {
+      font-size: 7.5pt;
+      color: var(--grey-text);
+      padding: 2.5px 0;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+      line-height: 1.4;
     }
 
-    .pricing-body ul li:last-child { border-bottom: none; }
-
-    .pricing-body ul li::before {
-      content: '✓';
-      position: absolute;
-      left: 0;
-      color: var(--green-mid);
+    .pricing-features li::before {
+      content: '\2713';
+      color: var(--green-deep);
       font-weight: 700;
-      font-size: 10px;
+      flex-shrink: 0;
     }
 
-    /* CTA section */
+    /* CTA */
     .cta-section {
       background: var(--green-deep);
-      margin: 0 var(--page-pad) 28px;
-      border-radius: 16px;
-      padding: 36px 40px;
-      text-align: center;
       color: var(--white);
-    }
-
-    .cta-eyebrow {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: #74c69d;
-      margin-bottom: 10px;
+      padding: 32px 40px;
+      text-align: center;
+      page-break-inside: avoid;
     }
 
     .cta-headline {
       font-family: 'Syne', sans-serif;
       font-weight: 900;
-      font-size: 26px;
-      line-height: 1.1;
-      margin-bottom: 10px;
-      letter-spacing: -0.3px;
+      font-size: 20pt;
+      margin-bottom: 8px;
+      line-height: 1.15;
     }
 
-    .cta-sub {
-      font-size: 13px;
-      color: rgba(255,255,255,0.7);
-      margin-bottom: 20px;
+    .cta-headline em {
+      color: #6ecf8a;
+      font-style: normal;
     }
 
     .cta-url {
       display: inline-block;
-      background: #74c69d;
-      color: var(--green-deep);
+      background: #6ecf8a;
+      color: var(--charcoal);
       font-family: 'Syne', sans-serif;
       font-weight: 800;
-      font-size: 13px;
-      padding: 11px 28px;
-      border-radius: 8px;
+      font-size: 11pt;
+      padding: 9px 28px;
+      border-radius: 6px;
+      margin: 10px 0 8px;
+      letter-spacing: -0.2px;
       text-decoration: none;
-      letter-spacing: 0.2px;
+    }
+
+    .cta-note {
+      font-size: 8pt;
+      color: rgba(255,255,255,0.6);
       margin-bottom: 14px;
     }
 
-    .cta-fine {
-      font-size: 11px;
-      color: rgba(255,255,255,0.5);
-      letter-spacing: 0.2px;
+    .cta-contact {
+      font-size: 8.5pt;
+      color: rgba(255,255,255,0.75);
     }
 
-    /* Contact + Footer */
-    .contact-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 0 var(--page-pad) 16px;
-      font-size: 12px;
-      color: var(--muted);
+    .cta-contact a {
+      color: #6ecf8a;
+      text-decoration: none;
     }
 
-    .contact-email {
-      color: var(--green-mid);
-      font-weight: 600;
-    }
-
+    /* Footer */
     .footer {
       background: var(--charcoal);
-      padding: 14px var(--page-pad);
-      text-align: center;
-    }
-
-    .footer-text {
-      font-size: 11px;
       color: rgba(255,255,255,0.45);
-      letter-spacing: 0.2px;
+      text-align: center;
+      padding: 10px 40px;
+      font-size: 7.5pt;
     }
 
-    .footer-text strong {
-      color: rgba(255,255,255,0.7);
+    /* ─── Divider accent ───────────────────────────── */
+    .accent-bar {
+      height: 3px;
+      background: linear-gradient(90deg, var(--green-deep) 0%, #6ecf8a 50%, var(--green-deep) 100%);
     }
 
-    /* ════════════════════════════════
+    /* ─── Section separator ────────────────────────── */
+    .section-sep {
+      height: 1px;
+      background: var(--grey-mid);
+      margin: 0 40px;
+    }
+
+    /* ═══════════════════════════════════════════════
        PRINT STYLES
-    ════════════════════════════════ */
+    ═══════════════════════════════════════════════ */
     @media print {
       @page {
         size: A4;
@@ -626,423 +526,356 @@
       }
 
       html, body {
-        background: var(--white) !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
+        width: 210mm;
+        font-size: 10pt;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
 
       .page {
         width: 210mm;
-        min-height: 0;
         margin: 0;
         box-shadow: none;
-        page-break-after: always;
-      }
-
-      .page:last-child {
-        page-break-after: auto;
       }
 
       .hero,
       .stats-strip,
-      .page2-header,
       .cta-section,
-      .footer {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      .section,
-      .features-section,
-      .who-section,
-      .pricing-section,
-      .cta-section {
-        page-break-inside: avoid;
-      }
-
-      .two-col,
-      .features-grid,
-      .who-grid,
-      .pricing-grid {
-        page-break-inside: avoid;
-      }
-
-      .feature-card,
+      .footer,
       .who-card,
-      .pricing-card,
-      .pain-card,
-      .solution-card {
-        page-break-inside: avoid;
+      .pricing-card.featured {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
       }
+
+      /* Force page breaks */
+      .page-break-before {
+        page-break-before: always;
+        break-before: page;
+      }
+
+      .hero              { page-break-inside: avoid; break-inside: avoid; }
+      .stats-strip       { page-break-inside: avoid; break-inside: avoid; }
+      .problem-solution  { page-break-inside: avoid; break-inside: avoid; }
+      .section           { page-break-inside: avoid; break-inside: avoid; }
+      .features-grid     { page-break-inside: avoid; break-inside: avoid; }
+      .who-grid          { page-break-inside: avoid; break-inside: avoid; }
+      .pricing-grid      { page-break-inside: avoid; break-inside: avoid; }
+      .cta-section       { page-break-inside: avoid; break-inside: avoid; }
+      .feature-card      { page-break-inside: avoid; break-inside: avoid; }
+      .who-card          { page-break-inside: avoid; break-inside: avoid; }
+      .pricing-card      { page-break-inside: avoid; break-inside: avoid; }
 
       a { text-decoration: none; }
     }
 
-    /* Screen only: subtle card shadows */
+    /* ─── Screen only: nice shadow & centring ──────── */
     @media screen {
-      .page {
-        box-shadow: 0 4px 40px rgba(0,0,0,0.12);
+      body {
+        background: #d0d0cc;
+        padding: 20px 0;
       }
-
-      .feature-card {
-        transition: box-shadow 0.15s ease;
+      .page {
+        box-shadow: 0 4px 40px rgba(0,0,0,0.18);
+        margin-bottom: 0;
       }
     }
   </style>
 </head>
 <body>
 
-<!-- ════════════════════════════════
-     PAGE 1 — Hero · Problem · Solution
-════════════════════════════════ -->
+<!-- ════════════════════════════════════════════
+     PAGE 1
+════════════════════════════════════════════ -->
 <div class="page">
 
   <!-- Hero -->
-  <div class="hero">
-    <div class="hero-nav">
-      <div class="logo">
-        <div class="logo-mark">📋</div>
-        <div class="logo-wordmark">ComplianceHQ</div>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="logo-group">
+        <div class="logo-mark">&#x1F4CB;</div>
+        <div class="logo-wordmark">Compliance<span>HQ</span></div>
       </div>
       <div class="hero-url">compliancetrackerapp.onrender.com</div>
     </div>
+    <div class="hero-tagline">The compliance command centre<br/><em>built for Nigerian businesses</em></div>
+    <div class="hero-sub">One platform to track every certificate, never miss a bid deadline, and stay permanently audit-ready.</div>
+  </header>
 
-    <div class="hero-body">
-      <span class="hero-eyebrow">Nigerian Business Compliance &amp; Bid Management</span>
-      <h1 class="hero-headline">
-        The compliance <span>command centre</span><br/>built for Nigerian businesses
-      </h1>
-      <p class="hero-sub">Stay bid-ready, track every certificate, never miss a deadline — all from one dashboard.</p>
-    </div>
-  </div>
+  <div class="accent-bar"></div>
 
-  <!-- Stats strip -->
+  <!-- Stats -->
   <div class="stats-strip">
-    <div class="stat">
-      <span class="stat-value">80+</span>
+    <div class="stat-item">
+      <span class="stat-number">80+</span>
       <span class="stat-label">Businesses</span>
     </div>
-    <div class="stat-sep"></div>
-    <div class="stat">
-      <span class="stat-value">1,200+</span>
+    <div class="stat-item">
+      <span class="stat-number">1,200+</span>
       <span class="stat-label">Documents Tracked</span>
     </div>
-    <div class="stat-sep"></div>
-    <div class="stat">
-      <span class="stat-value">₦380M+</span>
+    <div class="stat-item">
+      <span class="stat-number">&#x20A6;380M+</span>
       <span class="stat-label">in Bids Managed</span>
     </div>
-    <div class="stat-sep"></div>
-    <div class="stat">
-      <span class="stat-value">Free</span>
+    <div class="stat-item">
+      <span class="stat-number">Free</span>
       <span class="stat-label">to Start</span>
     </div>
   </div>
 
-  <!-- Problem + Solution -->
-  <div class="section">
-    <div class="section-label">The Challenge &amp; The Fix</div>
-    <div class="two-col">
-
+  <!-- Problem / Solution -->
+  <section class="problem-solution">
+    <div class="ps-grid">
       <!-- Problem -->
       <div>
-        <h2 class="col-title red">The compliance headache every Nigerian SME knows</h2>
+        <div class="ps-col-title red">The compliance headache every Nigerian SME knows</div>
 
         <div class="pain-card">
-          <div class="pain-icon">⚠️</div>
-          <div class="pain-text"><strong>Expired TCC kills your bid.</strong> You only find out at submission — after months of preparation work.</div>
+          <strong>Expired TCC or FIRS clearance</strong>
+          You only find out when a client or procuring authority flags it &mdash; by then the bid is already lost.
         </div>
-
         <div class="pain-card">
-          <div class="pain-icon">📂</div>
-          <div class="pain-text"><strong>Documents scattered everywhere.</strong> Certificates in email, WhatsApp, Dropbox and on someone's laptop — nowhere at once.</div>
+          <strong>Documents scattered everywhere</strong>
+          CAC certs in email, PENCOM letters on WhatsApp, insurance certificates on a staff laptop no one can find.
         </div>
-
         <div class="pain-card">
-          <div class="pain-icon">⏰</div>
-          <div class="pain-text"><strong>Missed bid deadlines.</strong> No central tender pipeline means opportunities silently close without action.</div>
+          <strong>Missed bid deadlines</strong>
+          Tender portals update without warning. No centralised calendar means opportunities simply disappear.
         </div>
-
         <div class="pain-card">
-          <div class="pain-icon">👁️</div>
-          <div class="pain-text"><strong>Zero visibility across the team.</strong> Finance, HR, and BD each working in silos with no shared compliance status.</div>
+          <strong>Zero visibility across the team</strong>
+          Finance, HR and Business Development all working in silos with no single source of compliance truth.
         </div>
       </div>
 
       <!-- Solution -->
       <div>
-        <h2 class="col-title green">ComplianceHQ fixes all of this</h2>
+        <div class="ps-col-title green">ComplianceHQ fixes all of this</div>
 
         <div class="solution-card">
-          <div class="solution-icon">✅</div>
-          <div class="solution-text"><strong>Proactive expiry alerts.</strong> 60, 30 &amp; 7-day notifications ensure your TCC, CACS and all certs renew on time.</div>
+          <strong>Automated expiry alerts at 60, 30 &amp; 7 days</strong>
+          Every certificate gets a countdown. Your team is notified long before anything expires.
         </div>
-
         <div class="solution-card">
-          <div class="solution-icon">🗂️</div>
-          <div class="solution-text"><strong>One secure document hub.</strong> Upload, tag and retrieve every compliance certificate in seconds from any device.</div>
+          <strong>One secure document vault</strong>
+          Upload once, access anywhere. Every cert is tagged, searchable, and version-controlled.
         </div>
-
         <div class="solution-card">
-          <div class="solution-icon">🎯</div>
-          <div class="solution-text"><strong>Bid pipeline dashboard.</strong> Track every tender from discovery to submission with deadline countdowns and status labels.</div>
+          <strong>Bid &amp; tender tracker with deadline calendar</strong>
+          Log every opportunity, track submission requirements, and never miss a closing date again.
         </div>
-
         <div class="solution-card">
-          <div class="solution-icon">🤝</div>
-          <div class="solution-text"><strong>Team-wide compliance visibility.</strong> Role-based access keeps Finance, HR, and BD aligned in real time.</div>
+          <strong>Team dashboard with role-based access</strong>
+          Finance sees what they need. BD sees what they need. Everyone works from the same live data.
         </div>
       </div>
-
     </div>
-  </div>
+  </section>
 
 </div><!-- /page 1 -->
 
 
-<!-- ════════════════════════════════
-     PAGE 2 — Features · Who It's For
-════════════════════════════════ -->
-<div class="page">
-
-  <div class="page2-header">
-    <div class="page2-logo-mini">
-      <div class="logo-mark">📋</div>
-      <div class="logo-wordmark">ComplianceHQ</div>
-    </div>
-    <div class="page2-tagline">compliancetrackerapp.onrender.com</div>
-  </div>
+<!-- ════════════════════════════════════════════
+     PAGE 2
+════════════════════════════════════════════ -->
+<div class="page page-break-before">
 
   <!-- Features -->
-  <div class="features-section">
-    <h2 class="section-heading">Everything your business needs to stay compliant &amp; competitive</h2>
-    <p class="section-sub">8 powerful modules, one clean workspace — built for the Nigerian regulatory environment.</p>
+  <section class="section">
+    <div class="section-eyebrow">Platform Features</div>
+    <div class="section-title">Everything you need &mdash; nothing you don&rsquo;t</div>
 
     <div class="features-grid">
 
       <div class="feature-card">
-        <div class="feature-icon">📋</div>
-        <div class="feature-content">
-          <div class="feature-title">Smart Document Tracker</div>
-          <div class="feature-desc">All your compliance certificates in one dashboard — upload, tag, and retrieve in seconds.</div>
-        </div>
+        <span class="feature-icon">&#x1F4CB;</span>
+        <div class="feature-title">Smart Document Tracker</div>
+        <div class="feature-desc">All your compliance certificates in one organised dashboard &mdash; CAC, TCC, PENCOM, NSITF, ITF, insurance and more.</div>
       </div>
 
       <div class="feature-card">
-        <div class="feature-icon">🔔</div>
-        <div class="feature-content">
-          <div class="feature-title">Expiry Alerts</div>
-          <div class="feature-desc">60, 30 &amp; 7-day automated alerts before any certificate expires — no nasty surprises.</div>
-        </div>
+        <span class="feature-icon">&#x1F514;</span>
+        <div class="feature-title">Expiry Alerts</div>
+        <div class="feature-desc">Automated email and in-app reminders at 60, 30 and 7 days before any certificate expires &mdash; no surprises.</div>
       </div>
 
       <div class="feature-card">
-        <div class="feature-icon">🎯</div>
-        <div class="feature-content">
-          <div class="feature-title">Bid &amp; Tender Tracker</div>
-          <div class="feature-desc">Manage government and private-sector opportunities with deadline tracking and stage labels.</div>
-        </div>
+        <span class="feature-icon">&#x1F3AF;</span>
+        <div class="feature-title">Bid &amp; Tender Tracker</div>
+        <div class="feature-desc">Manage government and private sector tender opportunities from discovery through submission, all in one place.</div>
       </div>
 
       <div class="feature-card">
-        <div class="feature-icon">📊</div>
-        <div class="feature-content">
-          <div class="feature-title">Compliance Reports</div>
-          <div class="feature-desc">Generate a shareable compliance score PDF — hand it to any procurement officer with confidence.</div>
-        </div>
+        <span class="feature-icon">&#x1F4CA;</span>
+        <div class="feature-title">Compliance Reports</div>
+        <div class="feature-desc">Generate a shareable compliance score PDF your procurement officers and clients can trust on the spot.</div>
       </div>
 
       <div class="feature-card">
-        <div class="feature-icon">👥</div>
-        <div class="feature-content">
-          <div class="feature-title">Team Collaboration</div>
-          <div class="feature-desc">Invite Finance, HR and BD staff with role-based access — everyone sees what they need to.</div>
-        </div>
+        <span class="feature-icon">&#x1F465;</span>
+        <div class="feature-title">Team Collaboration</div>
+        <div class="feature-desc">Invite Finance, HR and BD staff with role-based access so everyone sees exactly what they need to.</div>
       </div>
 
       <div class="feature-card">
-        <div class="feature-icon">📑</div>
-        <div class="feature-content">
-          <div class="feature-title">Document Templates</div>
-          <div class="feature-desc">Download official CAC, FIRS and BPP forms instantly — no hunting across government websites.</div>
-        </div>
+        <span class="feature-icon">&#x1F4D1;</span>
+        <div class="feature-title">Document Templates</div>
+        <div class="feature-desc">Download official CAC, FIRS and BPP forms instantly &mdash; no more hunting through government portals.</div>
       </div>
 
       <div class="feature-card">
-        <div class="feature-icon">📰</div>
-        <div class="feature-content">
-          <div class="feature-title">Regulatory Updates</div>
-          <div class="feature-desc">Live feed of FIRS, CAC and BPP policy changes — stay ahead of every regulatory shift.</div>
-        </div>
+        <span class="feature-icon">&#x1F4F0;</span>
+        <div class="feature-title">Regulatory Updates</div>
+        <div class="feature-desc">Live feed of FIRS, CAC and BPP policy changes so your compliance posture stays current automatically.</div>
       </div>
 
       <div class="feature-card">
-        <div class="feature-icon">🏢</div>
-        <div class="feature-content">
-          <div class="feature-title">Multi-Company</div>
-          <div class="feature-desc">Manage subsidiaries and JV entities in one workspace — one login, full oversight.</div>
-        </div>
+        <span class="feature-icon">&#x1F3E2;</span>
+        <div class="feature-title">Multi-Company</div>
+        <div class="feature-desc">Manage subsidiaries, joint ventures and associated entities in one unified workspace without extra logins.</div>
       </div>
 
     </div>
-  </div>
+  </section>
 
-  <!-- Who it's for -->
-  <div class="who-section">
-    <h2 class="section-heading">Who it's built for</h2>
-    <p class="section-sub">ComplianceHQ serves every stakeholder in the compliance chain.</p>
+  <div class="section-sep"></div>
+
+  <!-- Who It's For -->
+  <section class="section">
+    <div class="section-eyebrow">Who It&rsquo;s For</div>
+    <div class="section-title">Built for the people who carry compliance on their shoulders</div>
 
     <div class="who-grid">
 
       <div class="who-card">
         <div class="who-card-title">Business Owners &amp; Directors</div>
         <ul>
-          <li>Real-time company compliance score</li>
-          <li>Never lose a bid to an expired certificate</li>
-          <li>Multi-entity oversight in one view</li>
+          <li>Real-time compliance health at a glance</li>
+          <li>Never lose a bid due to an expired document</li>
+          <li>Board-ready reports in one click</li>
         </ul>
       </div>
 
       <div class="who-card">
         <div class="who-card-title">Accountants &amp; Company Secretaries</div>
         <ul>
-          <li>Centralised document store with version control</li>
-          <li>Automated renewal reminders to your inbox</li>
-          <li>Instant access to official FIRS &amp; CAC templates</li>
+          <li>Centralised statutory document store</li>
+          <li>Automatic renewal reminders per entity</li>
+          <li>Downloadable official form templates</li>
         </ul>
       </div>
 
       <div class="who-card">
         <div class="who-card-title">Procurement &amp; BD Teams</div>
         <ul>
-          <li>Bid pipeline with deadline countdowns</li>
-          <li>Shareable compliance report for submissions</li>
-          <li>Regulatory update feed for bid intelligence</li>
+          <li>Know your compliance status before every bid</li>
+          <li>Track tender deadlines with a shared calendar</li>
+          <li>Share instant compliance score PDFs with clients</li>
         </ul>
       </div>
 
     </div>
-  </div>
+  </section>
 
 </div><!-- /page 2 -->
 
 
-<!-- ════════════════════════════════
-     PAGE 3 — Pricing · CTA · Footer
-════════════════════════════════ -->
-<div class="page">
-
-  <div class="page2-header">
-    <div class="page2-logo-mini">
-      <div class="logo-mark">📋</div>
-      <div class="logo-wordmark">ComplianceHQ</div>
-    </div>
-    <div class="page2-tagline">compliancetrackerapp.onrender.com</div>
-  </div>
+<!-- ════════════════════════════════════════════
+     PAGE 3
+════════════════════════════════════════════ -->
+<div class="page page-break-before">
 
   <!-- Pricing -->
-  <div class="pricing-section">
-    <h2 class="section-heading">Simple, transparent pricing</h2>
-    <p class="section-sub">Start free. Scale as your business grows. No credit card required to begin.</p>
+  <section class="section">
+    <div class="section-eyebrow">Pricing</div>
+    <div class="section-title">Transparent pricing that grows with your business</div>
 
     <div class="pricing-grid">
 
       <!-- Starter -->
       <div class="pricing-card">
-        <div class="pricing-header">
-          <div class="pricing-tier">Starter</div>
-          <div class="pricing-price">Free<span class="pricing-period"> forever</span></div>
-        </div>
-        <div class="pricing-body">
-          <ul>
-            <li>1 company</li>
-            <li>Document tracker</li>
-            <li>Expiry alerts</li>
-            <li>1 seat</li>
-          </ul>
-        </div>
+        <div class="pricing-tier">Starter</div>
+        <div class="pricing-price">Free<span> forever</span></div>
+        <div class="pricing-sub">No credit card required</div>
+        <div class="pricing-divider"></div>
+        <ul class="pricing-features">
+          <li>1 company</li>
+          <li>Document tracker</li>
+          <li>Expiry alerts</li>
+          <li>1 seat</li>
+        </ul>
       </div>
 
       <!-- Pro -->
       <div class="pricing-card featured">
-        <div class="pricing-header">
-          <div class="pricing-tier">Pro</div>
-          <div class="pricing-price">₦12,000<span class="pricing-period">/mo</span></div>
-          <div class="pricing-badge">Most Popular</div>
-        </div>
-        <div class="pricing-body">
-          <ul>
-            <li>2 companies</li>
-            <li>Bid &amp; tender tracker</li>
-            <li>Compliance reports</li>
-            <li>Shareable links</li>
-            <li>4 seats</li>
-          </ul>
-        </div>
+        <div class="pricing-badge">Most Popular</div>
+        <div class="pricing-tier">Pro</div>
+        <div class="pricing-price">&#x20A6;12,000<span> /mo</span></div>
+        <div class="pricing-sub">Billed monthly</div>
+        <div class="pricing-divider"></div>
+        <ul class="pricing-features">
+          <li>2 companies</li>
+          <li>Bid &amp; tender tracker</li>
+          <li>Compliance reports</li>
+          <li>4 seats</li>
+          <li>Shareable links</li>
+        </ul>
       </div>
 
       <!-- Business -->
       <div class="pricing-card">
-        <div class="pricing-header">
-          <div class="pricing-tier">Business</div>
-          <div class="pricing-price">₦20,000<span class="pricing-period">/mo</span></div>
-        </div>
-        <div class="pricing-body">
-          <ul>
-            <li>4 companies</li>
-            <li>Everything in Pro</li>
-            <li>Activity log</li>
-            <li>10 seats</li>
-            <li>Compliance calendar</li>
-          </ul>
-        </div>
+        <div class="pricing-tier">Business</div>
+        <div class="pricing-price">&#x20A6;20,000<span> /mo</span></div>
+        <div class="pricing-sub">Billed monthly</div>
+        <div class="pricing-divider"></div>
+        <ul class="pricing-features">
+          <li>4 companies</li>
+          <li>Everything in Pro</li>
+          <li>Activity log</li>
+          <li>10 seats</li>
+          <li>Compliance calendar</li>
+        </ul>
       </div>
 
       <!-- Enterprise -->
       <div class="pricing-card">
-        <div class="pricing-header">
-          <div class="pricing-tier">Enterprise</div>
-          <div class="pricing-price">₦50,000<span class="pricing-period">/mo</span></div>
-        </div>
-        <div class="pricing-body">
-          <ul>
-            <li>6+ companies</li>
-            <li>Everything in Business</li>
-            <li>Unlimited seats</li>
-            <li>Priority support</li>
-            <li>Dedicated onboarding</li>
-          </ul>
-        </div>
+        <div class="pricing-tier">Enterprise</div>
+        <div class="pricing-price">&#x20A6;50,000<span> /mo</span></div>
+        <div class="pricing-sub">Billed monthly</div>
+        <div class="pricing-divider"></div>
+        <ul class="pricing-features">
+          <li>6+ companies</li>
+          <li>Everything in Business</li>
+          <li>Unlimited seats</li>
+          <li>Priority support</li>
+          <li>Dedicated onboarding</li>
+        </ul>
       </div>
 
     </div>
-  </div>
+  </section>
 
   <!-- CTA -->
   <div class="cta-section">
-    <div class="cta-eyebrow">Get Started Today</div>
-    <div class="cta-headline">Ready to stay bid-ready?</div>
-    <div class="cta-sub">Join 80+ Nigerian businesses managing their compliance on ComplianceHQ.</div>
-    <div>
-      <a class="cta-url" href="https://compliancetrackerapp.onrender.com">
-        compliancetrackerapp.onrender.com
-      </a>
+    <div class="cta-headline">Ready to stay <em>bid-ready?</em></div>
+    <p style="font-size:9pt; color:rgba(255,255,255,0.7); margin-bottom:12px; max-width:360px; margin-left:auto; margin-right:auto; line-height:1.5;">
+      Join 80+ Nigerian businesses who use ComplianceHQ to win more bids, stay audit-ready, and never let a certificate expire again.
+    </p>
+    <a class="cta-url" href="https://compliancetrackerapp.onrender.com">
+      Get Started Free &mdash; compliancetrackerapp.onrender.com
+    </a>
+    <div class="cta-note">No credit card required &middot; Free Starter plan forever</div>
+    <div class="cta-contact">
+      Questions? Email us at&nbsp;
+      <a href="mailto:complianceheadquarters@gmail.com">complianceheadquarters@gmail.com</a>
     </div>
-    <div class="cta-fine">No credit card required &nbsp;·&nbsp; Free Starter plan forever &nbsp;·&nbsp; Up and running in minutes</div>
-  </div>
-
-  <!-- Contact -->
-  <div class="contact-row">
-    <span>Questions?</span>
-    <span class="contact-email">complianceheadquarters@gmail.com</span>
   </div>
 
   <!-- Footer -->
-  <div class="footer">
-    <div class="footer-text">
-      <strong>© 2026 ComplianceHQ</strong> &nbsp;·&nbsp; Built for Nigerian businesses 🇳🇬 &nbsp;·&nbsp; compliancetrackerapp.onrender.com
-    </div>
-  </div>
+  <footer class="footer">
+    &copy; 2026 ComplianceHQ. Built for Nigerian businesses &#x1F1F3;&#x1F1EC; &nbsp;&middot;&nbsp; compliancetrackerapp.onrender.com
+  </footer>
 
 </div><!-- /page 3 -->
 
