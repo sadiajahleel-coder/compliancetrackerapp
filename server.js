@@ -1089,14 +1089,21 @@ function tierFromPlanCode(planCode) {
 // ══════════════════════════════════════════════
 app.post('/webhooks/paystack', async (req, res) => {
   try {
-    // Always verify signature when secret key is set
+    // Fail closed: without a secret there is no way to verify this request
+    // actually came from Paystack, and this endpoint can change an org's
+    // billing tier — accepting unsigned requests would let anyone grant
+    // themselves Enterprise for free. Previously this check was skipped
+    // entirely (`if (secret) { verify }`) whenever PAYSTACK_SECRET_KEY was
+    // unset, which is unset in production today.
     const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (secret) {
-      const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
-      if (hash !== req.headers['x-paystack-signature']) {
-        console.warn('[PAYSTACK] Invalid webhook signature — rejected');
-        return res.status(401).json({ error: 'Invalid signature' });
-      }
+    if (!secret) {
+      console.warn('[PAYSTACK] Webhook called but PAYSTACK_SECRET_KEY is not configured — rejecting');
+      return res.status(503).json({ error: 'Payment webhook is not configured.' });
+    }
+    const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
+    if (hash !== req.headers['x-paystack-signature']) {
+      console.warn('[PAYSTACK] Invalid webhook signature — rejected');
+      return res.status(401).json({ error: 'Invalid signature' });
     }
 
     const event = JSON.parse(req.body);
