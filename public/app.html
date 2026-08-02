@@ -1977,6 +1977,13 @@ function renderWorkspace() {
         </div>
         <button class="btn btn-sm" onclick="openChangePassword()">Change Password</button>
       </div>
+      <div style="padding:16px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-size:13px;font-weight:500">Export Your Data</div>
+          <div style="font-size:12px;color:var(--ink3);margin-top:2px">Download every company, document, bid, and activity record as a JSON file (workspace owner only)</div>
+        </div>
+        <button class="btn btn-sm" id="export-data-btn" onclick="exportAccountData()">Export Data</button>
+      </div>
     </div>
 
     <!-- Danger Zone -->
@@ -2096,6 +2103,26 @@ async function resendInvite(email) {
     await loadOrgData();
     showPage('workspace');
   } catch(e) { showToast('Could not resend invite: '+(e.error||e.message), true); }
+}
+
+async function exportAccountData() {
+  const btn = document.getElementById('export-data-btn');
+  const original = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Exporting…'; }
+  try {
+    const data = await apiFetch('/account/export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `compliancehq-export-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('✓ Export downloaded');
+  } catch(e) {
+    showToast('Could not export data: '+(e.error||e.message), true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = original; }
+  }
 }
 
 async function deleteCurrentCompany() {
@@ -3589,31 +3616,46 @@ function previewFile(url, name) {
 function openDocFiles(docId) {
   const d = S.documents.find(x => String(x.id) === String(docId));
   if (!d) return;
-  const files = d.files || [];
   const esc = v => (v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  // Newest first. Older uploads from before version numbers existed fall back
+  // to their position in upload order so they still render sensibly.
+  const byUploadAsc = [...(d.files || [])].sort((a,b) => new Date(a.uploadedAt||0) - new Date(b.uploadedAt||0));
+  const files = byUploadAsc.map((f, i) => ({ ...f, _version: f.version || (i + 1) })).reverse();
+  _editDocFiles = files;
+
+  const fileRow = (f, i, isLatest) => {
+    const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name) || (f.url||'').startsWith('data:image');
+    const isPDF   = /\.pdf$/i.test(f.name) || (f.url||'').startsWith('data:application/pdf');
+    const icon    = isImage ? '🖼' : isPDF ? '📄' : '📎';
+    const size    = f.size ? (f.size > 1048576 ? (f.size/1048576).toFixed(1)+'MB' : Math.round(f.size/1024)+'KB') : '';
+    const date    = f.uploadedAt ? new Date(f.uploadedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '';
+    const safeUrl = esc(f.url||'');
+    const safeName = esc(f.name||'');
+    return `<div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border)">
+      <div style="font-size:22px;flex-shrink:0">${icon}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${safeName}</span>
+          <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:8px;flex-shrink:0;${isLatest?'background:var(--accent)20;color:var(--accent)':'background:var(--surface2);color:var(--ink3)'}">${isLatest?'Latest · ':''}v${f._version}</span>
+        </div>
+        <div style="font-size:11px;color:var(--ink3);margin-top:2px">${[size,date].filter(Boolean).join(' · ')}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button class="btn btn-sm" onclick="previewFile(_editDocFiles[${i}].url,_editDocFiles[${i}].name)">View</button>
+        <a href="${safeUrl}" download="${safeName}" class="btn btn-sm btn-primary" style="text-decoration:none">↓ Download</a>
+      </div>
+    </div>`;
+  };
+
   const rows = files.length === 0
     ? `<div style="padding:40px;text-align:center;color:var(--ink3);font-size:13px">No files uploaded yet.</div>`
-    : files.map(f => {
-        const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name) || (f.url||'').startsWith('data:image');
-        const isPDF   = /\.pdf$/i.test(f.name) || (f.url||'').startsWith('data:application/pdf');
-        const icon    = isImage ? '🖼' : isPDF ? '📄' : '📎';
-        const size    = f.size ? (f.size > 1048576 ? (f.size/1048576).toFixed(1)+'MB' : Math.round(f.size/1024)+'KB') : '';
-        const date    = f.uploadedAt ? new Date(f.uploadedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '';
-        const safeUrl = esc(f.url||'');
-        const safeName = esc(f.name||'');
-        return `<div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border)">
-          <div style="font-size:22px;flex-shrink:0">${icon}</div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${safeName}</div>
-            <div style="font-size:11px;color:var(--ink3);margin-top:2px">${[size,date].filter(Boolean).join(' · ')}</div>
-          </div>
-          <div style="display:flex;gap:6px;flex-shrink:0">
-            <button class="btn btn-sm" onclick="previewFile(_editDocFiles[${files.indexOf(f)}].url,_editDocFiles[${files.indexOf(f)}].name)">View</button>
-            <a href="${safeUrl}" download="${safeName}" class="btn btn-sm btn-primary" style="text-decoration:none">↓ Download</a>
-          </div>
-        </div>`;
-      }).join('');
-  _editDocFiles = files;
+    : files.length === 1
+    ? fileRow(files[0], 0, true)
+    : `${fileRow(files[0], 0, true)}
+       <div style="padding:10px 20px;font-size:11px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.03em;background:var(--surface2)">Version history (${files.length - 1} older)</div>
+       ${files.slice(1).map((f,idx) => fileRow(f, idx+1, false)).join('')}`;
+
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:560px">
     <div class="modal-header">
@@ -3672,7 +3714,7 @@ function openEditDoc(id) {
       </div>
       <div style="margin-top:8px">
         <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:7px 12px;font-size:12px;font-weight:600;color:var(--ink2)">
-          Attach File (PDF/Image, max 5MB)
+          Attach File (PDF/Image, max 7MB)
           <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none" onchange="handleDocFileUpload(this,'${id}')">
         </label>
         <div id="upload-progress-${id}" style="font-size:12px;color:var(--ink3);margin-top:5px"></div>
@@ -4532,36 +4574,17 @@ function renderRegulatoryUpdates() {
 }
 
 async function _loadRegulatoryNews() {
-  const todayKey = 'chq-regnews-' + new Date().toISOString().slice(0,10);
   const list = document.getElementById('reg-updates-list');
   const meta = document.getElementById('reg-update-meta');
   if (!list) return;
 
-  // Use cached result if already fetched today
-  const cached = localStorage.getItem(todayKey);
-  if (cached) {
-    try { _renderNewsItems(JSON.parse(cached)); return; } catch {}
-  }
-
-  // Fetch from Google News RSS via CORS proxy
-  const query = encodeURIComponent('FIRS OR CAC OR BPP OR NSITF OR PenCom Nigeria compliance tax procurement 2026');
-  const rssUrl = `https://news.google.com/rss/search?q=${query}&hl=en-NG&gl=NG&ceid=NG:en`;
-  const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`;
-
+  // Server fetches + dedupes this feed on a schedule (see /regulatory-alerts
+  // in server.js) — no more client-side CORS proxy or per-browser caching needed.
   try {
-    const res = await fetch(proxyUrl, {signal: AbortSignal.timeout(8000)});
-    const json = await res.json();
-    const xml = new DOMParser().parseFromString(json.contents, 'text/xml');
-    const items = [...xml.querySelectorAll('item')].slice(0, 15).map(el => ({
-      title: el.querySelector('title')?.textContent || '',
-      link:  el.querySelector('link')?.textContent || '',
-      date:  el.querySelector('pubDate')?.textContent || '',
-      source: el.querySelector('source')?.textContent || 'News',
-    })).filter(i => i.title && i.link);
-
-    if (!items.length) throw new Error('no items');
-    localStorage.setItem(todayKey, JSON.stringify(items));
-    _renderNewsItems(items);
+    const items = await apiFetch('/regulatory-alerts');
+    if (!Array.isArray(items) || !items.length) throw new Error('no items');
+    const mapped = items.map(i => ({ title: i.title, link: i.link, date: i.publishedAt, source: i.source }));
+    _renderNewsItems(mapped);
     if (meta) {
       const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
       meta.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block"></span> Live feed · Refreshed today at ${now}`;
