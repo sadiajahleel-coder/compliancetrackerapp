@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import helmet from 'helmet';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import crypto from 'crypto';
@@ -18,6 +19,16 @@ const __dirname = dirname(__filename);
 dotenv.config();
 const app = express();
 app.set('trust proxy', 1);
+// contentSecurityPolicy is explicitly off: public/app.html is one large
+// file full of inline <script> blocks and inline onclick="" handlers
+// (no build step, no nonces), plus a few external CDN scripts (Paystack,
+// SheetJS, JSZip). Helmet's default CSP would block all of that and break
+// the app outright. A real CSP retrofit here means moving to nonces/hashes
+// for every inline handler — a much bigger frontend change, not a header
+// tweak — tracked as a follow-up, not attempted here. Every other helmet
+// default (HSTS, X-Content-Type-Options, frameguard/X-Frame-Options,
+// Referrer-Policy, etc.) is left on.
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use('/webhooks/paystack', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '20mb' }));
 app.use(cors());
@@ -375,6 +386,9 @@ app.post('/auth/signup', authLimiter, async (req, res) => {
   try {
     const { email, password, name, orgName, logoUrl } = req.body;
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (!isValidLogoUrl(logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) return res.status(400).json({ error: 'An account with this email already exists.' });
     const hashed = await bcrypt.hash(password, 10);
