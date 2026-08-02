@@ -1130,11 +1130,17 @@ app.post('/webhooks/paystack', async (req, res) => {
       const orgId   = data.metadata?.orgId;
       const tier    = data.metadata?.tier;
       const custCode = data.customer?.customer_code;
-      if (orgId && tier) {
+      // `tier` comes straight from the webhook payload's metadata — validate
+      // against the known tier keys rather than trusting it and writing via
+      // findByIdAndUpdate, which does NOT run Mongoose schema validators
+      // (and therefore would not enforce Org.tier's enum) by default.
+      if (orgId && tier && Object.keys(TIERS).includes(tier)) {
         const update = { tier };
         if (custCode) update.paystackCustomerCode = custCode;
-        await Org.findByIdAndUpdate(orgId, update);
+        await Org.findByIdAndUpdate(orgId, update, { runValidators: true });
         console.log(`[PAYSTACK] Upgraded org ${orgId} → ${tier}`);
+      } else if (orgId && tier) {
+        console.warn(`[PAYSTACK] charge.success with unrecognized tier "${tier}" for org ${orgId} — ignored`);
       }
     }
 
@@ -1156,13 +1162,14 @@ app.post('/webhooks/paystack', async (req, res) => {
           subscriptionStatus:   'active',
           subscriptionPlan:     planCode,
           nextPaymentDate:      nextDate ? new Date(nextDate) : null,
-        });
+        }, { runValidators: true });
         console.log(`[PAYSTACK] Subscription created for org ${orgId} — ${subCode}`);
       } else if (custCode) {
         // Fallback: find org by customer code
         await Org.findOneAndUpdate(
           { paystackCustomerCode: custCode },
-          { ...(tier ? { tier } : {}), subscriptionCode: subCode, subscriptionStatus: 'active', subscriptionPlan: planCode, nextPaymentDate: nextDate ? new Date(nextDate) : null }
+          { ...(tier ? { tier } : {}), subscriptionCode: subCode, subscriptionStatus: 'active', subscriptionPlan: planCode, nextPaymentDate: nextDate ? new Date(nextDate) : null },
+          { runValidators: true }
         );
       }
     }
@@ -1174,7 +1181,8 @@ app.post('/webhooks/paystack', async (req, res) => {
       if (subCode) {
         await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
-          { subscriptionStatus: 'attention' }
+          { subscriptionStatus: 'attention' },
+          { runValidators: true }
         );
         console.warn(`[PAYSTACK] Payment failed for subscription ${subCode}`);
         // TODO: send email to workspace owner warning them
@@ -1189,7 +1197,7 @@ app.post('/webhooks/paystack', async (req, res) => {
         const org = await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
           { tier: 'starter', subscriptionStatus: 'cancelled', subscriptionCode: '' },
-          { new: true }
+          { new: true, runValidators: true }
         );
         console.log(`[PAYSTACK] Subscription cancelled — org ${org?._id} downgraded to starter`);
       }
@@ -1202,7 +1210,8 @@ app.post('/webhooks/paystack', async (req, res) => {
       if (subCode) {
         await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
-          { subscriptionStatus: 'active', nextPaymentDate: nextDate ? new Date(nextDate) : null }
+          { subscriptionStatus: 'active', nextPaymentDate: nextDate ? new Date(nextDate) : null },
+          { runValidators: true }
         );
       }
     }
