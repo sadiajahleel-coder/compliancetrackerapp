@@ -1195,13 +1195,28 @@ app.post('/webhooks/paystack', async (req, res) => {
     if (eventType === 'invoice.payment_failed') {
       const subCode = data.subscription?.subscription_code;
       if (subCode) {
-        await Org.findOneAndUpdate(
+        const org = await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
           { subscriptionStatus: 'attention' },
-          { runValidators: true }
+          { runValidators: true, new: true }
         );
         console.warn(`[PAYSTACK] Payment failed for subscription ${subCode}`);
-        // TODO: send email to workspace owner warning them
+        if (org) {
+          const owner = await User.findById(org.ownerId).select('email name');
+          if (owner?.email) {
+            await sendEmail({
+              to: owner.email,
+              subject: `Payment failed for your ComplianceHQ subscription`,
+              html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px">
+                <h2 style="color:#8a1a1a">Payment failed</h2>
+                <p>Hi ${owner.name || 'there'},</p>
+                <p>We couldn't process the latest payment for <strong>${org.name}</strong>'s ComplianceHQ subscription. This can happen with an expired card or insufficient funds.</p>
+                <p>Please update your payment details to avoid losing access to your current plan.</p>
+                <p style="color:#999;font-size:12px">If you've already resolved this, you can ignore this email.</p>
+              </div>`,
+            });
+          }
+        }
       }
     }
 
