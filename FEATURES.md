@@ -80,8 +80,11 @@ Webhook handler (`/webhooks/paystack`) for `charge.success`,
 `subscription.create`, `invoice.payment_failed`, `subscription.disable`,
 `invoice.update`, with HMAC-SHA512 signature verification *when a secret is
 configured*. Frontend loads `js.paystack.co/v1/inline.js` to launch payment.
-**Status:** Unconfigured. None of `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`,
-or any `PAYSTACK_PLAN_*` code are set in `env` or `.env.example`. Practically:
+**Status:** Unconfigured, and explicitly deferred — when scoping the "expand
+app features" round, Paystack setup was intentionally excluded ("remove
+paystack for now") to focus on finishing already-half-built features
+instead. None of `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`, or any
+`PAYSTACK_PLAN_*` code are set in `env` or `.env.example`. Practically:
 nobody can currently pay, and because `PAYSTACK_SECRET_KEY` is unset, the
 webhook signature check is skipped entirely (it only runs `if (secret)`) — if
 this endpoint is ever pointed at a real Paystack account before the secret is
@@ -90,16 +93,62 @@ set, it will accept unsigned, unverified requests. See `MASTER_DOCUMENT.md`.
 ### Push notifications (Web Push / VAPID)
 Service worker (`public/sw.js`) subscribes the browser and displays alerts;
 `/push/subscribe`, `/push/send`, `/push/vapid-public-key` on the backend.
-**Status:** Partial/broken. `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` /
-`VAPID_EMAIL` **are** set in `env`, but the `web-push` npm package that
-`server.js` dynamically `import()`s at send-time is not in `package.json` and
-was never installed — the call throws, gets caught, and warns to the server
-console, so subscribers silently never receive a push. Separately,
-`manifest.json` and `sw.js` reference `/icons/icon-192.png`,
+**Status:** Live as of the "expand app features" round — `web-push` is now a
+real dependency (previously dynamically `import()`ed but never installed, so
+every send silently no-op'd; see `MASTER_DOCUMENT.md` history). Note this was
+verified by code/dependency inspection, not an end-to-end push received on a
+real device — see Verification caveats in `MASTER_DOCUMENT.md`.
+Separately, `manifest.json` and `sw.js` still reference `/icons/icon-192.png`,
 `/icons/icon-512.png`, and `/icons/badge-72.png`, none of which exist in
-`public/` — PWA "add to home screen" and notification icons are both broken.
-Both the ELI5 and Technical Handover docs already flagged the missing icons;
-they're still missing.
+`public/` — PWA "add to home screen" and notification icons are both still
+broken. Both the ELI5 and Technical Handover docs already flagged the missing
+icons; still unresolved (out of scope for this round — needs actual icon
+artwork, not code).
+
+### Scheduled expiry reminders
+Daily cron (07:00 UTC) scans every org's documents for expired or
+expiring-within-30-days status and sends one digest email (Brevo) + one push
+notification per org to the owner and any accepted admin/owner seats. A
+`ReminderLog` entry throttles a given document+status pair to at most one
+notification every 3 days, so an unrenewed document doesn't re-alert daily
+forever. Added in the "expand app features" round — this is what turns the
+existing alerting from "only when someone opens the app" into proactive.
+**Status:** Live in the sense that the code path runs and is wired to the
+same `sendEmail`/push infrastructure the rest of the app already uses and
+depends on the same config (unconfigured `BREVO_API_KEY` = console-log
+fallback, same as everywhere else). Not verified against a live send in this
+round — see Verification caveats in `MASTER_DOCUMENT.md`.
+
+### Regulatory Updates — now server-side
+Previously: client-side fetch to Google News RSS through a free,
+unauthenticated third-party CORS proxy (`api.allorigins.win`), re-fetched by
+every visitor's browser and cached per-day in `localStorage`. Now: a cron job
+on the server fetches the same feed directly (no CORS restriction applies
+server-to-server), dedupes by article link into a `RegulatoryAlert`
+collection, and the frontend calls the new `GET /regulatory-alerts` endpoint
+instead. Fixes the fragile-third-party-dependency issue flagged in the first
+handover round. **Status:** Code is correct (XML-parsing logic verified
+against a realistic Google News RSS sample), but the live fetch itself
+couldn't be exercised from this development sandbox — its outbound network
+policy blocks `news.google.com` at the gateway level (confirmed via the
+proxy's own status endpoint, not a guess). This is a sandbox restriction, not
+a production one — Render has no such restriction. **Verify the first live
+fetch after deploying.**
+
+### Document version history
+Uploaded files were always kept (uploading a new one never deleted the old),
+but the UI showed them as a flat list with no ordering. Each file now gets a
+`version` number (existing files without one fall back to their position in
+upload order), and the file-viewer modal shows the newest as "Latest" with
+older ones grouped under a "Version history" header.
+**Status:** Live.
+
+### Data export (account-level, GDPR-style)
+`GET /account/export` (owner-only) returns every company, document
+(including uploaded files — they're base64, so this really is "all your
+data"), opportunity, and activity-log entry for the org as one JSON file. A
+button in Workspace → Security triggers the browser download.
+**Status:** Live.
 
 ---
 

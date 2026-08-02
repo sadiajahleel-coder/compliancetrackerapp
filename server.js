@@ -9,6 +9,8 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
+import cron from 'node-cron';
+import { XMLParser } from 'fast-xml-parser';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -36,7 +38,13 @@ app.get('/', (req, res) => {
 });
 
 
-mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker');
+// No .catch() here previously meant an unreachable MONGO_URI crashed the
+// whole process ~30s later (Mongoose's server-selection timeout) via an
+// unhandled rejection, instead of just logging and letting Express keep
+// serving static pages. Found while testing against a deliberately-wrong
+// local URI — see MASTER_DOCUMENT.md > Known Issues.
+mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker')
+  .catch(err => console.error('[mongo] connection error:', err.message));
 
 // ══════════════════════════════════════════════
 // RATE LIMITERS
@@ -163,7 +171,7 @@ const DocumentSchema = new mongoose.Schema({
   required:   Boolean,
   expiryDate: Date,
   issueDate:  Date,
-  files:      [{ id: String, name: String, uploadedAt: Date, size: Number, url: String }],
+  files:      [{ id: String, name: String, uploadedAt: Date, size: Number, url: String, version: Number }],
   notes:      String,
   agentId:    String,
   owner:      String,
@@ -241,6 +249,24 @@ const ActivitySchema = new mongoose.Schema({
   createdAt:   { type: Date, default: Date.now },
 });
 
+// Throttles the expiry-reminder cron so the same document/status doesn't
+// re-notify every single day it stays expired/expiring.
+const ReminderLogSchema = new mongoose.Schema({
+  orgId:       { type: mongoose.Schema.Types.ObjectId, ref: 'Org', required: true },
+  fingerprint: String,
+  lastSentAt:  { type: Date, default: Date.now },
+});
+
+// Server-fetched Nigerian regulatory news, deduped by article link.
+// Replaces the old client-side fetch-through-a-public-CORS-proxy approach.
+const RegulatoryAlertSchema = new mongoose.Schema({
+  title:       String,
+  link:        { type: String, unique: true },
+  source:      String,
+  publishedAt: Date,
+  fetchedAt:   { type: Date, default: Date.now },
+});
+
 const User           = mongoose.model('User', UserSchema);
 const Org            = mongoose.model('Org', OrgSchema);
 const Company        = mongoose.model('Company', CompanySchema);
@@ -251,6 +277,8 @@ const PushSub        = mongoose.model('PushSub', PushSubSchema);
 const ResetToken     = mongoose.model('ResetToken', ResetTokenSchema);
 const InviteToken    = mongoose.model('InviteToken', InviteTokenSchema);
 const Activity       = mongoose.model('Activity', ActivitySchema);
+const ReminderLog    = mongoose.model('ReminderLog', ReminderLogSchema);
+const RegulatoryAlert = mongoose.model('RegulatoryAlert', RegulatoryAlertSchema);
 
 // ── Developer / admin bypass ─────────────────────────────────────────────────
 // Any email listed in ADMIN_EMAILS (comma-separated) gets all features unlocked
@@ -502,6 +530,32 @@ app.post('/account/delete', authenticate, requireOrg, async (req, res) => {
   }
 });
 
+// ── Export account data ──────────────────────────────────────────────────────
+// Owner-only. Dumps everything belonging to the org as one JSON file —
+// includes uploaded files (they're stored as base64 inside documents, so
+// this is genuinely "all your data", not just metadata).
+app.get('/account/export', authenticate, requireOrg, async (req, res) => {
+  try {
+    if (req.org.ownerId.toString() !== req.userId) {
+      return res.status(403).json({ error: 'Only the workspace owner can export account data.' });
+    }
+    const companies = await Company.find({ orgId: req.org._id });
+    const companyIds = companies.map(c => c._id);
+    const [opportunities, activity] = await Promise.all([
+      Opportunity.find({ companyId: { $in: companyIds } }),
+      Activity.find({ orgId: req.org._id }).sort({ createdAt: -1 }),
+    ]);
+    res.setHeader('Content-Disposition', `attachment; filename="compliancehq-export-${req.org._id}.json"`);
+    res.json({
+      exportedAt: new Date(),
+      org: req.org.toObject(),
+      companies,
+      opportunities,
+      activity,
+    });
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
 // ── Refresh token ────────────────────────────────────────────────────────────
 // Called by the frontend when a 401 is received on an authenticated request.
 // Verifies the existing (possibly about-to-expire) token and issues a fresh 7d one.
@@ -681,6 +735,17 @@ app.get('/activity', authenticate, requireOrg, requireFeature('activity_log'), a
 });
 
 // ══════════════════════════════════════════════
+// REGULATORY ALERTS
+// Populated by fetchRegulatoryUpdates() on a schedule (see bottom of file).
+// ══════════════════════════════════════════════
+app.get('/regulatory-alerts', authenticate, async (req, res) => {
+  try {
+    const items = await RegulatoryAlert.find().sort({ publishedAt: -1 }).limit(30);
+    res.json(items);
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+// ══════════════════════════════════════════════
 // COMPANIES
 // ══════════════════════════════════════════════
 app.post('/companies', authenticate, requireOrg, requireEditor, async (req, res) => {
@@ -793,8 +858,12 @@ app.post('/companies/:companyId/documents/:docId/files', authenticate, requireOr
     if (!doc) return res.status(404).json({ error: 'Document not found' });
     const { name, data, size } = req.body;
     if (!data) return res.status(400).json({ error: 'No file data' });
-    if (data.length > 7_000_000) return res.status(400).json({ error: 'File too large (max 5MB)' });
-    doc.files.push({ id: crypto.randomBytes(8).toString('hex'), name, uploadedAt: new Date(), size, url: data });
+    if (data.length > 7_000_000) return res.status(400).json({ error: 'File too large (max 7MB)' });
+    // Prior uploads to this document are kept, not overwritten — version
+    // number is just "how many files have ever been attached here + 1", so
+    // the frontend can show a version history instead of a flat file list.
+    const version = (doc.files?.length || 0) + 1;
+    doc.files.push({ id: crypto.randomBytes(8).toString('hex'), name, uploadedAt: new Date(), size, url: data, version });
     if (doc.status === 'missing') doc.status = 'available';
     await company.save();
     const user = await User.findById(req.userId).select('name');
@@ -1159,13 +1228,141 @@ function getDefaultDocuments() {
 }
 
 // Catch-all — serve SPA for browser navigation only, never for API paths
-const API_PATHS = ['/auth','/org','/companies','/opportunities','/share','/activity','/alerts','/push','/webhooks','/shared-views','/paystack','/tier-features','/account'];
+const API_PATHS = ['/auth','/org','/companies','/opportunities','/share','/activity','/alerts','/push','/webhooks','/shared-views','/paystack','/tier-features','/account','/regulatory-alerts'];
 app.get('*', (req, res) => {
   if (API_PATHS.some(p => req.path.startsWith(p))) {
     return res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
   }
   res.sendFile(join(__dirname, 'public', 'app.html'));
 });
+
+// ══════════════════════════════════════════════
+// SCHEDULED JOBS
+// ══════════════════════════════════════════════
+
+// Shared by the reminder cron below — separate from the /push/send route's
+// own inline copy of this logic so that route's behavior is untouched.
+async function sendPushToUsers(userIds, payload) {
+  if (!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)) return;
+  try {
+    const subs = await PushSub.find({ userId: { $in: userIds } });
+    if (!subs.length) return;
+    const wp = await import('web-push');
+    wp.default.setVapidDetails(process.env.VAPID_EMAIL || 'mailto:complianceheadquarters@gmail.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    await Promise.allSettled(subs.map(s => wp.default.sendNotification(s.subscription, JSON.stringify(payload))));
+  } catch(e) { console.warn('[push]', e.message); }
+}
+
+// ── Regulatory news monitor ──────────────────────────────────────────────────
+// Fetches Google News RSS server-side (no browser CORS restriction applies to
+// server-to-server fetches, so this needs no proxy) and stores only genuinely
+// new items, deduped by article link.
+const xmlParser = new XMLParser({ ignoreAttributes: false });
+async function fetchRegulatoryUpdates() {
+  try {
+    const query = encodeURIComponent('FIRS OR CAC OR BPP OR NSITF OR PenCom Nigeria compliance tax procurement');
+    const rssUrl = `https://news.google.com/rss/search?q=${query}&hl=en-NG&gl=NG&ceid=NG:en`;
+    const res = await fetch(rssUrl, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`RSS fetch failed: ${res.status}`);
+    const parsed = xmlParser.parse(await res.text());
+    const rawItems = parsed?.rss?.channel?.item || [];
+    const items = Array.isArray(rawItems) ? rawItems : [rawItems];
+
+    let added = 0;
+    for (const it of items.slice(0, 20)) {
+      const link = typeof it.link === 'string' ? it.link : it.link?.['#text'];
+      if (!link) continue;
+      const exists = await RegulatoryAlert.findOne({ link });
+      if (exists) continue;
+      const title = typeof it.title === 'string' ? it.title : (it.title?.['#text'] || '');
+      const source = typeof it.source === 'string' ? it.source : (it.source?.['#text'] || 'News');
+      await RegulatoryAlert.create({ title, link, source, publishedAt: it.pubDate ? new Date(it.pubDate) : new Date() });
+      added++;
+    }
+    if (added) console.log(`[regulatory] ${added} new item(s) added`);
+
+    // Keep the collection small — prune anything past the most recent 200.
+    const count = await RegulatoryAlert.countDocuments();
+    if (count > 200) {
+      const excess = await RegulatoryAlert.find().sort({ publishedAt: 1 }).limit(count - 200).select('_id');
+      await RegulatoryAlert.deleteMany({ _id: { $in: excess.map(e => e._id) } });
+    }
+  } catch(e) { console.warn('[regulatory] fetch failed:', e.message); }
+}
+
+// ── Expiry reminders ─────────────────────────────────────────────────────────
+// Daily digest (email + push) to each org's owner/admins for documents that
+// are expired or expiring within 30 days. ReminderLog throttles a given
+// document+status pair to at most one notification every REMINDER_INTERVAL_DAYS,
+// so an unrenewed document doesn't re-alert every single day.
+const REMINDER_INTERVAL_DAYS = 3;
+async function runExpiryReminders() {
+  const now = new Date();
+  const soonCutoff = new Date(now.getTime() + 30 * 86400000);
+  const orgs = await Org.find({});
+
+  for (const org of orgs) {
+    const companies = await Company.find({ orgId: org._id });
+    const flagged = [];
+    for (const company of companies) {
+      for (const doc of company.documents) {
+        if (!doc.expiryDate) continue;
+        if (doc.expiryDate < now) flagged.push({ company, doc, urgency: 'expired' });
+        else if (doc.expiryDate <= soonCutoff) flagged.push({ company, doc, urgency: 'expiring soon' });
+      }
+    }
+    if (!flagged.length) continue;
+
+    const toNotify = [];
+    for (const item of flagged) {
+      const fingerprint = `${item.company._id}-${item.doc._id}-${item.urgency}`;
+      const log = await ReminderLog.findOne({ orgId: org._id, fingerprint });
+      if (log && (now - log.lastSentAt) < REMINDER_INTERVAL_DAYS * 86400000) continue;
+      toNotify.push(item);
+      await ReminderLog.findOneAndUpdate({ orgId: org._id, fingerprint }, { orgId: org._id, fingerprint, lastSentAt: now }, { upsert: true });
+    }
+    if (!toNotify.length) continue;
+
+    // Recipients: the owner, plus any admin/owner seat that's accepted.
+    const recipientEmails = new Set();
+    const owner = await User.findById(org.ownerId).select('email name');
+    if (owner?.email) recipientEmails.add(owner.email);
+    for (const seat of (org.seats || [])) {
+      if (seat.accepted && ['owner','admin'].includes(seat.role) && seat.email) recipientEmails.add(seat.email);
+    }
+    const recipients = await User.find({ email: { $in: [...recipientEmails] } }).select('_id email name');
+
+    const rows = toNotify.map(({ company, doc, urgency }) =>
+      `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2dfd6">${company.name}</td><td style="padding:8px 12px;border-bottom:1px solid #e2dfd6">${doc.name}</td><td style="padding:8px 12px;border-bottom:1px solid #e2dfd6;color:${urgency==='expired'?'#c0392b':'#b8860b'}">${urgency}</td></tr>`
+    ).join('');
+    const html = `
+<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f5f3ee;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ee;padding:40px 16px"><tr><td align="center">
+<table width="100%" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08)">
+<tr><td style="background:#0e0e0c;padding:24px 32px"><span style="font-size:18px;font-weight:800;color:#fff">📋 ComplianceHQ — Document Reminder</span></td></tr>
+<tr><td style="padding:28px 32px">
+<p style="margin:0 0 16px;font-size:14px;color:#3a3a36">${toNotify.length} document${toNotify.length>1?'s':''} across your workspace need attention:</p>
+<table width="100%" style="border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:#7a7870"><th style="padding:8px 12px">Company</th><th style="padding:8px 12px">Document</th><th style="padding:8px 12px">Status</th></tr>${rows}</table>
+<p style="margin:20px 0 0;font-size:12px;color:#7a7870">Log in to ComplianceHQ to update or renew these.</p>
+</td></tr></table></td></tr></table></body></html>`;
+
+    await Promise.allSettled(recipients.map(u => sendEmail({ to: u.email, subject: `${toNotify.length} document${toNotify.length>1?'s':''} need attention — ComplianceHQ`, html })));
+    await sendPushToUsers(recipients.map(u => u._id), {
+      title: 'ComplianceHQ — documents need attention',
+      body: `${toNotify.length} document${toNotify.length>1?'s':''} expired or expiring soon in ${org.name}`,
+      url: '/app', urgent: toNotify.some(t => t.urgency === 'expired'),
+    });
+    console.log(`[reminders] org ${org._id}: notified ${recipients.length} recipient(s) about ${toNotify.length} document(s)`);
+  }
+}
+
+// Regulatory news: every 6 hours, plus once ~10s after boot so the page
+// isn't empty on a fresh deploy.
+cron.schedule('0 */6 * * *', () => fetchRegulatoryUpdates());
+setTimeout(() => fetchRegulatoryUpdates(), 10_000);
+
+// Expiry reminders: once daily at 07:00 UTC (~08:00 WAT).
+cron.schedule('0 7 * * *', () => runExpiryReminders().catch(e => console.error('[reminders] failed:', e.message)));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`ComplianceHQ running on port ${PORT}`));

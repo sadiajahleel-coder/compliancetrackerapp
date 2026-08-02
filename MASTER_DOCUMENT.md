@@ -27,7 +27,9 @@ for the product pitch / competitor comparison.
 | Auth | JWT (`jsonwebtoken`) + `bcryptjs` | Stateless auth, no session store needed |
 | Frontend | Single vanilla-JS file, `public/app.html` (4700+ lines), no build step | `server.js` explicitly disables all caching on `.html` files ("HTML files are never cached so deploys take effect immediately") — the whole architecture is optimized for edit-and-push-to-deploy with zero build pipeline. A React/Vite/Tailwind prototype (`compliance-tracker.jsx` etc.) existed alongside this at one point but was never wired in and has been removed — see `FEATURES.md` |
 | Email | Brevo HTTP API | Switched from Gmail SMTP (`nodemailer`) because Render blocks outbound SMTP ports on its free tier — see commit `3bfef71` |
-| Push | Web Push / VAPID | Standard browser push, no vendor lock-in — but see Known Issues, the `web-push` package isn't actually installed |
+| Push | Web Push / VAPID (`web-push` npm package) | Standard browser push, no vendor lock-in |
+| Scheduling | `node-cron`, in-process | No separate worker/queue infra needed for a service this size — see Scheduled Jobs below for the tradeoff this implies on Render's free tier |
+| Regulatory feed parsing | `fast-xml-parser` | Server-side RSS parsing needs a real XML parser (no `DOMParser` outside a browser) |
 | Payments | Paystack (webhook-based) | Nigeria's dominant payment gateway for card/bank-transfer; webhook handler exists but is unconfigured — see Known Issues |
 | Hosting | Render.com, auto-deploy from `main` | Confirmed by `APP_URL` fallback value and doc references; free tier spins down after 15 min idle |
 
@@ -76,6 +78,7 @@ are bypassed entirely for emails listed in `ADMIN_EMAILS`.
 | GET | `/auth/invite/:token` | Look up a pending team invite |
 | POST | `/auth/accept-invite` | Accept invite, create or link account |
 | POST | `/account/delete` | Requires auth + password re-entry; owner-only; cascades through every collection |
+| GET | `/account/export` | Owner-only; returns every company (incl. embedded documents/files), opportunity, and activity-log entry for the org as one JSON download |
 
 ### Org
 | Method | Path | Notes |
@@ -92,6 +95,11 @@ are bypassed entirely for emails listed in `ADMIN_EMAILS`.
 |---|---|---|
 | GET | `/activity` | Business tier+; last 50 events |
 
+### Regulatory alerts
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/regulatory-alerts` | Requires auth; returns the 30 most recent items collected by the server-side news cron (see Scheduled Jobs below) |
+
 ### Companies
 | Method | Path | Notes |
 |---|---|---|
@@ -107,7 +115,7 @@ are bypassed entirely for emails listed in `ADMIN_EMAILS`.
 | PATCH | `/companies/:companyId/documents/:docId` | |
 | POST | `/companies/:companyId/documents` | |
 | DELETE | `/companies/:companyId/documents/:docId` | |
-| POST | `/companies/:companyId/documents/:docId/files` | Base64 body, rejected above 7,000,000 chars (error message says "max 5MB" — inconsistent, see Known Issues) |
+| POST | `/companies/:companyId/documents/:docId/files` | Base64 body, rejected above 7,000,000 chars (error message now says "max 7MB" — was inconsistently "max 5MB", fixed). Each upload gets an auto-incrementing `version` number rather than replacing prior files, so the frontend can show version history |
 | DELETE | `/companies/:companyId/documents/:docId/files/:fileId` | |
 
 ### Agents (embedded in Company)
@@ -161,13 +169,14 @@ refresh) and 404s as JSON for anything under `/auth`, `/org`, `/companies`,
 
 Top-level collections: **User**, **Org**, **Company**, **Opportunity**,
 **SharedView**, **DismissedAlert**, **PushSub**, **ResetToken**,
-**InviteToken**, **Activity**. `Document` and `Agent` are *embedded*
-subdocuments inside `Company` — not separate collections.
+**InviteToken**, **Activity**, **ReminderLog**, **RegulatoryAlert**.
+`Document` and `Agent` are *embedded* subdocuments inside `Company` — not
+separate collections.
 
 - **User**: `email` (unique), `password` (bcrypt hash), `name`, `role` (`owner`/`admin`/`staff`), `orgId` (ref Org)
 - **Org**: `ownerId` (ref User), `name`, `tier` (`starter`/`pro`/`business`/`enterprise`), `logoUrl`, `notifyEmail`, `notifyWhatsapp`, `seats[]` (`{userId, email, role, invitedAt, accepted}`), Paystack fields (`paystackCustomerCode`, `subscriptionCode`, `subscriptionStatus`, `subscriptionPlan`, `nextPaymentDate`)
 - **Company**: `orgId`, `userId`, `name`, `rcNumber`, `industry`, `taxId`, `businessType`, `age`, `contact`, `address`, `pensionId`, `itfId`, `nsitfId`, `logoUrl`, `notes`, `documents[]` (embedded `DocumentSchema`), `agents[]` (embedded `AgentSchema`)
-  - **DocumentSchema**: `name`, `category`, `status` (`missing`/`available`/`expired`/`in-progress`/`submitted`), `required`, `expiryDate`, `issueDate`, `files[]` (`{id, name, uploadedAt, size, url}` — `url` is a base64 data URI, not a real storage URL), `notes`, `agentId`, `owner`
+  - **DocumentSchema**: `name`, `category`, `status` (`missing`/`available`/`expired`/`in-progress`/`submitted`), `required`, `expiryDate`, `issueDate`, `files[]` (`{id, name, uploadedAt, size, url, version}` — `url` is a base64 data URI, not a real storage URL; `version` auto-increments per upload to this document, existing files predating this field are treated as their position in upload order by the frontend), `notes`, `agentId`, `owner`
   - **AgentSchema**: `name`, `role`, `agency`, `phone`, `email`, `whatsapp`, `notes`, `industries[]`
 - **Opportunity**: `companyId`, `title`, `client`, `type` (`government`/`private`), `deadline`, `requiredDocs[]`, `submittedDocs[]`, `status` (`drafting`/`ready`/`submitted`/`won`/`lost`), `completionPercent`, `notes`
 - **SharedView**: `companyId`, `token` (unique), `label`, `agentId`, `docIds[]`, `industries[]`, `canComment`, `expiresAt`
@@ -176,6 +185,8 @@ subdocuments inside `Company` — not separate collections.
 - **ResetToken**: `userId`, `token`, `expiresAt`, `used`
 - **InviteToken**: `orgId`, `email`, `role`, `token` (unique), `expiresAt`, `accepted`
 - **Activity**: `orgId`, `userId`, `userName`, `companyId`, `companyName`, `action`, `detail`, `createdAt`
+- **ReminderLog**: `orgId`, `fingerprint` (`companyId-docId-urgency`), `lastSentAt` — throttles the expiry-reminder cron
+- **RegulatoryAlert**: `title`, `link` (unique), `source`, `publishedAt`, `fetchedAt` — populated by the regulatory-news cron, capped at ~200 most recent
 
 ## Env var audit
 
@@ -206,6 +217,24 @@ correctly set (they are), every push send throws, is caught, and silently
 warns to the console. **Fix:** `npm install web-push` and add it to
 `package.json` dependencies, or accept push notifications as not-yet-shipped
 and remove the dead code path.
+
+## Scheduled jobs
+
+Both run in-process via `node-cron` (no separate worker, no external
+scheduler) — defined at the bottom of `server.js`, right before `app.listen`:
+
+| Job | Schedule | What it does |
+|---|---|---|
+| `fetchRegulatoryUpdates()` | Every 6h, plus once ~10s after boot | Fetches Google News RSS server-side, dedupes into `RegulatoryAlert` by link, prunes beyond ~200 entries |
+| `runExpiryReminders()` | Daily, 07:00 UTC | Finds expired/expiring-within-30-days documents per org, throttled via `ReminderLog` (max once per 3 days per document+status), emails + pushes a digest to the org owner and accepted admin/owner seats |
+
+Because this runs in the same process as the web server, a Render free-tier
+spin-down (after 15 min idle) means these jobs simply don't fire while the
+service is asleep — they'll catch up next time a request wakes it, but
+there's no guaranteed daily-at-07:00 delivery on the free tier. Worth
+knowing if reminders feel unreliable in practice; the fix would be an
+external cron hitting a `/cron/*` endpoint (e.g. a Render Cron Job or
+UptimeRobot-style pinger) instead of relying on the process staying alive.
 
 ## How to run locally
 
@@ -252,21 +281,67 @@ longer gaps in the current code):
 - **New since that doc, worth knowing:** the `ADMIN_EMAILS` bypass. Sound in principle (support/dev access) but confirm the Render-side value is tight.
 
 Correctness / other:
-- File-size error message says "max 5MB" but the actual check is `> 7,000,000` bytes.
-- `web-push` package used but not installed — push notifications silently don't send (see Env Var Audit).
-- `public/icons/` folder doesn't exist — `manifest.json` and `sw.js` reference `icon-192.png`, `icon-512.png`, `badge-72.png` that aren't there; PWA install icon and push notification icon will both be broken/missing. Both `.docx` handover docs already called this out; still unresolved.
-- Files are stored as base64 strings inside MongoDB `Company` documents. MongoDB's hard document size limit is 16MB; enough uploaded files on one company will eventually hit it. No file-storage service (S3/Cloudinary) is wired up.
-- Regulatory Updates news feed depends on a free, unauthenticated third-party CORS proxy (`api.allorigins.win`) with no SLA — if it goes down or rate-limits, the feed silently falls back (check the `catch` block in `public/app.html` around line 4568) rather than erroring loudly.
+- **Fixed:** file-size error message said "max 5MB" but the actual check was `> 7,000,000` bytes — message now says "max 7MB" (both the API error and the upload-button label in `app.html`).
+- **Fixed:** `web-push` package is now an actual dependency — push notifications send instead of silently no-op'ing.
+- **Fixed:** `mongoose.connect()` had no `.catch()` — an unreachable `MONGO_URI` crashed the *entire process* about 30s later via an unhandled rejection (Mongoose's server-selection timeout), instead of just logging and letting Express keep serving static pages. Found while boot-testing against a deliberately-wrong local Mongo URI during this round's verification. Now logs and keeps running.
+- **Fixed:** Regulatory Updates no longer depends on a free, unauthenticated third-party CORS proxy (`api.allorigins.win`) with no SLA — the feed is now fetched server-side on a schedule and served from `/regulatory-alerts`. See Scheduled Jobs.
+- `public/icons/` folder still doesn't exist — `manifest.json` and `sw.js` reference `icon-192.png`, `icon-512.png`, `badge-72.png` that aren't there; PWA install icon and push notification icon are both still broken/missing. Both `.docx` handover docs already called this out; needs actual icon artwork, out of scope for a code-only pass.
+- Files are stored as base64 strings inside MongoDB `Company` documents. MongoDB's hard document size limit is 16MB; enough uploaded files (now compounded by every version being kept, not just the latest) on one company will eventually hit it. No file-storage service (S3/Cloudinary) is wired up.
 - No CI configured (no `.github/workflows`) and no automated test suite — see Verification below.
+- The in-process cron jobs (regulatory fetch, expiry reminders) don't run while a Render free-tier instance is spun down from inactivity — see Scheduled Jobs above.
+
+## Verification (what was and wasn't actually tested)
+
+For the "expand app features" round (push fix, reminders cron, server-side
+regulatory monitoring, document versioning, data export), verification was
+done in a sandboxed dev environment with two real network restrictions worth
+knowing about — confirmed via the sandbox's own proxy status endpoint, not
+guessed:
+- Outbound requests to `news.google.com`/`www.google.com` are denied at the
+  gateway level in that sandbox.
+- Downloading a MongoDB binary for a local/in-memory test database
+  (`mongodb-memory-server`, tried and then removed again) is also denied.
+
+Neither restriction applies on Render — both are specific to that one
+development sandbox. What was actually verified there instead:
+- `node --check server.js` — syntax valid
+- Server boots and serves both static and public API routes correctly, with
+  and without a reachable MongoDB
+- All inline `<script>` blocks in `public/app.html` parse without syntax
+  errors (checked by extracting and `new Function()`-compiling each one)
+- A real headless-Chromium pass (Playwright) over `/`, `/app`, `/about`,
+  `/contact` — correct page titles, no uncaught page errors, and the new
+  frontend functions (`openDocFiles`, `exportAccountData`,
+  `_loadRegulatoryNews`) are defined and reachable in the page's JS scope
+- The RSS-parsing logic (`fetchRegulatoryUpdates`'s use of `fast-xml-parser`)
+  verified against a realistic synthetic Google News RSS sample (CDATA
+  titles, `<source url="...">` attributes, etc.) — extracts title/link/
+  source/date correctly
+- Found and fixed a real, pre-existing bug in the process of testing this
+  (the `mongoose.connect()` crash described in Known Issues) — it wasn't
+  introduced by this round's changes, but blocked testing until fixed
+
+**Not verified end-to-end** because they need a reachable MongoDB and/or
+live network the sandbox didn't have: the reminder cron actually sending a
+real email/push, the regulatory-alerts cron populating real data from a live
+fetch, document version numbers persisting correctly across multiple real
+uploads, and the data-export endpoint's output against real org data.
+**Before merging to `main`, exercise these against a real deploy (or local
+MongoDB) — sign up, add a company with an already-expired document, trigger
+the reminder cron manually, and confirm an email/push actually arrives; hit
+`/regulatory-alerts` after the first scheduled fetch and confirm real items
+appear; upload two files to the same document and confirm both show up with
+correct version numbers; click Export Data as an org owner and confirm the
+downloaded JSON is complete.**
 
 ## Suggested next steps
 
 Roughly in priority order:
 1. Rotate `JWT_SECRET` and the MongoDB Atlas password (both are in git history in plaintext).
-2. Set `PAYSTACK_SECRET_KEY` before this app is exposed to real traffic — the webhook is currently unauthenticated.
-3. Either install `web-push` properly or pull the dead push-send code path.
-4. Create the missing PWA icons.
-5. Decide Paystack public key + plan codes and finish wiring up real billing (everything server-side is ready and waiting).
-6. Add a CI workflow (even just `npm install && node -c server.js` as a smoke check) and wire it into the `main`/`staging` branch protection rules described in `BRANCHING.md`.
-7. Add MIME-type validation on file uploads and consider moving file storage off base64-in-Mongo.
-8. Tighten CORS to the actual production origin.
+2. Run the manual verification checklist above against a real deploy before merging.
+3. Create the missing PWA icons.
+4. When ready to take payment: set `PAYSTACK_SECRET_KEY`/`PAYSTACK_PUBLIC_KEY`/plan codes and finish wiring up real billing (everything server-side is ready and waiting) — deliberately deferred this round.
+5. Add a CI workflow (even just `npm install && node -c server.js` as a smoke check) and wire it into the `main`/`staging` branch protection rules described in `BRANCHING.md`.
+6. Add MIME-type validation on file uploads and consider moving file storage off base64-in-Mongo (more pressing now that every file version is kept, not just the latest).
+7. Tighten CORS to the actual production origin.
+8. If daily reminder delivery needs to be reliable on Render's free tier, move the cron trigger to an external pinger (Render Cron Job / UptimeRobot hitting a dedicated endpoint) instead of relying on the process staying warm.
