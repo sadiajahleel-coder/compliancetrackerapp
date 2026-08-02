@@ -352,6 +352,16 @@ function requireFeature(feature) {
 // ══════════════════════════════════════════════
 // HELPERS
 // ══════════════════════════════════════════════
+// Logo URLs are rendered into <img src="..."> on the client — restrict to
+// http(s) links or image data URIs at write time. Client-side output
+// escaping is the primary XSS defense (see public/app.html escHtml/
+// safeImgUrl), this is a second layer that stops bad values ever being
+// stored in the first place. Empty/absent is fine — it just means no logo.
+function isValidLogoUrl(v) {
+  if (v === undefined || v === null || v === '') return true;
+  return typeof v === 'string' && v.length < 2_000_000 && (/^https?:\/\//i.test(v) || /^data:image\//i.test(v));
+}
+
 async function logActivity(orgId, userId, userName, companyId, companyName, action, detail) {
   try {
     await Activity.create({ orgId, userId, userName, companyId, companyName, action, detail });
@@ -689,6 +699,7 @@ app.get('/tier-features', (req, res) => {
 app.patch('/org', authenticate, requireOrg, async (req, res) => {
   try {
     if (req.org.ownerId.toString() !== req.userId) return res.status(403).json({ error: 'Only owner can edit org' });
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     ['name','logoUrl','tier','notifyEmail','notifyWhatsapp'].forEach(k => { if (req.body[k] !== undefined) req.org[k] = req.body[k]; });
     await req.org.save(); res.json(req.org);
   } catch(err) { res.status(400).json({ error: err.message }); }
@@ -764,6 +775,8 @@ app.post('/companies', authenticate, requireOrg, requireEditor, async (req, res)
       if (existing) return res.json(existing);
     }
 
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
+
     const company = await Company.create({ ...req.body, orgId: req.org._id, userId: req.userId, documents: req.body.documents || getDefaultDocuments() });
     const user = await User.findById(req.userId).select('name');
     await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'company_created', `Added company "${company.name}"`);
@@ -788,6 +801,7 @@ app.patch('/companies/:id', authenticate, requireOrg, requireEditor, async (req,
   try {
     const company = await Company.findOne({ _id: req.params.id, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     ['name','rcNumber','industry','businessType','contact','address','taxId','pensionId','itfId','nsitfId','notes','logoUrl'].forEach(k => { if (req.body[k] !== undefined) company[k] = req.body[k]; });
     await company.save();
     const user = await User.findById(req.userId).select('name');
