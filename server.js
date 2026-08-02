@@ -925,7 +925,8 @@ app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, req
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     const agent = company.agents.id(req.params.agentId);
     if (!agent) return res.status(404).json({ error: 'Agent not found' });
-    Object.assign(agent, req.body); await company.save(); res.json(agent);
+    ['name','role','agency','phone','email','whatsapp','notes','industries'].forEach(k => { if (req.body[k] !== undefined) agent[k] = req.body[k]; });
+    await company.save(); res.json(agent);
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
@@ -965,7 +966,8 @@ app.patch('/opportunities/:id', authenticate, requireOrg, requireEditor, require
     if (!opp) return res.status(404).json({ error: 'Not found' });
     const company = await Company.findOne({ _id: opp.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    Object.assign(opp, req.body); await opp.save(); res.json(opp);
+    ['title','client','type','deadline','requiredDocs','submittedDocs','status','completionPercent','notes'].forEach(k => { if (req.body[k] !== undefined) opp[k] = req.body[k]; });
+    await opp.save(); res.json(opp);
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
