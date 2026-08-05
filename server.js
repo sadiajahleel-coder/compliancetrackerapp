@@ -5,10 +5,13 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import helmet from 'helmet';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import crypto from 'crypto';
 import rateLimit from 'express-rate-limit';
+import cron from 'node-cron';
+import { XMLParser } from 'fast-xml-parser';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -16,6 +19,16 @@ const __dirname = dirname(__filename);
 dotenv.config();
 const app = express();
 app.set('trust proxy', 1);
+// contentSecurityPolicy is explicitly off: public/app.html is one large
+// file full of inline <script> blocks and inline onclick="" handlers
+// (no build step, no nonces), plus a few external CDN scripts (Paystack,
+// SheetJS, JSZip). Helmet's default CSP would block all of that and break
+// the app outright. A real CSP retrofit here means moving to nonces/hashes
+// for every inline handler — a much bigger frontend change, not a header
+// tweak — tracked as a follow-up, not attempted here. Every other helmet
+// default (HSTS, X-Content-Type-Options, frameguard/X-Frame-Options,
+// Referrer-Policy, etc.) is left on.
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use('/webhooks/paystack', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '20mb' }));
 app.use(cors());
@@ -36,7 +49,13 @@ app.get('/', (req, res) => {
 });
 
 
-mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker');
+// No .catch() here previously meant an unreachable MONGO_URI crashed the
+// whole process ~30s later (Mongoose's server-selection timeout) via an
+// unhandled rejection, instead of just logging and letting Express keep
+// serving static pages. Found while testing against a deliberately-wrong
+// local URI — see MASTER_DOCUMENT.md > Known Issues.
+mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/compliance-tracker')
+  .catch(err => console.error('[mongo] connection error:', err.message));
 
 // ══════════════════════════════════════════════
 // RATE LIMITERS
@@ -163,7 +182,7 @@ const DocumentSchema = new mongoose.Schema({
   required:   Boolean,
   expiryDate: Date,
   issueDate:  Date,
-  files:      [{ id: String, name: String, uploadedAt: Date, size: Number, url: String }],
+  files:      [{ id: String, name: String, uploadedAt: Date, size: Number, url: String, version: Number }],
   notes:      String,
   agentId:    String,
   owner:      String,
@@ -241,6 +260,24 @@ const ActivitySchema = new mongoose.Schema({
   createdAt:   { type: Date, default: Date.now },
 });
 
+// Throttles the expiry-reminder cron so the same document/status doesn't
+// re-notify every single day it stays expired/expiring.
+const ReminderLogSchema = new mongoose.Schema({
+  orgId:       { type: mongoose.Schema.Types.ObjectId, ref: 'Org', required: true },
+  fingerprint: String,
+  lastSentAt:  { type: Date, default: Date.now },
+});
+
+// Server-fetched Nigerian regulatory news, deduped by article link.
+// Replaces the old client-side fetch-through-a-public-CORS-proxy approach.
+const RegulatoryAlertSchema = new mongoose.Schema({
+  title:       String,
+  link:        { type: String, unique: true },
+  source:      String,
+  publishedAt: Date,
+  fetchedAt:   { type: Date, default: Date.now },
+});
+
 const User           = mongoose.model('User', UserSchema);
 const Org            = mongoose.model('Org', OrgSchema);
 const Company        = mongoose.model('Company', CompanySchema);
@@ -251,6 +288,8 @@ const PushSub        = mongoose.model('PushSub', PushSubSchema);
 const ResetToken     = mongoose.model('ResetToken', ResetTokenSchema);
 const InviteToken    = mongoose.model('InviteToken', InviteTokenSchema);
 const Activity       = mongoose.model('Activity', ActivitySchema);
+const ReminderLog    = mongoose.model('ReminderLog', ReminderLogSchema);
+const RegulatoryAlert = mongoose.model('RegulatoryAlert', RegulatoryAlertSchema);
 
 // ── Developer / admin bypass ─────────────────────────────────────────────────
 // Any email listed in ADMIN_EMAILS (comma-separated) gets all features unlocked
@@ -324,6 +363,16 @@ function requireFeature(feature) {
 // ══════════════════════════════════════════════
 // HELPERS
 // ══════════════════════════════════════════════
+// Logo URLs are rendered into <img src="..."> on the client — restrict to
+// http(s) links or image data URIs at write time. Client-side output
+// escaping is the primary XSS defense (see public/app.html escHtml/
+// safeImgUrl), this is a second layer that stops bad values ever being
+// stored in the first place. Empty/absent is fine — it just means no logo.
+function isValidLogoUrl(v) {
+  if (v === undefined || v === null || v === '') return true;
+  return typeof v === 'string' && v.length < 2_000_000 && (/^https?:\/\//i.test(v) || /^data:image\//i.test(v));
+}
+
 async function logActivity(orgId, userId, userName, companyId, companyName, action, detail) {
   try {
     await Activity.create({ orgId, userId, userName, companyId, companyName, action, detail });
@@ -337,6 +386,9 @@ app.post('/auth/signup', authLimiter, async (req, res) => {
   try {
     const { email, password, name, orgName, logoUrl } = req.body;
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (!isValidLogoUrl(logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) return res.status(400).json({ error: 'An account with this email already exists.' });
     const hashed = await bcrypt.hash(password, 10);
@@ -502,6 +554,32 @@ app.post('/account/delete', authenticate, requireOrg, async (req, res) => {
   }
 });
 
+// ── Export account data ──────────────────────────────────────────────────────
+// Owner-only. Dumps everything belonging to the org as one JSON file —
+// includes uploaded files (they're stored as base64 inside documents, so
+// this is genuinely "all your data", not just metadata).
+app.get('/account/export', authenticate, requireOrg, async (req, res) => {
+  try {
+    if (req.org.ownerId.toString() !== req.userId) {
+      return res.status(403).json({ error: 'Only the workspace owner can export account data.' });
+    }
+    const companies = await Company.find({ orgId: req.org._id });
+    const companyIds = companies.map(c => c._id);
+    const [opportunities, activity] = await Promise.all([
+      Opportunity.find({ companyId: { $in: companyIds } }),
+      Activity.find({ orgId: req.org._id }).sort({ createdAt: -1 }),
+    ]);
+    res.setHeader('Content-Disposition', `attachment; filename="compliancehq-export-${req.org._id}.json"`);
+    res.json({
+      exportedAt: new Date(),
+      org: req.org.toObject(),
+      companies,
+      opportunities,
+      activity,
+    });
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
 // ── Refresh token ────────────────────────────────────────────────────────────
 // Called by the frontend when a 401 is received on an authenticated request.
 // Verifies the existing (possibly about-to-expire) token and issues a fresh 7d one.
@@ -635,6 +713,7 @@ app.get('/tier-features', (req, res) => {
 app.patch('/org', authenticate, requireOrg, async (req, res) => {
   try {
     if (req.org.ownerId.toString() !== req.userId) return res.status(403).json({ error: 'Only owner can edit org' });
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     ['name','logoUrl','tier','notifyEmail','notifyWhatsapp'].forEach(k => { if (req.body[k] !== undefined) req.org[k] = req.body[k]; });
     await req.org.save(); res.json(req.org);
   } catch(err) { res.status(400).json({ error: err.message }); }
@@ -681,6 +760,17 @@ app.get('/activity', authenticate, requireOrg, requireFeature('activity_log'), a
 });
 
 // ══════════════════════════════════════════════
+// REGULATORY ALERTS
+// Populated by fetchRegulatoryUpdates() on a schedule (see bottom of file).
+// ══════════════════════════════════════════════
+app.get('/regulatory-alerts', authenticate, async (req, res) => {
+  try {
+    const items = await RegulatoryAlert.find().sort({ publishedAt: -1 }).limit(30);
+    res.json(items);
+  } catch(err) { res.status(400).json({ error: err.message }); }
+});
+
+// ══════════════════════════════════════════════
 // COMPANIES
 // ══════════════════════════════════════════════
 app.post('/companies', authenticate, requireOrg, requireEditor, async (req, res) => {
@@ -698,6 +788,8 @@ app.post('/companies', authenticate, requireOrg, requireEditor, async (req, res)
       const existing = await Company.findOne({ orgId: req.org._id, rcNumber: req.body.rcNumber });
       if (existing) return res.json(existing);
     }
+
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
 
     const company = await Company.create({ ...req.body, orgId: req.org._id, userId: req.userId, documents: req.body.documents || getDefaultDocuments() });
     const user = await User.findById(req.userId).select('name');
@@ -723,6 +815,7 @@ app.patch('/companies/:id', authenticate, requireOrg, requireEditor, async (req,
   try {
     const company = await Company.findOne({ _id: req.params.id, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     ['name','rcNumber','industry','businessType','contact','address','taxId','pensionId','itfId','nsitfId','notes','logoUrl'].forEach(k => { if (req.body[k] !== undefined) company[k] = req.body[k]; });
     await company.save();
     const user = await User.findById(req.userId).select('name');
@@ -793,8 +886,12 @@ app.post('/companies/:companyId/documents/:docId/files', authenticate, requireOr
     if (!doc) return res.status(404).json({ error: 'Document not found' });
     const { name, data, size } = req.body;
     if (!data) return res.status(400).json({ error: 'No file data' });
-    if (data.length > 7_000_000) return res.status(400).json({ error: 'File too large (max 5MB)' });
-    doc.files.push({ id: crypto.randomBytes(8).toString('hex'), name, uploadedAt: new Date(), size, url: data });
+    if (data.length > 7_000_000) return res.status(400).json({ error: 'File too large (max 7MB)' });
+    // Prior uploads to this document are kept, not overwritten — version
+    // number is just "how many files have ever been attached here + 1", so
+    // the frontend can show a version history instead of a flat file list.
+    const version = (doc.files?.length || 0) + 1;
+    doc.files.push({ id: crypto.randomBytes(8).toString('hex'), name, uploadedAt: new Date(), size, url: data, version });
     if (doc.status === 'missing') doc.status = 'available';
     await company.save();
     const user = await User.findById(req.userId).select('name');
@@ -842,7 +939,8 @@ app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, req
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     const agent = company.agents.id(req.params.agentId);
     if (!agent) return res.status(404).json({ error: 'Agent not found' });
-    Object.assign(agent, req.body); await company.save(); res.json(agent);
+    ['name','role','agency','phone','email','whatsapp','notes','industries'].forEach(k => { if (req.body[k] !== undefined) agent[k] = req.body[k]; });
+    await company.save(); res.json(agent);
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
@@ -882,7 +980,8 @@ app.patch('/opportunities/:id', authenticate, requireOrg, requireEditor, require
     if (!opp) return res.status(404).json({ error: 'Not found' });
     const company = await Company.findOne({ _id: opp.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    Object.assign(opp, req.body); await opp.save(); res.json(opp);
+    ['title','client','type','deadline','requiredDocs','submittedDocs','status','completionPercent','notes'].forEach(k => { if (req.body[k] !== undefined) opp[k] = req.body[k]; });
+    await opp.save(); res.json(opp);
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
@@ -1020,14 +1119,21 @@ function tierFromPlanCode(planCode) {
 // ══════════════════════════════════════════════
 app.post('/webhooks/paystack', async (req, res) => {
   try {
-    // Always verify signature when secret key is set
+    // Fail closed: without a secret there is no way to verify this request
+    // actually came from Paystack, and this endpoint can change an org's
+    // billing tier — accepting unsigned requests would let anyone grant
+    // themselves Enterprise for free. Previously this check was skipped
+    // entirely (`if (secret) { verify }`) whenever PAYSTACK_SECRET_KEY was
+    // unset, which is unset in production today.
     const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (secret) {
-      const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
-      if (hash !== req.headers['x-paystack-signature']) {
-        console.warn('[PAYSTACK] Invalid webhook signature — rejected');
-        return res.status(401).json({ error: 'Invalid signature' });
-      }
+    if (!secret) {
+      console.warn('[PAYSTACK] Webhook called but PAYSTACK_SECRET_KEY is not configured — rejecting');
+      return res.status(503).json({ error: 'Payment webhook is not configured.' });
+    }
+    const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
+    if (hash !== req.headers['x-paystack-signature']) {
+      console.warn('[PAYSTACK] Invalid webhook signature — rejected');
+      return res.status(401).json({ error: 'Invalid signature' });
     }
 
     const event = JSON.parse(req.body);
@@ -1040,11 +1146,17 @@ app.post('/webhooks/paystack', async (req, res) => {
       const orgId   = data.metadata?.orgId;
       const tier    = data.metadata?.tier;
       const custCode = data.customer?.customer_code;
-      if (orgId && tier) {
+      // `tier` comes straight from the webhook payload's metadata — validate
+      // against the known tier keys rather than trusting it and writing via
+      // findByIdAndUpdate, which does NOT run Mongoose schema validators
+      // (and therefore would not enforce Org.tier's enum) by default.
+      if (orgId && tier && Object.keys(TIERS).includes(tier)) {
         const update = { tier };
         if (custCode) update.paystackCustomerCode = custCode;
-        await Org.findByIdAndUpdate(orgId, update);
+        await Org.findByIdAndUpdate(orgId, update, { runValidators: true });
         console.log(`[PAYSTACK] Upgraded org ${orgId} → ${tier}`);
+      } else if (orgId && tier) {
+        console.warn(`[PAYSTACK] charge.success with unrecognized tier "${tier}" for org ${orgId} — ignored`);
       }
     }
 
@@ -1066,13 +1178,14 @@ app.post('/webhooks/paystack', async (req, res) => {
           subscriptionStatus:   'active',
           subscriptionPlan:     planCode,
           nextPaymentDate:      nextDate ? new Date(nextDate) : null,
-        });
+        }, { runValidators: true });
         console.log(`[PAYSTACK] Subscription created for org ${orgId} — ${subCode}`);
       } else if (custCode) {
         // Fallback: find org by customer code
         await Org.findOneAndUpdate(
           { paystackCustomerCode: custCode },
-          { ...(tier ? { tier } : {}), subscriptionCode: subCode, subscriptionStatus: 'active', subscriptionPlan: planCode, nextPaymentDate: nextDate ? new Date(nextDate) : null }
+          { ...(tier ? { tier } : {}), subscriptionCode: subCode, subscriptionStatus: 'active', subscriptionPlan: planCode, nextPaymentDate: nextDate ? new Date(nextDate) : null },
+          { runValidators: true }
         );
       }
     }
@@ -1082,12 +1195,28 @@ app.post('/webhooks/paystack', async (req, res) => {
     if (eventType === 'invoice.payment_failed') {
       const subCode = data.subscription?.subscription_code;
       if (subCode) {
-        await Org.findOneAndUpdate(
+        const org = await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
-          { subscriptionStatus: 'attention' }
+          { subscriptionStatus: 'attention' },
+          { runValidators: true, new: true }
         );
         console.warn(`[PAYSTACK] Payment failed for subscription ${subCode}`);
-        // TODO: send email to workspace owner warning them
+        if (org) {
+          const owner = await User.findById(org.ownerId).select('email name');
+          if (owner?.email) {
+            await sendEmail({
+              to: owner.email,
+              subject: `Payment failed for your ComplianceHQ subscription`,
+              html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px">
+                <h2 style="color:#8a1a1a">Payment failed</h2>
+                <p>Hi ${owner.name || 'there'},</p>
+                <p>We couldn't process the latest payment for <strong>${org.name}</strong>'s ComplianceHQ subscription. This can happen with an expired card or insufficient funds.</p>
+                <p>Please update your payment details to avoid losing access to your current plan.</p>
+                <p style="color:#999;font-size:12px">If you've already resolved this, you can ignore this email.</p>
+              </div>`,
+            });
+          }
+        }
       }
     }
 
@@ -1099,7 +1228,7 @@ app.post('/webhooks/paystack', async (req, res) => {
         const org = await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
           { tier: 'starter', subscriptionStatus: 'cancelled', subscriptionCode: '' },
-          { new: true }
+          { new: true, runValidators: true }
         );
         console.log(`[PAYSTACK] Subscription cancelled — org ${org?._id} downgraded to starter`);
       }
@@ -1112,7 +1241,8 @@ app.post('/webhooks/paystack', async (req, res) => {
       if (subCode) {
         await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
-          { subscriptionStatus: 'active', nextPaymentDate: nextDate ? new Date(nextDate) : null }
+          { subscriptionStatus: 'active', nextPaymentDate: nextDate ? new Date(nextDate) : null },
+          { runValidators: true }
         );
       }
     }
@@ -1159,13 +1289,141 @@ function getDefaultDocuments() {
 }
 
 // Catch-all — serve SPA for browser navigation only, never for API paths
-const API_PATHS = ['/auth','/org','/companies','/opportunities','/share','/activity','/alerts','/push','/webhooks','/shared-views','/paystack','/tier-features','/account'];
+const API_PATHS = ['/auth','/org','/companies','/opportunities','/share','/activity','/alerts','/push','/webhooks','/shared-views','/paystack','/tier-features','/account','/regulatory-alerts'];
 app.get('*', (req, res) => {
   if (API_PATHS.some(p => req.path.startsWith(p))) {
     return res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
   }
   res.sendFile(join(__dirname, 'public', 'app.html'));
 });
+
+// ══════════════════════════════════════════════
+// SCHEDULED JOBS
+// ══════════════════════════════════════════════
+
+// Shared by the reminder cron below — separate from the /push/send route's
+// own inline copy of this logic so that route's behavior is untouched.
+async function sendPushToUsers(userIds, payload) {
+  if (!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)) return;
+  try {
+    const subs = await PushSub.find({ userId: { $in: userIds } });
+    if (!subs.length) return;
+    const wp = await import('web-push');
+    wp.default.setVapidDetails(process.env.VAPID_EMAIL || 'mailto:complianceheadquarters@gmail.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    await Promise.allSettled(subs.map(s => wp.default.sendNotification(s.subscription, JSON.stringify(payload))));
+  } catch(e) { console.warn('[push]', e.message); }
+}
+
+// ── Regulatory news monitor ──────────────────────────────────────────────────
+// Fetches Google News RSS server-side (no browser CORS restriction applies to
+// server-to-server fetches, so this needs no proxy) and stores only genuinely
+// new items, deduped by article link.
+const xmlParser = new XMLParser({ ignoreAttributes: false });
+async function fetchRegulatoryUpdates() {
+  try {
+    const query = encodeURIComponent('FIRS OR CAC OR BPP OR NSITF OR PenCom Nigeria compliance tax procurement');
+    const rssUrl = `https://news.google.com/rss/search?q=${query}&hl=en-NG&gl=NG&ceid=NG:en`;
+    const res = await fetch(rssUrl, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`RSS fetch failed: ${res.status}`);
+    const parsed = xmlParser.parse(await res.text());
+    const rawItems = parsed?.rss?.channel?.item || [];
+    const items = Array.isArray(rawItems) ? rawItems : [rawItems];
+
+    let added = 0;
+    for (const it of items.slice(0, 20)) {
+      const link = typeof it.link === 'string' ? it.link : it.link?.['#text'];
+      if (!link) continue;
+      const exists = await RegulatoryAlert.findOne({ link });
+      if (exists) continue;
+      const title = typeof it.title === 'string' ? it.title : (it.title?.['#text'] || '');
+      const source = typeof it.source === 'string' ? it.source : (it.source?.['#text'] || 'News');
+      await RegulatoryAlert.create({ title, link, source, publishedAt: it.pubDate ? new Date(it.pubDate) : new Date() });
+      added++;
+    }
+    if (added) console.log(`[regulatory] ${added} new item(s) added`);
+
+    // Keep the collection small — prune anything past the most recent 200.
+    const count = await RegulatoryAlert.countDocuments();
+    if (count > 200) {
+      const excess = await RegulatoryAlert.find().sort({ publishedAt: 1 }).limit(count - 200).select('_id');
+      await RegulatoryAlert.deleteMany({ _id: { $in: excess.map(e => e._id) } });
+    }
+  } catch(e) { console.warn('[regulatory] fetch failed:', e.message); }
+}
+
+// ── Expiry reminders ─────────────────────────────────────────────────────────
+// Daily digest (email + push) to each org's owner/admins for documents that
+// are expired or expiring within 30 days. ReminderLog throttles a given
+// document+status pair to at most one notification every REMINDER_INTERVAL_DAYS,
+// so an unrenewed document doesn't re-alert every single day.
+const REMINDER_INTERVAL_DAYS = 3;
+async function runExpiryReminders() {
+  const now = new Date();
+  const soonCutoff = new Date(now.getTime() + 30 * 86400000);
+  const orgs = await Org.find({});
+
+  for (const org of orgs) {
+    const companies = await Company.find({ orgId: org._id });
+    const flagged = [];
+    for (const company of companies) {
+      for (const doc of company.documents) {
+        if (!doc.expiryDate) continue;
+        if (doc.expiryDate < now) flagged.push({ company, doc, urgency: 'expired' });
+        else if (doc.expiryDate <= soonCutoff) flagged.push({ company, doc, urgency: 'expiring soon' });
+      }
+    }
+    if (!flagged.length) continue;
+
+    const toNotify = [];
+    for (const item of flagged) {
+      const fingerprint = `${item.company._id}-${item.doc._id}-${item.urgency}`;
+      const log = await ReminderLog.findOne({ orgId: org._id, fingerprint });
+      if (log && (now - log.lastSentAt) < REMINDER_INTERVAL_DAYS * 86400000) continue;
+      toNotify.push(item);
+      await ReminderLog.findOneAndUpdate({ orgId: org._id, fingerprint }, { orgId: org._id, fingerprint, lastSentAt: now }, { upsert: true });
+    }
+    if (!toNotify.length) continue;
+
+    // Recipients: the owner, plus any admin/owner seat that's accepted.
+    const recipientEmails = new Set();
+    const owner = await User.findById(org.ownerId).select('email name');
+    if (owner?.email) recipientEmails.add(owner.email);
+    for (const seat of (org.seats || [])) {
+      if (seat.accepted && ['owner','admin'].includes(seat.role) && seat.email) recipientEmails.add(seat.email);
+    }
+    const recipients = await User.find({ email: { $in: [...recipientEmails] } }).select('_id email name');
+
+    const rows = toNotify.map(({ company, doc, urgency }) =>
+      `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2dfd6">${company.name}</td><td style="padding:8px 12px;border-bottom:1px solid #e2dfd6">${doc.name}</td><td style="padding:8px 12px;border-bottom:1px solid #e2dfd6;color:${urgency==='expired'?'#c0392b':'#b8860b'}">${urgency}</td></tr>`
+    ).join('');
+    const html = `
+<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f5f3ee;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ee;padding:40px 16px"><tr><td align="center">
+<table width="100%" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.08)">
+<tr><td style="background:#0e0e0c;padding:24px 32px"><span style="font-size:18px;font-weight:800;color:#fff">📋 ComplianceHQ — Document Reminder</span></td></tr>
+<tr><td style="padding:28px 32px">
+<p style="margin:0 0 16px;font-size:14px;color:#3a3a36">${toNotify.length} document${toNotify.length>1?'s':''} across your workspace need attention:</p>
+<table width="100%" style="border-collapse:collapse;font-size:13px"><tr style="text-align:left;color:#7a7870"><th style="padding:8px 12px">Company</th><th style="padding:8px 12px">Document</th><th style="padding:8px 12px">Status</th></tr>${rows}</table>
+<p style="margin:20px 0 0;font-size:12px;color:#7a7870">Log in to ComplianceHQ to update or renew these.</p>
+</td></tr></table></td></tr></table></body></html>`;
+
+    await Promise.allSettled(recipients.map(u => sendEmail({ to: u.email, subject: `${toNotify.length} document${toNotify.length>1?'s':''} need attention — ComplianceHQ`, html })));
+    await sendPushToUsers(recipients.map(u => u._id), {
+      title: 'ComplianceHQ — documents need attention',
+      body: `${toNotify.length} document${toNotify.length>1?'s':''} expired or expiring soon in ${org.name}`,
+      url: '/app', urgent: toNotify.some(t => t.urgency === 'expired'),
+    });
+    console.log(`[reminders] org ${org._id}: notified ${recipients.length} recipient(s) about ${toNotify.length} document(s)`);
+  }
+}
+
+// Regulatory news: every 6 hours, plus once ~10s after boot so the page
+// isn't empty on a fresh deploy.
+cron.schedule('0 */6 * * *', () => fetchRegulatoryUpdates());
+setTimeout(() => fetchRegulatoryUpdates(), 10_000);
+
+// Expiry reminders: once daily at 07:00 UTC (~08:00 WAT).
+cron.schedule('0 7 * * *', () => runExpiryReminders().catch(e => console.error('[reminders] failed:', e.message)));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`ComplianceHQ running on port ${PORT}`));
