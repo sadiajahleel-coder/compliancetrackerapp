@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import helmet from 'helmet';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import crypto from 'crypto';
@@ -18,6 +19,16 @@ const __dirname = dirname(__filename);
 dotenv.config();
 const app = express();
 app.set('trust proxy', 1);
+// contentSecurityPolicy is explicitly off: public/app.html is one large
+// file full of inline <script> blocks and inline onclick="" handlers
+// (no build step, no nonces), plus a few external CDN scripts (Paystack,
+// SheetJS, JSZip). Helmet's default CSP would block all of that and break
+// the app outright. A real CSP retrofit here means moving to nonces/hashes
+// for every inline handler — a much bigger frontend change, not a header
+// tweak — tracked as a follow-up, not attempted here. Every other helmet
+// default (HSTS, X-Content-Type-Options, frameguard/X-Frame-Options,
+// Referrer-Policy, etc.) is left on.
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use('/webhooks/paystack', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '20mb' }));
 app.use(cors());
@@ -352,6 +363,16 @@ function requireFeature(feature) {
 // ══════════════════════════════════════════════
 // HELPERS
 // ══════════════════════════════════════════════
+// Logo URLs are rendered into <img src="..."> on the client — restrict to
+// http(s) links or image data URIs at write time. Client-side output
+// escaping is the primary XSS defense (see public/app.html escHtml/
+// safeImgUrl), this is a second layer that stops bad values ever being
+// stored in the first place. Empty/absent is fine — it just means no logo.
+function isValidLogoUrl(v) {
+  if (v === undefined || v === null || v === '') return true;
+  return typeof v === 'string' && v.length < 2_000_000 && (/^https?:\/\//i.test(v) || /^data:image\//i.test(v));
+}
+
 async function logActivity(orgId, userId, userName, companyId, companyName, action, detail) {
   try {
     await Activity.create({ orgId, userId, userName, companyId, companyName, action, detail });
@@ -365,6 +386,9 @@ app.post('/auth/signup', authLimiter, async (req, res) => {
   try {
     const { email, password, name, orgName, logoUrl } = req.body;
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (!isValidLogoUrl(logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) return res.status(400).json({ error: 'An account with this email already exists.' });
     const hashed = await bcrypt.hash(password, 10);
@@ -689,6 +713,7 @@ app.get('/tier-features', (req, res) => {
 app.patch('/org', authenticate, requireOrg, async (req, res) => {
   try {
     if (req.org.ownerId.toString() !== req.userId) return res.status(403).json({ error: 'Only owner can edit org' });
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     ['name','logoUrl','tier','notifyEmail','notifyWhatsapp'].forEach(k => { if (req.body[k] !== undefined) req.org[k] = req.body[k]; });
     await req.org.save(); res.json(req.org);
   } catch(err) { res.status(400).json({ error: err.message }); }
@@ -764,6 +789,8 @@ app.post('/companies', authenticate, requireOrg, requireEditor, async (req, res)
       if (existing) return res.json(existing);
     }
 
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
+
     const company = await Company.create({ ...req.body, orgId: req.org._id, userId: req.userId, documents: req.body.documents || getDefaultDocuments() });
     const user = await User.findById(req.userId).select('name');
     await logActivity(req.org._id, req.userId, user?.name, company._id, company.name, 'company_created', `Added company "${company.name}"`);
@@ -788,6 +815,7 @@ app.patch('/companies/:id', authenticate, requireOrg, requireEditor, async (req,
   try {
     const company = await Company.findOne({ _id: req.params.id, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
+    if (!isValidLogoUrl(req.body.logoUrl)) return res.status(400).json({ error: 'logoUrl must be an http(s) link or an image data URI.' });
     ['name','rcNumber','industry','businessType','contact','address','taxId','pensionId','itfId','nsitfId','notes','logoUrl'].forEach(k => { if (req.body[k] !== undefined) company[k] = req.body[k]; });
     await company.save();
     const user = await User.findById(req.userId).select('name');
@@ -911,7 +939,8 @@ app.patch('/companies/:companyId/agents/:agentId', authenticate, requireOrg, req
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
     const agent = company.agents.id(req.params.agentId);
     if (!agent) return res.status(404).json({ error: 'Agent not found' });
-    Object.assign(agent, req.body); await company.save(); res.json(agent);
+    ['name','role','agency','phone','email','whatsapp','notes','industries'].forEach(k => { if (req.body[k] !== undefined) agent[k] = req.body[k]; });
+    await company.save(); res.json(agent);
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
@@ -951,7 +980,8 @@ app.patch('/opportunities/:id', authenticate, requireOrg, requireEditor, require
     if (!opp) return res.status(404).json({ error: 'Not found' });
     const company = await Company.findOne({ _id: opp.companyId, orgId: req.org._id });
     if (!company) return res.status(403).json({ error: 'Unauthorized' });
-    Object.assign(opp, req.body); await opp.save(); res.json(opp);
+    ['title','client','type','deadline','requiredDocs','submittedDocs','status','completionPercent','notes'].forEach(k => { if (req.body[k] !== undefined) opp[k] = req.body[k]; });
+    await opp.save(); res.json(opp);
   } catch(err) { res.status(400).json({ error: err.message }); }
 });
 
@@ -1089,14 +1119,21 @@ function tierFromPlanCode(planCode) {
 // ══════════════════════════════════════════════
 app.post('/webhooks/paystack', async (req, res) => {
   try {
-    // Always verify signature when secret key is set
+    // Fail closed: without a secret there is no way to verify this request
+    // actually came from Paystack, and this endpoint can change an org's
+    // billing tier — accepting unsigned requests would let anyone grant
+    // themselves Enterprise for free. Previously this check was skipped
+    // entirely (`if (secret) { verify }`) whenever PAYSTACK_SECRET_KEY was
+    // unset, which is unset in production today.
     const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (secret) {
-      const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
-      if (hash !== req.headers['x-paystack-signature']) {
-        console.warn('[PAYSTACK] Invalid webhook signature — rejected');
-        return res.status(401).json({ error: 'Invalid signature' });
-      }
+    if (!secret) {
+      console.warn('[PAYSTACK] Webhook called but PAYSTACK_SECRET_KEY is not configured — rejecting');
+      return res.status(503).json({ error: 'Payment webhook is not configured.' });
+    }
+    const hash = crypto.createHmac('sha512', secret).update(req.body).digest('hex');
+    if (hash !== req.headers['x-paystack-signature']) {
+      console.warn('[PAYSTACK] Invalid webhook signature — rejected');
+      return res.status(401).json({ error: 'Invalid signature' });
     }
 
     const event = JSON.parse(req.body);
@@ -1109,11 +1146,17 @@ app.post('/webhooks/paystack', async (req, res) => {
       const orgId   = data.metadata?.orgId;
       const tier    = data.metadata?.tier;
       const custCode = data.customer?.customer_code;
-      if (orgId && tier) {
+      // `tier` comes straight from the webhook payload's metadata — validate
+      // against the known tier keys rather than trusting it and writing via
+      // findByIdAndUpdate, which does NOT run Mongoose schema validators
+      // (and therefore would not enforce Org.tier's enum) by default.
+      if (orgId && tier && Object.keys(TIERS).includes(tier)) {
         const update = { tier };
         if (custCode) update.paystackCustomerCode = custCode;
-        await Org.findByIdAndUpdate(orgId, update);
+        await Org.findByIdAndUpdate(orgId, update, { runValidators: true });
         console.log(`[PAYSTACK] Upgraded org ${orgId} → ${tier}`);
+      } else if (orgId && tier) {
+        console.warn(`[PAYSTACK] charge.success with unrecognized tier "${tier}" for org ${orgId} — ignored`);
       }
     }
 
@@ -1135,13 +1178,14 @@ app.post('/webhooks/paystack', async (req, res) => {
           subscriptionStatus:   'active',
           subscriptionPlan:     planCode,
           nextPaymentDate:      nextDate ? new Date(nextDate) : null,
-        });
+        }, { runValidators: true });
         console.log(`[PAYSTACK] Subscription created for org ${orgId} — ${subCode}`);
       } else if (custCode) {
         // Fallback: find org by customer code
         await Org.findOneAndUpdate(
           { paystackCustomerCode: custCode },
-          { ...(tier ? { tier } : {}), subscriptionCode: subCode, subscriptionStatus: 'active', subscriptionPlan: planCode, nextPaymentDate: nextDate ? new Date(nextDate) : null }
+          { ...(tier ? { tier } : {}), subscriptionCode: subCode, subscriptionStatus: 'active', subscriptionPlan: planCode, nextPaymentDate: nextDate ? new Date(nextDate) : null },
+          { runValidators: true }
         );
       }
     }
@@ -1151,12 +1195,28 @@ app.post('/webhooks/paystack', async (req, res) => {
     if (eventType === 'invoice.payment_failed') {
       const subCode = data.subscription?.subscription_code;
       if (subCode) {
-        await Org.findOneAndUpdate(
+        const org = await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
-          { subscriptionStatus: 'attention' }
+          { subscriptionStatus: 'attention' },
+          { runValidators: true, new: true }
         );
         console.warn(`[PAYSTACK] Payment failed for subscription ${subCode}`);
-        // TODO: send email to workspace owner warning them
+        if (org) {
+          const owner = await User.findById(org.ownerId).select('email name');
+          if (owner?.email) {
+            await sendEmail({
+              to: owner.email,
+              subject: `Payment failed for your ComplianceHQ subscription`,
+              html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:20px">
+                <h2 style="color:#8a1a1a">Payment failed</h2>
+                <p>Hi ${owner.name || 'there'},</p>
+                <p>We couldn't process the latest payment for <strong>${org.name}</strong>'s ComplianceHQ subscription. This can happen with an expired card or insufficient funds.</p>
+                <p>Please update your payment details to avoid losing access to your current plan.</p>
+                <p style="color:#999;font-size:12px">If you've already resolved this, you can ignore this email.</p>
+              </div>`,
+            });
+          }
+        }
       }
     }
 
@@ -1168,7 +1228,7 @@ app.post('/webhooks/paystack', async (req, res) => {
         const org = await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
           { tier: 'starter', subscriptionStatus: 'cancelled', subscriptionCode: '' },
-          { new: true }
+          { new: true, runValidators: true }
         );
         console.log(`[PAYSTACK] Subscription cancelled — org ${org?._id} downgraded to starter`);
       }
@@ -1181,7 +1241,8 @@ app.post('/webhooks/paystack', async (req, res) => {
       if (subCode) {
         await Org.findOneAndUpdate(
           { subscriptionCode: subCode },
-          { subscriptionStatus: 'active', nextPaymentDate: nextDate ? new Date(nextDate) : null }
+          { subscriptionStatus: 'active', nextPaymentDate: nextDate ? new Date(nextDate) : null },
+          { runValidators: true }
         );
       }
     }

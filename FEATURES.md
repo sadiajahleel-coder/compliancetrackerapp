@@ -78,17 +78,19 @@ gap has since been closed in code.
 ### Paystack subscription billing
 Webhook handler (`/webhooks/paystack`) for `charge.success`,
 `subscription.create`, `invoice.payment_failed`, `subscription.disable`,
-`invoice.update`, with HMAC-SHA512 signature verification *when a secret is
-configured*. Frontend loads `js.paystack.co/v1/inline.js` to launch payment.
+`invoice.update`, with HMAC-SHA512 signature verification, plus explicit
+`tier` validation and `runValidators: true` on every DB write it makes.
+Frontend loads `js.paystack.co/v1/inline.js` to launch payment.
 **Status:** Unconfigured, and explicitly deferred — when scoping the "expand
 app features" round, Paystack setup was intentionally excluded ("remove
 paystack for now") to focus on finishing already-half-built features
 instead. None of `PAYSTACK_PUBLIC_KEY`, `PAYSTACK_SECRET_KEY`, or any
-`PAYSTACK_PLAN_*` code are set in `env` or `.env.example`. Practically:
-nobody can currently pay, and because `PAYSTACK_SECRET_KEY` is unset, the
-webhook signature check is skipped entirely (it only runs `if (secret)`) — if
-this endpoint is ever pointed at a real Paystack account before the secret is
-set, it will accept unsigned, unverified requests. See `MASTER_DOCUMENT.md`.
+`PAYSTACK_PLAN_*` code are set in `env` or `.env.example`, so nobody can
+currently pay. **This is now safe to point at a real Paystack account once
+configured** — a later security audit round found and fixed a critical gap
+where the webhook accepted unsigned requests entirely while unconfigured
+(it now fails closed with a 503 instead); see `MASTER_DOCUMENT.md` →
+Security audit round.
 
 ### Push notifications (Web Push / VAPID)
 Service worker (`public/sw.js`) subscribes the browser and displays alerts;

@@ -247,7 +247,10 @@ node server.js              # or: npm run dev  (nodemon, auto-restart)
 # open http://localhost:5000
 ```
 
-No build step. No test command exists yet (see Verification below).
+No build step. `npm test` runs `tests/*.test.js` via Node's built-in test
+runner — currently one suite (`cross-org-isolation.test.js`), using
+`mongodb-memory-server` automatically (no local MongoDB needed) unless
+`TEST_MONGO_URI` is set. See Verification below for its actual run status.
 
 ## How to deploy
 
@@ -265,44 +268,62 @@ place (not deleted) since removing live deploy config without confirming
 it's truly unused is riskier than a stale file sitting there — see Known
 Issues.
 
+## Security audit round (post-launch hardening)
+
+A full audit (secrets, dependencies, access control, code patterns,
+licensing, authorship) was run against the app as it stood after the
+"expand app features" round. Full findings and severity reasoning were
+reported to the repo owner directly; this section records what got fixed
+in response, in the same branch as this handoff's other updates. Findings
+NOT fixed here are carried into Known Issues below with their reasoning.
+
+Fixed:
+- **CRITICAL — Paystack webhook accepted unsigned requests.** `if (secret) { verify }` meant signature verification was skipped entirely whenever `PAYSTACK_SECRET_KEY` was unset (which it is in production) — anyone could `POST /webhooks/paystack` with a fabricated `charge.success` event and upgrade any known org to Enterprise for free. Now fails closed (503) until a secret is configured, and always verifies HMAC once one is.
+- **CRITICAL — stored XSS via unescaped user-controlled fields.** Company/org `logoUrl`, `name`, `notes`, and similar fields (agent name/role/agency/notes, document name/category, bid title/client, CSV-import preview rows) were interpolated into `innerHTML` with zero escaping across ~30 render sites in `public/app.html`, including the public unauthenticated `/share/:token` page. Since the JWT lives in `localStorage`, this was a realistic path to session theft and staff→owner privilege escalation. Fixed with new `escHtml()`/`safeImgUrl()` client-side helpers applied at every affected site, plus server-side `isValidLogoUrl()` validation on every route that writes a `logoUrl` (defense in depth, not a replacement for output escaping).
+- **CRITICAL — `mongoose@7.8.9`** was the last vulnerable version for GHSA-664h-wqgq-64gw (prototype pollution in update casting). Bumped to `^7.8.10` (resolves 7.8.11), a same-branch patch — no breaking changes.
+- **Schema validation on money endpoints.** Every `Org` update inside the Paystack webhook handler used `findByIdAndUpdate`/`findOneAndUpdate`, which do **not** run Mongoose schema validators by default — so `Org.tier`'s enum was never actually enforced there, and `charge.success` set `tier` straight from the webhook payload's metadata with no check at all. Added an explicit allowlist check against `TIERS` plus `{ runValidators: true }` on every write in that handler.
+- **Mass assignment** on `PATCH /companies/:companyId/agents/:agentId` and `PATCH /opportunities/:id` — both used raw `Object.assign(target, req.body)` instead of the field whitelist every other PATCH route in the file uses. Fixed; also incidentally stops an opportunity's `companyId` being reassigned via this route.
+- Signup (`/auth/signup`) had no email-format check and no password-length minimum (every other password-setting route requires ≥6 chars) — added both, plus the `logoUrl` validation that was already added to the other two company/org logo-writing routes but missed on signup.
+- Added `helmet` for HSTS/X-Content-Type-Options/X-Frame-Options/etc. `contentSecurityPolicy` is explicitly **off** — `public/app.html` is one file full of inline `<script>` blocks and inline `onclick=""` handlers with no build step, so Helmet's default CSP would break the app outright. A real CSP needs a nonce/hash retrofit of every inline handler — a frontend architecture change, tracked as a next step, not attempted here.
+- Implemented the `invoice.payment_failed` webhook handler's leftover `TODO` — it now actually emails the org owner.
+- Cleared all 7 `npm audit` advisories (mongoose plus `body-parser`, `brace-expansion`, `express`, `express-rate-limit`, `ip-address`, `qs`) — all within existing `package.json` version ranges, no major bumps.
+- Added `LICENSE` (all-rights-reserved) and `"license": "UNLICENSED"` + `"private": true` in `package.json` — neither existed before. This is a legal/business default inferred from context (proprietary product), not a code judgment call — confirm it matches actual intent.
+- Added `tests/cross-org-isolation.test.js` — regression coverage confirming a user in one org can never read/write another org's companies/documents/agents/opportunities/shared-views. No IDOR bug was actually found (every route already scoped correctly by JWT-derived `orgId`); these tests exist to keep it that way. See Verification below — written and reviewed but not executed in this dev sandbox.
+
+Explicitly NOT fixed, with reasoning:
+- **Public `/share/:token` leaks the `notes` field** to unauthenticated viewers. Not changed because it's ambiguous whether product intent is for `notes` to be visible on shared links — needs a product decision, not a unilateral removal.
+- **`GET /companies` returns full documents (incl. base64 file blobs)** for a UI that only needs name/logo/RC number. Not changed because trimming the response risks breaking other frontend code that may read `company.documents` from the list response without realizing it — needs frontend usage verification first, not a blind API contract change.
+- **SRI hashes for the versioned CDN scripts** (SheetJS, JSZip) were not added — computing them requires fetching the actual pinned-version script bytes, and this dev sandbox blocks both CDN hosts at the network level (confirmed, same restriction class as the Google News block). A wrong/fabricated hash would be worse than none — the browser refuses to execute a script with a mismatched hash, breaking those features outright. To do this safely: `curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A`, then add `integrity="sha384-<hash>" crossorigin="anonymous"` to the two versioned `<script>` tags. Paystack's `inline.js` deliberately has **no** SRI and shouldn't get one — it's Paystack's live, unversioned SDK; a hash would break every time they update it.
+
 ## Known issues
 
-Security (cross-checked against `ComplianceHQ_Technical_Handover.docx`'s own
-list — items marked **(fixed since)** were gaps in that doc that are no
-longer gaps in the current code):
-- **Fixed since:** rate limiting now exists on all `/auth/*` routes.
-- **Fixed since:** JWT tokens now expire (7 days) with a refresh endpoint.
-- **Fixed since:** server-side RBAC (`requireEditor`/`requireOwner`/`requireFeature`) is enforced on every write route, not just hidden in the UI.
-- **Still open — CRITICAL:** the live `JWT_SECRET` value (`compliancetracker2024xK9mNpQr`) has been sitting in git history since the first commit. Rotate it in Render's environment now that it's public to anyone with repo access; also rotate the MongoDB Atlas password in the connection string for the same reason. See `BRANCHING.md`/this handover's own git history for the untracking fix — untracking stops *future* leaks, it does not erase the old value from history.
+- **Still open — CRITICAL:** the live `JWT_SECRET` value (`compliancetracker2024xK9mNpQr`) and MongoDB Atlas password have been sitting in git history since the first commit. This is not fixable in code — it needs the repo owner to rotate both in Render's environment and MongoDB Atlas directly. Untracking `env` (an earlier round) only stopped *future* leaks; the old values are still readable in history to anyone with repo access.
 - **Still open:** CORS is fully open (`app.use(cors())`, no origin restriction).
 - **Still open:** no MIME-type validation on uploaded files — anything under the size cap is accepted and stored as-is.
-- **Still open:** no `helmet`/security-headers middleware.
-- **Still open:** Paystack webhook accepts unsigned requests while `PAYSTACK_SECRET_KEY` is unset (see Env Var Audit).
-- **New since that doc, worth knowing:** the `ADMIN_EMAILS` bypass. Sound in principle (support/dev access) but confirm the Render-side value is tight.
-
-Correctness / other:
-- **Fixed:** file-size error message said "max 5MB" but the actual check was `> 7,000,000` bytes — message now says "max 7MB" (both the API error and the upload-button label in `app.html`).
-- **Fixed:** `web-push` package is now an actual dependency — push notifications send instead of silently no-op'ing.
-- **Fixed:** `mongoose.connect()` had no `.catch()` — an unreachable `MONGO_URI` crashed the *entire process* about 30s later via an unhandled rejection (Mongoose's server-selection timeout), instead of just logging and letting Express keep serving static pages. Found while boot-testing against a deliberately-wrong local Mongo URI during this round's verification. Now logs and keeps running.
-- **Fixed:** Regulatory Updates no longer depends on a free, unauthenticated third-party CORS proxy (`api.allorigins.win`) with no SLA — the feed is now fetched server-side on a schedule and served from `/regulatory-alerts`. See Scheduled Jobs.
-- `public/icons/` folder still doesn't exist — `manifest.json` and `sw.js` reference `icon-192.png`, `icon-512.png`, `badge-72.png` that aren't there; PWA install icon and push notification icon are both still broken/missing. Both `.docx` handover docs already called this out; needs actual icon artwork, out of scope for a code-only pass.
+- **Still open, informational:** the `ADMIN_EMAILS` bypass grants full cross-cutting bypass of every role/tier check to any listed email. Sound in principle (support/dev access), no code change needed — just confirm the Render-side value stays narrow and current.
+- **Still open, informational:** `web-push` is MPL-2.0 (weak/file-level copyleft). No obligation on the rest of this codebase since it's used unmodified as a dependency — flagged for awareness, not a blocker.
+- `public/icons/` folder still doesn't exist — `manifest.json` and `sw.js` reference `icon-192.png`, `icon-512.png`, `badge-72.png` that aren't there; PWA install icon and push notification icon are both still broken/missing. Needs actual icon artwork, out of scope for a code-only pass.
 - Files are stored as base64 strings inside MongoDB `Company` documents. MongoDB's hard document size limit is 16MB; enough uploaded files (now compounded by every version being kept, not just the latest) on one company will eventually hit it. No file-storage service (S3/Cloudinary) is wired up.
-- No CI configured (no `.github/workflows`) and no automated test suite — see Verification below.
+- No CI configured (no `.github/workflows`) — a test suite now exists (`tests/`) but nothing runs it automatically on push/PR yet.
 - The in-process cron jobs (regulatory fetch, expiry reminders) don't run while a Render free-tier instance is spun down from inactivity — see Scheduled Jobs above.
+- No CSP (see Security audit round above) — the app's reliance on inline scripts/handlers throughout `public/app.html` is the underlying reason and is itself worth planning a fix for eventually, independent of the CSP question.
 
 ## Verification (what was and wasn't actually tested)
 
-For the "expand app features" round (push fix, reminders cron, server-side
-regulatory monitoring, document versioning, data export), verification was
-done in a sandboxed dev environment with two real network restrictions worth
-knowing about — confirmed via the sandbox's own proxy status endpoint, not
-guessed:
+Both the "expand app features" round (push fix, reminders cron, server-side
+regulatory monitoring, document versioning, data export) and the security
+audit round after it were built in a sandboxed dev environment with real
+network restrictions worth knowing about — confirmed via the sandbox's own
+proxy status endpoint and direct connection attempts, not guessed:
 - Outbound requests to `news.google.com`/`www.google.com` are denied at the
   gateway level in that sandbox.
-- Downloading a MongoDB binary for a local/in-memory test database
-  (`mongodb-memory-server`, tried and then removed again) is also denied.
+- Downloading a MongoDB binary — both for `mongodb-memory-server` (tried,
+  gets a 403 from `fastdl.mongodb.org`) and there's no running Docker daemon
+  to fall back to either.
+- `cdn.sheetjs.com` and `cdn.jsdelivr.net` are also denied (relevant to the
+  SRI-hash item under Security audit round above).
 
-Neither restriction applies on Render — both are specific to that one
+None of these restrictions apply on Render — all are specific to that one
 development sandbox. What was actually verified there instead:
 - `node --check server.js` — syntax valid
 - Server boots and serves both static and public API routes correctly, with
@@ -320,28 +341,50 @@ development sandbox. What was actually verified there instead:
 - Found and fixed a real, pre-existing bug in the process of testing this
   (the `mongoose.connect()` crash described in Known Issues) — it wasn't
   introduced by this round's changes, but blocked testing until fixed
+- Security round specifically: confirmed via `curl` that the Paystack
+  webhook returns 503 when unconfigured (the exact exploit path that was
+  fixed), that `/regulatory-alerts` correctly 401s unauthenticated, and that
+  `helmet`'s headers (HSTS, X-Content-Type-Options, X-Frame-Options) are
+  present on responses with no CSP header (as intended). Re-ran the full
+  Playwright pass afterward — same clean result, no regressions from adding
+  `helmet` or the escaping changes.
 
 **Not verified end-to-end** because they need a reachable MongoDB and/or
 live network the sandbox didn't have: the reminder cron actually sending a
 real email/push, the regulatory-alerts cron populating real data from a live
 fetch, document version numbers persisting correctly across multiple real
-uploads, and the data-export endpoint's output against real org data.
-**Before merging to `main`, exercise these against a real deploy (or local
-MongoDB) — sign up, add a company with an already-expired document, trigger
-the reminder cron manually, and confirm an email/push actually arrives; hit
-`/regulatory-alerts` after the first scheduled fetch and confirm real items
-appear; upload two files to the same document and confirm both show up with
-correct version numbers; click Export Data as an org owner and confirm the
-downloaded JSON is complete.**
+uploads, the data-export endpoint's output against real org data, the
+`tests/cross-org-isolation.test.js` suite itself (written and reviewed,
+confirmed to run correctly up to the point where it needs a real MongoDB,
+but not seen passing), and the actual byte-for-byte SRI hashes for the
+versioned CDN scripts (see Security audit round above).
+
+**Before merging to `main`:**
+1. Run `npm test` in an environment with normal network access and confirm
+   `tests/cross-org-isolation.test.js` passes.
+2. Sign up, add a company with an already-expired document, trigger the
+   reminder cron manually, and confirm an email/push actually arrives.
+3. Hit `/regulatory-alerts` after the first scheduled fetch and confirm real
+   items appear.
+4. Upload two files to the same document and confirm both show up with
+   correct version numbers.
+5. Click Export Data as an org owner and confirm the downloaded JSON is
+   complete.
+6. Generate and add the SRI hashes for the SheetJS/JSZip `<script>` tags
+   (command is in Security audit round above) from a machine that can reach
+   those CDNs.
 
 ## Suggested next steps
 
 Roughly in priority order:
-1. Rotate `JWT_SECRET` and the MongoDB Atlas password (both are in git history in plaintext).
-2. Run the manual verification checklist above against a real deploy before merging.
-3. Create the missing PWA icons.
-4. When ready to take payment: set `PAYSTACK_SECRET_KEY`/`PAYSTACK_PUBLIC_KEY`/plan codes and finish wiring up real billing (everything server-side is ready and waiting) — deliberately deferred this round.
-5. Add a CI workflow (even just `npm install && node -c server.js` as a smoke check) and wire it into the `main`/`staging` branch protection rules described in `BRANCHING.md`.
-6. Add MIME-type validation on file uploads and consider moving file storage off base64-in-Mongo (more pressing now that every file version is kept, not just the latest).
-7. Tighten CORS to the actual production origin.
-8. If daily reminder delivery needs to be reliable on Render's free tier, move the cron trigger to an external pinger (Render Cron Job / UptimeRobot hitting a dedicated endpoint) instead of relying on the process staying warm.
+1. Rotate `JWT_SECRET` and the MongoDB Atlas password (both are in git history in plaintext) — the one Critical finding from the security audit that genuinely cannot be fixed in code.
+2. Run the manual verification checklist above (including `npm test`) against a real deploy or local MongoDB before merging.
+3. Decide whether public `/share/:token` links should include the `notes` field, and whether `GET /companies` needs to be trimmed for the company-switcher use case — both were flagged but deliberately not changed without a product/frontend-usage decision (see Security audit round above).
+4. Generate real SRI hashes for the SheetJS/JSZip CDN scripts from an environment that can reach those hosts.
+5. Create the missing PWA icons.
+6. When ready to take payment: set `PAYSTACK_SECRET_KEY`/`PAYSTACK_PUBLIC_KEY`/plan codes and finish wiring up real billing (everything server-side is ready and waiting, and the webhook is now safe to point at) — deliberately deferred, not because it isn't ready.
+7. Add a CI workflow — now that `tests/` exists, at minimum run `npm test` plus `node -c server.js` on every PR, and wire it into the `main`/`staging` branch protection rules described in `BRANCHING.md`.
+8. Add MIME-type validation on file uploads and consider moving file storage off base64-in-Mongo (more pressing now that every file version is kept, not just the latest).
+9. Tighten CORS to the actual production origin.
+10. If daily reminder delivery needs to be reliable on Render's free tier, move the cron trigger to an external pinger (Render Cron Job / UptimeRobot hitting a dedicated endpoint) instead of relying on the process staying warm.
+11. A real CSP (see Security audit round above) requires retrofitting nonces/hashes for every inline `<script>` block and `onclick=""` handler in `public/app.html` — a genuine frontend architecture change, not a quick win, but worth planning given how much of the app's XSS exposure traces back to "everything is inline."

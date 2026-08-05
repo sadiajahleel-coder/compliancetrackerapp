@@ -824,6 +824,26 @@ html.dark [style*="color:var(--ink)"] { color: #fff !important; }
 
 <script>
 // ══════════════════════════════════════════════
+// HTML ESCAPING — use for any user-supplied string (company/org/document/
+// agent names, notes, logo URLs, etc.) interpolated into innerHTML. Several
+// local copies of this existed ad hoc around the file; this is the one
+// canonical version everything should use going forward.
+// ══════════════════════════════════════════════
+function escHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// A logo URL should be either an http(s) link or a data:image/* URI — never
+// raw markup. Used to sanitize before rendering into a src="" attribute.
+function safeImgUrl(v) {
+  if (typeof v !== 'string') return '';
+  if (/^https?:\/\//i.test(v) || /^data:image\//i.test(v)) return v;
+  return '';
+}
+
+// ══════════════════════════════════════════════
 // API
 // ══════════════════════════════════════════════
 const API = '';
@@ -1025,7 +1045,7 @@ async function loadOrgData() {
   const el = document.getElementById('org-name-sub');
   if (el) el.textContent = org.name || 'My Workspace';
   const logoEl = document.getElementById('org-logo-icon');
-  if (logoEl && org.logoUrl) logoEl.innerHTML = `<img src="${org.logoUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:7px">`;
+  if (logoEl && org.logoUrl) logoEl.innerHTML = `<img src="${safeImgUrl(org.logoUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:7px">`;
 }
 
 async function loadCompanyData(cid) {
@@ -1112,17 +1132,17 @@ function alertFingerprint(a) {
 function getAlerts() {
   const a = [];
   S.documents.forEach(d => {
-    if (d.status==='expired') a.push({ type:'expired', docId:d.id, msg:`<strong>${d.name}</strong> has expired and needs urgent renewal.`, icon:'🔴', color:'red' });
-    else if (d.status==='missing' && d.req) a.push({ type:'missing', docId:d.id, msg:`<strong>${d.name}</strong> is missing — required for most tenders.`, icon:'⚠️', color:'amber' });
+    if (d.status==='expired') a.push({ type:'expired', docId:d.id, msg:`<strong>${escHtml(d.name)}</strong> has expired and needs urgent renewal.`, icon:'🔴', color:'red' });
+    else if (d.status==='missing' && d.req) a.push({ type:'missing', docId:d.id, msg:`<strong>${escHtml(d.name)}</strong> is missing — required for most tenders.`, icon:'⚠️', color:'amber' });
     else if (d.expiry) {
       const days=daysUntil(d.expiry);
-      if (days!==null && days>0 && days<=60) a.push({ type:'expiring', days, docId:d.id, msg:`<strong>${d.name}</strong> expires in ${days} day${days===1?'':'s'} (${fmt(d.expiry)}).`, icon:'⏰', color:'amber' });
+      if (days!==null && days>0 && days<=60) a.push({ type:'expiring', days, docId:d.id, msg:`<strong>${escHtml(d.name)}</strong> expires in ${days} day${days===1?'':'s'} (${fmt(d.expiry)}).`, icon:'⏰', color:'amber' });
     }
   });
   S.bids.forEach(b => {
     if (b.status==='drafting'||b.status==='ready') {
       const days=daysUntil(b.deadline);
-      if (days!==null&&days<=7&&days>0) a.push({ type:'bid_deadline', bidId:b.id, msg:`Bid deadline for <strong>${b.title}</strong> is in ${days} day${days===1?'':'s'}!`, icon:'🚨', color:'red' });
+      if (days!==null&&days<=7&&days>0) a.push({ type:'bid_deadline', bidId:b.id, msg:`Bid deadline for <strong>${escHtml(b.title)}</strong> is in ${days} day${days===1?'':'s'}!`, icon:'🚨', color:'red' });
     }
   });
   return a.filter(a => !S.dismissedAlerts.has(alertFingerprint(a)));
@@ -1213,8 +1233,8 @@ function renderCompanyDropdown() {
   dd.innerHTML = S.companies.map(co => {
     const isActive = co._id === S._companyId;
     return `<div class="co-drop-item ${isActive?'active':''}" onclick="switchCompany('${co._id}')">
-      <div class="co-drop-logo">${co.logoUrl?`<img src="${co.logoUrl}" style="width:24px;height:24px;object-fit:cover;border-radius:4px">`:'🏢'}</div>
-      <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${co.name}</div><div style="font-size:10px;color:rgba(255,255,255,.3)">${co.rcNumber||'—'}</div></div>
+      <div class="co-drop-logo">${co.logoUrl?`<img src="${safeImgUrl(co.logoUrl)}" style="width:24px;height:24px;object-fit:cover;border-radius:4px">`:'🏢'}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(co.name)}</div><div style="font-size:10px;color:rgba(255,255,255,.3)">${escHtml(co.rcNumber)||'—'}</div></div>
       ${isActive?'<span style="font-size:11px;color:var(--accent-mid)">✓</span>':''}
     </div>`;
   }).join('');
@@ -1467,7 +1487,7 @@ function renderDashboard() {
   <div class="dash-row wide">
     <div class="panel" id="panel-docs">
       <div class="panel-header" onclick="togglePanel('panel-docs')"><span class="panel-title">Documents Needing Attention</span><button class="btn btn-sm" onclick="event.stopPropagation();showPage('documents')">View all →</button><span class="panel-collapse-icon">▼</span></div>
-      <div class="panel-body">${critDocs.length ? critDocs.map(d=>`<div class="list-row"><div style="flex:1"><div class="list-row-name">${d.name}</div><div class="list-row-sub">${d.cat}</div></div>${badge(d.status)}<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button></div>`).join('') : '<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">✓ All required documents are in order</div>'}</div>
+      <div class="panel-body">${critDocs.length ? critDocs.map(d=>`<div class="list-row"><div style="flex:1"><div class="list-row-name">${escHtml(d.name)}</div><div class="list-row-sub">${escHtml(d.cat)}</div></div>${badge(d.status)}<button class="btn btn-sm" onclick="openEditDoc('${d.id}')">Edit</button></div>`).join('') : '<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">✓ All required documents are in order</div>'}</div>
     </div>
     <div class="panel" id="panel-score">
       <div class="panel-header" onclick="togglePanel('panel-score')"><span class="panel-title">Compliance Score</span><span class="panel-collapse-icon">▼</span></div>
@@ -1482,7 +1502,7 @@ function renderDashboard() {
   <div class="dash-row">
     <div class="panel" id="panel-bids">
       <div class="panel-header" onclick="togglePanel('panel-bids')"><span class="panel-title">Active Bids</span><button class="btn btn-sm" onclick="event.stopPropagation();showPage('bids')">View all →</button><span class="panel-collapse-icon">▼</span></div>
-      <div class="panel-body">${S.bids.filter(b=>b.status!=='won'&&b.status!=='lost').slice(0,4).map(b=>{const days=daysUntil(b.deadline),pct2=b.reqDocs.length?Math.round(b.subDocs.length/b.reqDocs.length*100):100;return`<div class="bid-mini"><div class="bid-mini-top"><div><div class="bid-mini-title">${b.title}</div><div class="bid-mini-client">${b.client}</div></div>${badge(b.status)}</div><div class="bid-progress"><div class="progress-track"><div class="progress-fill" style="width:${pct2}%;background:${pct2===100?'var(--accent-mid)':'var(--blue)'}"></div></div><span class="progress-label">${pct2}%</span><span style="font-size:11px;${days!==null&&days<=7?'color:var(--red);font-weight:600':days!==null&&days<=14?'color:var(--amber);font-weight:600':'color:var(--ink3)'}">${days!==null&&days>0?days+'d':days===0?'Today':'Past'}</span></div></div>`;}).join('')||'<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">No active bids</div>'}</div>
+      <div class="panel-body">${S.bids.filter(b=>b.status!=='won'&&b.status!=='lost').slice(0,4).map(b=>{const days=daysUntil(b.deadline),pct2=b.reqDocs.length?Math.round(b.subDocs.length/b.reqDocs.length*100):100;return`<div class="bid-mini"><div class="bid-mini-top"><div><div class="bid-mini-title">${escHtml(b.title)}</div><div class="bid-mini-client">${escHtml(b.client)}</div></div>${badge(b.status)}</div><div class="bid-progress"><div class="progress-track"><div class="progress-fill" style="width:${pct2}%;background:${pct2===100?'var(--accent-mid)':'var(--blue)'}"></div></div><span class="progress-label">${pct2}%</span><span style="font-size:11px;${days!==null&&days<=7?'color:var(--red);font-weight:600':days!==null&&days<=14?'color:var(--amber);font-weight:600':'color:var(--ink3)'}">${days!==null&&days>0?days+'d':days===0?'Today':'Past'}</span></div></div>`;}).join('')||'<div style="padding:28px;text-align:center;color:var(--ink3);font-size:13px">No active bids</div>'}</div>
     </div>
     <div class="panel" id="panel-alerts">
       <div class="panel-header" onclick="togglePanel('panel-alerts')"><span class="panel-title">Recent Alerts</span><button class="btn btn-sm" onclick="event.stopPropagation();showPage('alerts')">View all →</button><span class="panel-collapse-icon">▼</span></div>
@@ -1496,7 +1516,7 @@ function renderDashboard() {
 // ══════════════════════════════════════════════
 function renderProfile() {
   const c = S.company;
-  const logo = c.logoUrl ? `<img src="${c.logoUrl}" class="hero-logo" alt="logo">` : `<div class="hero-logo">🏢</div>`;
+  const logo = c.logoUrl ? `<img src="${safeImgUrl(c.logoUrl)}" class="hero-logo" alt="logo">` : `<div class="hero-logo">🏢</div>`;
   return`
   <div class="profile-grid">
     <div class="company-hero">
@@ -1515,7 +1535,7 @@ function renderProfile() {
       <div class="profile-header"><span class="profile-header-title">Company Details</span><button class="btn btn-sm" onclick="openEditProfile()">Edit</button></div>
       <div class="profile-body">
         ${[['Contact Person',c.contact],['Address',c.address],['Industry',c.industry],['Business Type',c.type]].map(([l,v])=>`<div class="profile-field"><div class="field-label">${l}</div><div class="field-value">${v||'—'}</div></div>`).join('')}
-        ${c.notes?`<div class="profile-field"><div class="field-label">Notes</div><div class="field-value" style="font-weight:400;font-size:13px;color:var(--ink2)">${c.notes}</div></div>`:''}
+        ${c.notes?`<div class="profile-field"><div class="field-label">Notes</div><div class="field-value" style="font-weight:400;font-size:13px;color:var(--ink2)">${escHtml(c.notes)}</div></div>`:''}
       </div>
     </div>
     <div class="profile-card">
@@ -1573,13 +1593,13 @@ function renderDocuments() {
       return`<div class="doc-card">
         <input type="checkbox" class="doc-select-cb" data-id="${d.id}" onchange="updateBulkToolbar()" style="width:15px;height:15px;cursor:pointer;flex-shrink:0;align-self:flex-start;margin-top:2px">
         <div class="doc-card-main">
-          <div class="doc-card-name">${d.name}</div>
+          <div class="doc-card-name">${escHtml(d.name)}</div>
           <div class="doc-card-meta">
             <span class="cat-pill">${d.cat}</span>
             ${d.req?'<span style="color:var(--red);font-size:10px;font-weight:700">REQ</span>':''}
             ${d.expiry?`<span class="expiry-date ${expiryClass(d.expiry)}">${fmt(d.expiry)}</span>`:''}
             ${expiryWarning}${expired}
-            ${agent?`<span title="${agent.name}" style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-size:11px">👤 ${agent.name}</span>`:''}
+            ${agent?`<span title="${escHtml(agent.name)}" style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-size:11px">👤 ${escHtml(agent.name)}</span>`:''}
           </div>
           <div class="doc-card-actions">
             ${badge(d.status)}
@@ -1604,7 +1624,7 @@ function renderBids() {
     const dc=days!==null&&days<=7&&b.status!=='submitted'?'urgent':days!==null&&days<=14&&b.status!=='submitted'?'soon':'';
     return`<div class="bid-card">
       <div class="bid-card-top">
-        <div style="flex:1"><div style="display:flex;align-items:center;gap:7px;margin-bottom:3px"><span class="sector-tag">${b.sector==='government'?'🏛 Govt':'🏢 Private'}</span>${b.value?`<span style="font-size:11px;color:var(--ink3)">${b.value}</span>`:''}</div><div class="bid-title">${b.title}</div><div class="bid-client">${b.client||'—'}</div></div>
+        <div style="flex:1"><div style="display:flex;align-items:center;gap:7px;margin-bottom:3px"><span class="sector-tag">${b.sector==='government'?'🏛 Govt':'🏢 Private'}</span>${b.value?`<span style="font-size:11px;color:var(--ink3)">${b.value}</span>`:''}</div><div class="bid-title">${escHtml(b.title)}</div><div class="bid-client">${escHtml(b.client)||'—'}</div></div>
         ${badge(b.status)}
       </div>
       <div class="bid-meta-row">
@@ -1612,7 +1632,7 @@ function renderBids() {
         <div class="bid-meta-item"><div class="bid-meta-label">Assigned</div><div class="bid-meta-val">${b.assignee||'—'}</div></div>
         <div class="bid-meta-item"><div class="bid-meta-label">Missing</div><div class="bid-meta-val" style="color:${missing>0?'var(--amber)':'var(--accent)'}">${missing}</div></div>
       </div>
-      ${b.notes?`<div style="padding:0 20px 12px;font-size:12px;color:var(--ink3)">${b.notes}</div>`:''}
+      ${b.notes?`<div style="padding:0 20px 12px;font-size:12px;color:var(--ink3)">${escHtml(b.notes)}</div>`:''}
       <div class="bid-footer">
         <div class="bid-doc-progress"><div class="bid-doc-label">${b.subDocs.length}/${b.reqDocs.length} docs ready</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--accent-mid)':'var(--blue)'}"></div></div></div>
         <div class="bid-footer-actions">
@@ -1638,8 +1658,8 @@ function renderSubmissions() {
     const reqDocs=b.reqDocs.map(id=>S.documents.find(d=>String(d.id)===String(id))).filter(Boolean);
     const pct=reqDocs.length?Math.round(b.subDocs.length/reqDocs.length*100):100;
     return`<div class="sub-card">
-      <div class="sub-card-header"><div><div style="font-family:var(--font-d);font-size:14px;font-weight:700;margin-bottom:2px">${b.title}</div><div style="font-size:12px;color:var(--ink3)">${b.client||'—'} · ${b.sector==='government'?'🏛 Govt':'🏢 Private'} · ${fmt(b.deadline)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${badge(b.status)}<span style="font-size:11px;color:var(--ink3)">${pct}% complete</span></div></div>
-      <div class="sub-card-body"><div style="margin-bottom:10px"><div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--accent-mid)':'var(--blue)'}"></div></div></div><div class="doc-checklist">${reqDocs.map(d=>{const sub=b.subDocs.includes(d.id);return`<div class="doc-check-item ${sub?'checked':''}"><span class="check-icon">${sub?'✓':'○'}</span><span class="check-name ${sub?'done':''}">${d.name}</span>${badge(d.status)}</div>`}).join('')}</div></div>
+      <div class="sub-card-header"><div><div style="font-family:var(--font-d);font-size:14px;font-weight:700;margin-bottom:2px">${escHtml(b.title)}</div><div style="font-size:12px;color:var(--ink3)">${escHtml(b.client)||'—'} · ${b.sector==='government'?'🏛 Govt':'🏢 Private'} · ${fmt(b.deadline)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${badge(b.status)}<span style="font-size:11px;color:var(--ink3)">${pct}% complete</span></div></div>
+      <div class="sub-card-body"><div style="margin-bottom:10px"><div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${pct===100?'var(--accent-mid)':'var(--blue)'}"></div></div></div><div class="doc-checklist">${reqDocs.map(d=>{const sub=b.subDocs.includes(d.id);return`<div class="doc-check-item ${sub?'checked':''}"><span class="check-icon">${sub?'✓':'○'}</span><span class="check-name ${sub?'done':''}">${escHtml(d.name)}</span>${badge(d.status)}</div>`}).join('')}</div></div>
       <div class="sub-footer"><span>${b.subDocs.length} of ${reqDocs.length} submitted</span><button class="btn btn-sm btn-primary" onclick="openManageDocs('${b.id}')">Update</button></div>
     </div>`;
   }).join('')||'<div class="empty-state"><div class="empty-icon">📤</div><div class="empty-title">No bids here</div></div>'}</div>`;
@@ -1694,12 +1714,12 @@ function renderAgents() {
         <div style="width:42px;height:42px;background:var(--surface2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">👤</div>
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
-            <span style="font-family:var(--font-d);font-size:15px;font-weight:700">${a.name}</span>
-            ${a.role?`<span style="font-size:11px;background:var(--surface2);padding:2px 8px;border-radius:4px;color:var(--ink3)">${a.role}</span>`:''}
+            <span style="font-family:var(--font-d);font-size:15px;font-weight:700">${escHtml(a.name)}</span>
+            ${a.role?`<span style="font-size:11px;background:var(--surface2);padding:2px 8px;border-radius:4px;color:var(--ink3)">${escHtml(a.role)}</span>`:''}
           </div>
-          ${a.agency?`<div style="font-size:12px;color:var(--ink3);margin-bottom:8px">🏛 ${a.agency}</div>`:''}
+          ${a.agency?`<div style="font-size:12px;color:var(--ink3);margin-bottom:8px">🏛 ${escHtml(a.agency)}</div>`:''}
           ${contactBtns(a)}
-          ${a.notes?`<div style="margin-top:8px;font-size:12px;color:var(--ink3);font-style:italic">${a.notes}</div>`:''}
+          ${a.notes?`<div style="margin-top:8px;font-size:12px;color:var(--ink3);font-style:italic">${escHtml(a.notes)}</div>`:''}
         </div>
         <div style="display:flex;gap:5px;flex-shrink:0">
           <button class="btn btn-sm" onclick="openEditAgent('${a.id}')">Edit</button>
@@ -1707,7 +1727,7 @@ function renderAgents() {
         </div>
       </div>
       <div style="padding:10px 20px;background:var(--paper);border-top:1px solid var(--border);font-size:12px;color:var(--ink3)">
-        Handles: ${S.documents.filter(d=>d.agentId===a.id).map(d=>`<span style="background:var(--surface);border:1px solid var(--border);padding:2px 7px;border-radius:4px;margin:2px;display:inline-block">${d.name}</span>`).join('')||'<em>No documents assigned yet</em>'}
+        Handles: ${S.documents.filter(d=>d.agentId===a.id).map(d=>`<span style="background:var(--surface);border:1px solid var(--border);padding:2px 7px;border-radius:4px;margin:2px;display:inline-block">${escHtml(d.name)}</span>`).join('')||'<em>No documents assigned yet</em>'}
       </div>
     </div>`).join('')}</div>`;
 }
@@ -1751,8 +1771,8 @@ function renderReminders() {
             <div style="font-size:13px;font-weight:600;margin-bottom:3px">${r.docName}</div>
             <div style="font-size:12px;color:${bc(r.urgency)};font-weight:600;margin-bottom:6px">${r.label}${doc&&doc.expiry?' · Expires '+fmt(doc.expiry):''}</div>
             ${agent?`<div style="padding:8px 10px;background:var(--paper);border-radius:var(--radius-sm);border:1px solid var(--border)">
-              <div style="font-size:12px;font-weight:600;margin-bottom:2px">${agent.name}${agent.role?' · '+agent.role:''}</div>
-              ${agent.agency?`<div style="font-size:11px;color:var(--ink3);margin-bottom:5px">🏛 ${agent.agency}</div>`:''}
+              <div style="font-size:12px;font-weight:600;margin-bottom:2px">${escHtml(agent.name)}${agent.role?' · '+escHtml(agent.role):''}</div>
+              ${agent.agency?`<div style="font-size:11px;color:var(--ink3);margin-bottom:5px">🏛 ${escHtml(agent.agency)}</div>`:''}
               ${contactBtns(agent, r.docName)}
             </div>`:`<div style="font-size:12px;color:var(--ink3);font-style:italic">No agent assigned — <button onclick="openEditDoc('${r.docId}')" style="background:none;border:none;cursor:pointer;color:var(--accent);font-size:12px;font-weight:600;padding:0;font-family:var(--font-b)">assign one →</button></div>`}
           </div>
@@ -1802,7 +1822,7 @@ function sendWhatsAppBulk() {
           return `<a href="https://wa.me/${wa}?text=${msg}" target="_blank" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#e1f5e1;border:1px solid #81c784;border-radius:var(--radius-sm);text-decoration:none;color:#1a472a;font-weight:600;font-size:13px">
             <span style="font-size:18px">💬</span>
             <div style="flex:1;min-width:0">
-              <div style="font-weight:600">${agent.name}${agent.agency?' · '+agent.agency:''}</div>
+              <div style="font-weight:600">${escHtml(agent.name)}${agent.agency?' · '+escHtml(agent.agency):''}</div>
               <div style="font-size:11px;font-weight:400;color:#2d6a41">${docs.length} document${docs.length>1?'s':''} to discuss</div>
             </div>
             <span style="font-size:11px;opacity:.7">Open →</span>
@@ -1836,7 +1856,7 @@ function renderWorkspace() {
       <div style="position:absolute;top:-20px;right:-20px;width:120px;height:120px;background:radial-gradient(circle,rgba(26,71,42,.5),transparent 70%);pointer-events:none"></div>
       <div style="display:flex;align-items:center;gap:14px">
         <div id="ws-logo-area" style="width:52px;height:52px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;overflow:hidden;cursor:pointer;border:2px solid rgba(255,255,255,.15)" onclick="document.getElementById('ws-logo-input').click()" title="Click to change logo">
-          ${S.org.logoUrl?`<img src="${S.org.logoUrl}" style="width:100%;height:100%;object-fit:cover">`:'📋'}
+          ${S.org.logoUrl?`<img src="${safeImgUrl(S.org.logoUrl)}" style="width:100%;height:100%;object-fit:cover">`:'📋'}
         </div>
         <input type="file" id="ws-logo-input" accept="image/*" style="display:none" onchange="uploadOrgLogo(this)">
         <div style="flex:1">
@@ -2016,7 +2036,7 @@ async function uploadOrgLogo(input) {
     S.org.logoUrl = e.target.result;
     await apiFetch('/org', { method:'PATCH', body:JSON.stringify({ logoUrl:S.org.logoUrl }) });
     const logoEl = document.getElementById('org-logo-icon');
-    if (logoEl) logoEl.innerHTML = `<img src="${S.org.logoUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:7px">`;
+    if (logoEl) logoEl.innerHTML = `<img src="${safeImgUrl(S.org.logoUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:7px">`;
     showPage('workspace');
     showToast('Workspace logo updated');
   };
@@ -2403,7 +2423,7 @@ async function openShareModal() {
       <div class="form-row"><label>Assign to Agent (optional)</label>
         <select id="sv-agent">
           <option value="">— No specific agent —</option>
-          ${S.agents.map(a=>`<option value="${a.id}">${a.name}${a.agency?' · '+a.agency:''}</option>`).join('')}
+          ${S.agents.map(a=>`<option value="${a.id}">${escHtml(a.name)}${a.agency?' · '+escHtml(a.agency):''}</option>`).join('')}
         </select>
       </div>
       <div class="form-row"><label>Filter by Category (optional)</label>
@@ -2413,7 +2433,7 @@ async function openShareModal() {
         <div style="font-size:11px;color:var(--ink3);margin-top:3px">Hold Ctrl/Cmd to select multiple</div>
       </div>
       <div class="form-section-label">Select Specific Documents</div>
-      <div class="doc-list-select">${S.documents.map(d=>`<label class="doc-list-item"><input type="checkbox" class="sv-doc" value="${d.id}"><span style="flex:1">${d.name}</span><span class="doc-list-cat">${d.cat}</span></label>`).join('')}</div>
+      <div class="doc-list-select">${S.documents.map(d=>`<label class="doc-list-item"><input type="checkbox" class="sv-doc" value="${d.id}"><span style="flex:1">${escHtml(d.name)}</span><span class="doc-list-cat">${escHtml(d.cat)}</span></label>`).join('')}</div>
       <div class="form-grid-2" style="margin-top:12px">
         <div class="form-row"><label>Expires (optional)</label><input type="date" id="sv-expires"></div>
         <div class="form-row"><label>Permissions</label><select id="sv-perm"><option value="0">View only</option><option value="1">Can comment</option></select></div>
@@ -2463,7 +2483,7 @@ function openEditProfile() {
     <div class="modal-body">
       <div class="form-section-label">Company Logo</div>
       <div class="logo-upload-area" onclick="document.getElementById('co-logo-file').click()">
-        ${c.logoUrl?`<img src="${c.logoUrl}" class="logo-preview">`:''}
+        ${c.logoUrl?`<img src="${safeImgUrl(c.logoUrl)}" class="logo-preview">`:''}
         <input type="file" id="co-logo-file" accept="image/*" style="display:none" onchange="previewCompanyLogo(this)">
         <div style="font-size:13px;color:var(--ink3)">${c.logoUrl?'Click to change logo':'Click to upload company logo'}</div>
         <div style="font-size:11px;color:var(--ink3);margin-top:3px">PNG, JPG — recommended 200×200px</div>
@@ -2513,7 +2533,7 @@ function openAddDoc() {
       <div class="form-row"><label>Pick from list or type custom name</label>
         <select id="nd-preset" onchange="if(this.value){document.getElementById('nd-name').value=this.value;const o=this.options[this.selectedIndex];if(o.dataset.cat)document.getElementById('nd-cat').value=o.dataset.cat}" style="margin-bottom:8px">
           <option value="">— Pick from standard list —</option>
-          ${allDocNames.map(d=>`<option value="${d.name}" data-cat="${d.cat}">${d.name}</option>`).join('')}
+          ${allDocNames.map(d=>`<option value="${escHtml(d.name)}" data-cat="${escHtml(d.cat)}">${escHtml(d.name)}</option>`).join('')}
         </select>
         <input id="nd-name" placeholder="Or type a custom document name">
       </div>
@@ -2588,7 +2608,7 @@ function openAddBid() {
           ${Object.keys(BID_TEMPLATES).filter(k=>k).map(k=>`<option value="${k}">${k}</option>`).join('')}
         </select>
       </div>
-      <div class="doc-list-select">${S.documents.map(d=>`<label class="doc-list-item"><input type="checkbox" class="nb-doc-check" value="${d.id}" data-name="${d.name}" ${d.req?'checked':''}><span style="flex:1">${d.name}</span><span class="doc-list-cat">${d.cat}</span></label>`).join('')}</div>
+      <div class="doc-list-select">${S.documents.map(d=>`<label class="doc-list-item"><input type="checkbox" class="nb-doc-check" value="${d.id}" data-name="${escHtml(d.name)}" ${d.req?'checked':''}><span style="flex:1">${escHtml(d.name)}</span><span class="doc-list-cat">${escHtml(d.cat)}</span></label>`).join('')}</div>
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="addBid()">Create Bid</button></div>
   </div></div>`);
@@ -2626,14 +2646,14 @@ function openViewBid(id) {
   const reqDocs = b.reqDocs.map(rid=>S.documents.find(d=>String(d.id)===String(rid))).filter(Boolean);
   openModal(`<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" style="max-width:620px">
-    <div class="modal-header"><span class="modal-title">${b.title}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-header"><span class="modal-title">${escHtml(b.title)}</span><button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="modal-body">
       <div class="form-grid-2" style="gap:14px;margin-bottom:16px">
         ${[['Client',b.client||'—'],['Sector',b.sector],['Value',b.value||'—'],['Deadline',fmt(b.deadline)],['Assigned',b.assignee||'—'],['Status',badge(b.status)]].map(([l,v])=>`<div><div class="field-label">${l}</div><div class="field-value">${v}</div></div>`).join('')}
       </div>
-      ${b.notes?`<div style="background:var(--paper);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;color:var(--ink2);margin-bottom:14px">${b.notes}</div>`:''}
+      ${b.notes?`<div style="background:var(--paper);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;color:var(--ink2);margin-bottom:14px">${escHtml(b.notes)}</div>`:''}
       <div class="form-section-label">Required Documents (${reqDocs.length})</div>
-      <div style="display:grid;gap:5px">${reqDocs.map(d=>{const sub=b.subDocs.includes(d.id);return`<div style="display:flex;align-items:center;gap:9px;padding:8px 11px;background:${sub?'var(--accent-light)':'var(--paper)'};border-radius:var(--radius-sm);border:1px solid ${sub?'#c0ddc8':'var(--border)'}"><span>${sub?'✓':'○'}</span><span style="flex:1;font-size:13px;font-weight:500;color:${sub?'var(--accent)':''}">${d.name}</span>${badge(d.status)}</div>`}).join('')}</div>
+      <div style="display:grid;gap:5px">${reqDocs.map(d=>{const sub=b.subDocs.includes(d.id);return`<div style="display:flex;align-items:center;gap:9px;padding:8px 11px;background:${sub?'var(--accent-light)':'var(--paper)'};border-radius:var(--radius-sm);border:1px solid ${sub?'#c0ddc8':'var(--border)'}"><span>${sub?'✓':'○'}</span><span style="flex:1;font-size:13px;font-weight:500;color:${sub?'var(--accent)':''}">${escHtml(d.name)}</span>${badge(d.status)}</div>`}).join('')}</div>
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeModal()">Close</button><button class="btn btn-accent" onclick="closeModal();openManageDocs('${b.id}')">Manage Docs</button></div>
   </div></div>`);
@@ -2647,8 +2667,8 @@ function openManageDocs(id) {
   <div class="modal" style="max-width:580px">
     <div class="modal-header"><span class="modal-title">Submission Docs</span><button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="modal-body">
-      <div style="font-size:13px;color:var(--ink3);margin-bottom:14px"><strong style="color:var(--ink)">${b.title}</strong> — Tick each document you've attached or sent.</div>
-      ${reqDocs.map(d=>`<label class="manage-doc-item ${b.subDocs.includes(d.id)?'checked':''}"><input type="checkbox" value="${d.id}" ${b.subDocs.includes(d.id)?'checked':''} style="accent-color:var(--accent)"><span style="flex:1;font-size:13px;font-weight:500">${d.name}</span><span style="font-size:11px;color:var(--ink3)">${d.cat}</span>${badge(d.status)}</label>`).join('')}
+      <div style="font-size:13px;color:var(--ink3);margin-bottom:14px"><strong style="color:var(--ink)">${escHtml(b.title)}</strong> — Tick each document you've attached or sent.</div>
+      ${reqDocs.map(d=>`<label class="manage-doc-item ${b.subDocs.includes(d.id)?'checked':''}"><input type="checkbox" value="${d.id}" ${b.subDocs.includes(d.id)?'checked':''} style="accent-color:var(--accent)"><span style="flex:1;font-size:13px;font-weight:500">${escHtml(d.name)}</span><span style="font-size:11px;color:var(--ink3)">${escHtml(d.cat)}</span>${badge(d.status)}</label>`).join('')}
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="saveSubmission('${id}')">Save</button></div>
   </div></div>`);
@@ -3048,7 +3068,7 @@ function updateDocPreview() {
   const docs = getDocsForIndustry(industry);
   const el = document.getElementById('ob-doc-preview');
   if (!el) return;
-  el.innerHTML = docs.map(d=>`<label class="doc-list-item"><input type="checkbox" data-name="${d.name}" data-cat="${d.cat}" data-req="${d.req}" checked style="accent-color:var(--accent)"><span style="flex:1;font-size:13px;font-weight:500">${d.name}</span><span style="font-size:11px;color:var(--ink3)">${d.cat}</span>${d.req?'<span style="font-size:10px;color:var(--red);font-weight:700">REQ</span>':''}</label>`).join('');
+  el.innerHTML = docs.map(d=>`<label class="doc-list-item"><input type="checkbox" data-name="${escHtml(d.name)}" data-cat="${escHtml(d.cat)}" data-req="${d.req}" checked style="accent-color:var(--accent)"><span style="flex:1;font-size:13px;font-weight:500">${escHtml(d.name)}</span><span style="font-size:11px;color:var(--ink3)">${escHtml(d.cat)}</span>${d.req?'<span style="font-size:10px;color:var(--red);font-weight:700">REQ</span>':''}</label>`).join('');
 }
 
 async function completeOnboarding() {
@@ -3164,9 +3184,9 @@ function runGlobalSearch(q) {
   const bidMatches = S.bids.filter(b => b.title.toLowerCase().includes(lq) || b.client.toLowerCase().includes(lq)).slice(0,4);
   const agentMatches = S.agents.filter(a => a.name.toLowerCase().includes(lq) || (a.agency||'').toLowerCase().includes(lq)).slice(0,3);
   const rows = [
-    ...docMatches.map(d => `<div onclick="nav('documents');document.getElementById('global-search-wrap').style.display='none'" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--paper)'" onmouseout="this.style.background=''"><span style="font-size:14px">🗂</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}</div><div style="font-size:11px;color:var(--ink3)">${d.cat} · ${d.status}</div></div></div>`),
-    ...bidMatches.map(b => `<div onclick="nav('bids');document.getElementById('global-search-wrap').style.display='none'" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--paper)'" onmouseout="this.style.background=''"><span style="font-size:14px">🎯</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.title}</div><div style="font-size:11px;color:var(--ink3)">${b.client} · ${b.status}</div></div></div>`),
-    ...agentMatches.map(a => `<div onclick="nav('agents');document.getElementById('global-search-wrap').style.display='none'" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--paper)'" onmouseout="this.style.background=''"><span style="font-size:14px">👥</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">${a.name}</div><div style="font-size:11px;color:var(--ink3)">${a.agency||'Agent'}</div></div></div>`),
+    ...docMatches.map(d => `<div onclick="nav('documents');document.getElementById('global-search-wrap').style.display='none'" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--paper)'" onmouseout="this.style.background=''"><span style="font-size:14px">🗂</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(d.name)}</div><div style="font-size:11px;color:var(--ink3)">${escHtml(d.cat)} · ${escHtml(d.status)}</div></div></div>`),
+    ...bidMatches.map(b => `<div onclick="nav('bids');document.getElementById('global-search-wrap').style.display='none'" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--paper)'" onmouseout="this.style.background=''"><span style="font-size:14px">🎯</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(b.title)}</div><div style="font-size:11px;color:var(--ink3)">${escHtml(b.client)} · ${escHtml(b.status)}</div></div></div>`),
+    ...agentMatches.map(a => `<div onclick="nav('agents');document.getElementById('global-search-wrap').style.display='none'" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--paper)'" onmouseout="this.style.background=''"><span style="font-size:14px">👥</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">${escHtml(a.name)}</div><div style="font-size:11px;color:var(--ink3)">${escHtml(a.agency)||'Agent'}</div></div></div>`),
   ];
   res.innerHTML = rows.length ? rows.join('') : '<div style="padding:16px;text-align:center;font-size:13px;color:var(--ink3)">No results found</div>';
   res.style.display = 'block';
@@ -3364,7 +3384,7 @@ function renderComplianceReport() {
           const sc={available:'var(--accent)',missing:'var(--red)',expired:'var(--red)','in-progress':'var(--blue)',submitted:'var(--ink3)',expiring:'var(--gold)'}[d.status]||'var(--ink3)';
           return`<div style="display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--border)">
             <div style="width:7px;height:7px;border-radius:50%;background:${sc};flex-shrink:0"></div>
-            <div style="flex:1;font-size:13px;font-weight:500">${d.name}${d.req?'<span style="font-size:9px;color:var(--red);font-weight:700;margin-left:6px">REQ</span>':''}</div>
+            <div style="flex:1;font-size:13px;font-weight:500">${escHtml(d.name)}${d.req?'<span style="font-size:9px;color:var(--red);font-weight:700;margin-left:6px">REQ</span>':''}</div>
             ${d.expiry?`<span style="font-size:11px;color:${days!==null&&days<=30?'var(--red)':days!==null&&days<=60?'var(--amber)':'var(--ink3)'}">${fmt(d.expiry)}</span>`:''}
             <span style="font-size:11px;font-weight:600;color:${sc}">${d.status.charAt(0).toUpperCase()+d.status.slice(1)}</span>
           </div>`;
@@ -3436,7 +3456,7 @@ function runTenderCheck() {
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
       ${results.map(r=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border)">
         <span style="font-size:14px">${r.ok?'✅':r.warn?'⚠️':'❌'}</span>
-        <span style="flex:1;font-size:12px;font-weight:500;color:${r.ok?'var(--ink)':r.warn?'var(--amber)':'var(--red)'}">${r.name}</span>
+        <span style="flex:1;font-size:12px;font-weight:500;color:${r.ok?'var(--ink)':r.warn?'var(--amber)':'var(--red)'}">${escHtml(r.name)}</span>
         <span style="font-size:11px;color:var(--ink3)">${r.status}</span>
       </div>`).join('')}
     </div>`;
@@ -3507,7 +3527,7 @@ function openBulkStatusModal() {
       <div style="max-height:380px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm)">
         ${S.documents.map((d,i)=>`<label style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:${i<S.documents.length-1?'1px solid var(--border)':'none'};cursor:pointer">
           <input type="checkbox" class="bulk-doc-cb" value="${d.id}" style="accent-color:var(--accent);width:15px;height:15px;flex-shrink:0">
-          <span style="flex:1;font-size:13px;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}</span>
+          <span style="flex:1;font-size:13px;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(d.name)}</span>
           <span style="font-size:11px;background:var(--surface2);padding:2px 7px;border-radius:4px;flex-shrink:0">${d.cat}</span>
           ${badge(d.status)}
         </label>`).join('')}
@@ -4154,7 +4174,7 @@ async function renderSharedView(token) {
             return `<div style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:${i<docs.length-1?'1px solid var(--border)':'none'}">
               <div style="width:7px;height:7px;border-radius:50%;background:${sc.dot};flex-shrink:0"></div>
               <div style="flex:1;min-width:0">
-                <div style="font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}${d.required?'<span style="font-size:9px;color:#c0392b;font-weight:700;margin-left:6px;vertical-align:middle">REQ</span>':''}</div>
+                <div style="font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(d.name)}${d.required?'<span style="font-size:9px;color:#c0392b;font-weight:700;margin-left:6px;vertical-align:middle">REQ</span>':''}</div>
                 ${expiryStr?`<div style="font-size:11px;margin-top:2px;color:${expired?'#c0392b':urgentExpiry?'#9a5a00':'var(--ink3)'};font-weight:${urgentExpiry||expired?'600':'400'}">${expired?'⚠ Expired':urgentExpiry?`⏰ Expires in ${days}d`:''} ${expiryStr}</div>`:''}
               </div>
               <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;background:${sc.bg};color:${sc.color};flex-shrink:0"><span style="width:5px;height:5px;border-radius:50%;background:${sc.dot}"></span>${sc.label}</span>
@@ -4166,8 +4186,8 @@ async function renderSharedView(token) {
     const agentHTML = data.agent ? `
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px">
         <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--ink3);margin-bottom:10px">Compliance Agent</div>
-        <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:3px">${data.agent.name}${data.agent.role?` · <span style="font-weight:400;color:var(--ink3)">${data.agent.role}</span>`:''}</div>
-        ${data.agent.agency?`<div style="font-size:12px;color:var(--ink3);margin-bottom:10px">🏛 ${data.agent.agency}</div>`:''}
+        <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:3px">${escHtml(data.agent.name)}${data.agent.role?` · <span style="font-weight:400;color:var(--ink3)">${escHtml(data.agent.role)}</span>`:''}</div>
+        ${data.agent.agency?`<div style="font-size:12px;color:var(--ink3);margin-bottom:10px">🏛 ${escHtml(data.agent.agency)}</div>`:''}
         <div style="display:flex;gap:7px;flex-wrap:wrap">
           ${data.agent.phone?`<a href="tel:${data.agent.phone}" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e8f5e9;border:1px solid #a5d6a7;color:#1a472a">📞 Call</a>`:''}
           ${data.agent.whatsapp?`<a href="https://wa.me/${data.agent.whatsapp.replace(/\D/g,'')}" target="_blank" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;background:#e1f5e1;border:1px solid #81c784;color:#1a472a">💬 WhatsApp</a>`:''}
@@ -4608,15 +4628,16 @@ function _renderNewsItems(items) {
       const detected = agencyKeys.find(a => item.title.toUpperCase().includes(a) || (item.source||'').toUpperCase().includes(a)) || '';
       const acColor = agencyColor[detected] || agencyColor.default;
       const dateStr = item.date ? new Date(item.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '';
-      // Strip Google News redirect — extract the actual article URL
-      const url = item.link.includes('news.google.com') ? item.link : item.link;
+      // News content is external (Google News RSS) — treat it as untrusted:
+      // escape text, and require an actual http(s) link before using it as an href.
+      const url = /^https?:\/\//i.test(item.link || '') ? item.link : '#';
       return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          ${detected ? `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${acColor}20;color:${acColor}">${detected}</span>` : ''}
-          <span style="font-size:11px;color:var(--ink3);margin-left:auto">${dateStr}</span>
+          ${detected ? `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:${acColor}20;color:${acColor}">${escHtml(detected)}</span>` : ''}
+          <span style="font-size:11px;color:var(--ink3);margin-left:auto">${escHtml(dateStr)}</span>
         </div>
-        <a href="${url}" target="_blank" rel="noopener" style="font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;line-height:1.45;display:block;margin-bottom:6px">${item.title}</a>
-        <div style="font-size:11px;color:var(--ink3)">${item.source || ''}</div>
+        <a href="${escHtml(url)}" target="_blank" rel="noopener" style="font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;line-height:1.45;display:block;margin-bottom:6px">${escHtml(item.title)}</a>
+        <div style="font-size:11px;color:var(--ink3)">${escHtml(item.source || '')}</div>
       </div>`;
     }).join('');
   } else {
@@ -4773,10 +4794,10 @@ function renderImportPreview() {
         <th style="padding:8px 10px;text-align:left;font-weight:600;border-bottom:1px solid var(--border)">Req</th>
       </tr></thead>
       <tbody>${preview.map((r,i)=>`<tr style="border-bottom:1px solid var(--border);background:${i%2===0?'var(--surface)':'var(--paper)'}">
-        <td style="padding:7px 10px;color:var(--ink)">${r.name}</td>
-        <td style="padding:7px 10px;color:var(--ink3)">${r.cat}</td>
+        <td style="padding:7px 10px;color:var(--ink)">${escHtml(r.name)}</td>
+        <td style="padding:7px 10px;color:var(--ink3)">${escHtml(r.cat)}</td>
         <td style="padding:7px 10px">${badge(r.status)}</td>
-        <td style="padding:7px 10px;color:var(--ink3)">${r.expiry||'—'}</td>
+        <td style="padding:7px 10px;color:var(--ink3)">${escHtml(r.expiry)||'—'}</td>
         <td style="padding:7px 10px">${r.req?'<span style="color:var(--red);font-weight:700;font-size:11px">REQ</span>':'No'}</td>
       </tr>`).join('')}</tbody>
     </table></div>`;
