@@ -843,6 +843,17 @@ function safeImgUrl(v) {
   return '';
 }
 
+// Show/hide toggle for password fields — call as
+// onclick="togglePasswordVisibility('input-id', this)" on the eye button.
+function togglePasswordVisibility(id, btn) {
+  const input = document.getElementById(id);
+  if (!input) return;
+  const showing = input.type === 'password';
+  input.type = showing ? 'text' : 'password';
+  btn.textContent = showing ? '🙈' : '👁';
+  btn.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
+}
+
 // ══════════════════════════════════════════════
 // API
 // ══════════════════════════════════════════════
@@ -2177,7 +2188,10 @@ function openDeleteAccount() {
       </div>
       <div class="form-row">
         <label>Your Password</label>
-        <input type="password" id="del-pass" placeholder="Enter your password" onkeydown="if(event.key==='Enter')submitDeleteAccount()">
+        <div style="position:relative">
+          <input type="password" id="del-pass" placeholder="Enter your password" onkeydown="if(event.key==='Enter')submitDeleteAccount()" style="width:100%;padding-right:38px;box-sizing:border-box">
+          <button type="button" onclick="togglePasswordVisibility('del-pass',this)" aria-label="Show password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button>
+        </div>
       </div>
       <div id="del-msg" style="font-size:13px;color:var(--red);margin-top:8px;display:none;padding:8px 10px;background:var(--red-light);border-radius:6px;border:1px solid var(--red-border)"></div>
     </div>
@@ -2792,7 +2806,10 @@ function showAuthScreen(mode='login') {
         <input type="file" id="auth-logo-file" accept="image/*" style="display:none" onchange="previewAuthLogo(this)">
       </div>`:''}
       <input id="auth-email" type="email" placeholder="Email address" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
-      <input id="auth-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doAuth('${mode}')" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%">
+      <div style="position:relative">
+        <input id="auth-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doAuth('${mode}')" style="padding:10px 38px 10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;width:100%;box-sizing:border-box">
+        <button type="button" onclick="togglePasswordVisibility('auth-pass',this)" aria-label="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button>
+      </div>
       <div id="auth-error" style="color:#e74c3c;font-size:13px;display:none"></div>
       <button onclick="doAuth('${mode}')" id="auth-btn" style="padding:11px;background:#1a472a;color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;margin-top:3px">${mode==='login'?'Sign In →':'Create Workspace →'}</button>
       ${mode==='login'?`<button onclick="openForgotPassword()" style="background:none;border:none;color:rgba(255,255,255,.35);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-top:4px;text-align:center">Forgot password?</button>`:''}
@@ -3931,9 +3948,9 @@ function openChangePassword() {
   <div class="modal" style="max-width:400px">
     <div class="modal-header"><span class="modal-title">Change Password</span><button class="modal-close" onclick="closeModal()">✕</button></div>
     <div class="modal-body">
-      <div class="form-row"><label>Current Password</label><input type="password" id="cp-current" placeholder="Enter current password"></div>
-      <div class="form-row"><label>New Password</label><input type="password" id="cp-new" placeholder="Min. 6 characters"></div>
-      <div class="form-row"><label>Confirm New Password</label><input type="password" id="cp-confirm" placeholder="Re-enter new password"></div>
+      <div class="form-row"><label>Current Password</label><div style="position:relative"><input type="password" id="cp-current" placeholder="Enter current password" style="width:100%;padding-right:38px;box-sizing:border-box"><button type="button" onclick="togglePasswordVisibility('cp-current',this)" aria-label="Show password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button></div></div>
+      <div class="form-row"><label>New Password</label><div style="position:relative"><input type="password" id="cp-new" placeholder="Min. 6 characters" style="width:100%;padding-right:38px;box-sizing:border-box"><button type="button" onclick="togglePasswordVisibility('cp-new',this)" aria-label="Show password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button></div></div>
+      <div class="form-row"><label>Confirm New Password</label><div style="position:relative"><input type="password" id="cp-confirm" placeholder="Re-enter new password" style="width:100%;padding-right:38px;box-sizing:border-box"><button type="button" onclick="togglePasswordVisibility('cp-confirm',this)" aria-label="Show password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button></div></div>
       <div id="cp-msg" style="font-size:13px;margin-top:4px;display:none"></div>
     </div>
     <div class="modal-footer"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-accent" onclick="submitChangePassword()">Change Password</button></div>
@@ -3981,7 +3998,10 @@ async function handleInviteAccept(token) {
     <div style="display:flex;flex-direction:column;gap:11px">
       <input id="ai-name" placeholder="Your full name" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;outline:none;width:100%">
       <input id="ai-email" value="${inviteData.email||''}" disabled style="padding:10px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:8px;color:rgba(255,255,255,.5);font-size:14px;width:100%">
-      <input id="ai-pass" type="password" placeholder="Create a password (min. 6 chars)" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;outline:none;width:100%">
+      <div style="position:relative">
+        <input id="ai-pass" type="password" placeholder="Create a password (min. 6 chars)" style="padding:10px 38px 10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;outline:none;width:100%;box-sizing:border-box">
+        <button type="button" onclick="togglePasswordVisibility('ai-pass',this)" aria-label="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button>
+      </div>
       <div id="ai-msg" style="font-size:13px;display:none;color:#e74c3c"></div>
       <button onclick="submitAcceptInvite('${token}')" id="ai-btn" style="padding:11px;background:#1a472a;color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer">Join Workspace →</button>
     </div>
@@ -4023,8 +4043,14 @@ async function handlePasswordReset(token) {
       <p style="color:rgba(255,255,255,.35);font-size:13px">Enter your new password below.</p>
     </div>
     <div style="display:flex;flex-direction:column;gap:11px">
-      <input id="rp-pass" type="password" placeholder="New password (min. 6 chars)" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;outline:none;width:100%">
-      <input id="rp-confirm" type="password" placeholder="Confirm new password" style="padding:10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;outline:none;width:100%">
+      <div style="position:relative">
+        <input id="rp-pass" type="password" placeholder="New password (min. 6 chars)" style="padding:10px 38px 10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;outline:none;width:100%;box-sizing:border-box">
+        <button type="button" onclick="togglePasswordVisibility('rp-pass',this)" aria-label="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button>
+      </div>
+      <div style="position:relative">
+        <input id="rp-confirm" type="password" placeholder="Confirm new password" style="padding:10px 38px 10px 13px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;outline:none;width:100%;box-sizing:border-box">
+        <button type="button" onclick="togglePasswordVisibility('rp-confirm',this)" aria-label="Show password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;padding:4px;line-height:1;opacity:.6">👁</button>
+      </div>
       <div id="rp-msg" style="font-size:13px;display:none"></div>
       <button onclick="submitResetPassword('${token}')" id="rp-btn" style="padding:11px;background:#1a472a;color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer">Reset Password →</button>
     </div>
